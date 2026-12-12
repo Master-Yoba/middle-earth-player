@@ -32,7 +32,7 @@ export const sheets: WordsOf<typeof english> = {
   installStepScroll: "Scorri in basso. Scegli Aggiungi alla schermata Home.",
   installStepAdd: "Scegli Aggiungi. Poi apri l'app dalla schermata Home.",
   installWarning: (browser: string) => `${browser} elimina le partite di questa scheda dopo una settimana di inattività. L'app nella schermata Home non le avrà.`,
-  installContinue: "Per portarle con te, usa Crea backup in Impostazioni, Salvataggi qui, poi Ripristina nell'app.",
+  installContinue: "Per portarle con te, usa qui Crea backup in Impostazioni, Salvataggi, poi Ripristina nell'app.",
   installNotNow: "Non ora",
   installRowTitle: "Installa l'app",
   installRowTitleAndroid: "Aggiungi l'app web alla schermata Home",

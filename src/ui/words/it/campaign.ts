@@ -6,7 +6,7 @@ export const campaign: WordsOf<typeof english> = {
   setupNotPlayable: "Questa campagna non è ancora giocabile.",
   setupEyebrow: (scenarios: string) => `Campagna · ${scenarios}`,
   setupLock: "Non si può cambiare dopo.",
-  setupStart: "Inizia la campagna",
+  setupStart: "Inizia campagna",
   setupStartLabel: (name: string, scenarios: string, seats: string) => `Inizia ${name}, ${scenarios}, ${seats}`,
   setupPlayers: "Giocatori",
   setupPlayersLabel: (name: string) => `Giocatori per ${name}`,

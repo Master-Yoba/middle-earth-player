@@ -9,8 +9,8 @@
 // A speed is veloce / normale / lenta; Auto stays Auto; on / off in a choice are Sì / No.
 // Online save = salvataggio online; sign in / sign out = accedi / esci; upload / get (the online save) = carica / scarica; sync = sincronizzazione; game (a played game) = partita; tab = scheda; Home Screen =
 // schermata Home; release = release; a device or a computer is questo dispositivo / questo computer; the in-app browser screens say Safari, Chrome and an app's name as they are.
-// Campaign log = diario della campagna; History = Cronologia; feats = imprese; Fellowship = Compagnia; resume (a game) = riprendi; playthrough (a started campaign) = partita; Coming later / Coming soon = In arrivo / Prossimamente;
-// Stage (of a quest) = fase; Score (a tile's label) = Punti and Victory points = PV (a longer word is cut on a narrow phone); Victory / Defeat (the outcome title) = Vinto / Perso, The end = Fine, for the same reason;
+// Campaign log = diario della campagna; History = Storico; feats = imprese; Fellowship = Compagnia; resume (a game) = riprendi; playthrough (a started campaign) = partita; Coming later / Coming soon = In arrivo / Prossimamente;
+// Stage (of a quest) = tappa (fase is only a round phase); Score (a tile's label) = Punti and Victory points = PV (a longer word is cut on a narrow phone); Victory / Defeat (the outcome title) = Vinto / Perso, The end = Fine, for the same reason;
 // Seat (a player's place) = giocatore; Deal (a scenario) = distribuisci; Path (the campaign path) = percorso; Table = tavolo; Standalone (a game outside a campaign) = indipendente; the traits Adaptation, Ring-bearer and the words boon / burden / Campaign Pool stay English.
 // True solo = Solitario; Two-handed = A due mani; fold / unfold (a section) = chiudi / apri; Source (Official / Fan-made) = Fonte (Ufficiali / Fan-made, as the Storage rows say it).
 // Side deck = mazzo di scorta (the mark on a card: Scorta); pool = pool; stats = Costo, Minaccia, Volontà, Attacco, Difesa, Punti ferita, Ingaggio, Punti missione; MotK heroes = Eroi MotK; loot = bottino; pack = pacchetto; cycle = ciclo.

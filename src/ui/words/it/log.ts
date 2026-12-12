@@ -3,7 +3,7 @@ import type { log as english } from "../en/log.ts";
 import type { WordsOf } from "../types.ts";
 
 export const log: WordsOf<typeof english> = {
-  logNotHere: "Questa partita non è su questo telefono.",
+  logNotHere: "Questa partita non è su questo dispositivo.",
   logTitle: "Diario della campagna",
   logHeroes: "Eroi",
   logFallen: "Eroi caduti",

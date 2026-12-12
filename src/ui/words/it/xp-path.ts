@@ -36,7 +36,7 @@ export const xpPath: WordsOf<typeof english> = {
   xpGainedLine: (gained: number, unspent: number) => `${gained} ottenuti, ${unspent} non spesi`,
 
   pathSubtitle: (seats: string, done: number, total: number) => `${seats} · ${done} su ${total} completati`,
-  pathStages: (names: string) => `Fasi: ${names}`,
+  pathStages: (names: string) => `Tappe: ${names}`,
   pathRounds: (rounds: number) => `${rounds} round`,
   pathScore: (score: number) => `punteggio ${score}`,
   pathReplay: "Rigioca",

@@ -10,9 +10,9 @@ export const home: WordsOf<typeof english> = {
   tabRules: "Regole",
   clearSearch: "Cancella la ricerca",
 
-  hubHistory: "Cronologia",
-  hubHistoryCampaigns: "Cronologia: campagne in corso, finite e archiviate",
-  hubHistoryGames: "Cronologia: partite in corso, finite e archiviate",
+  hubHistory: "Storico",
+  hubHistoryCampaigns: "Storico: campagne in corso, finite e archiviate",
+  hubHistoryGames: "Storico: partite in corso, finite e archiviate",
   hubFeats: "Imprese",
   hubFeatsLabel: "Imprese: le imprese che hai compiuto e i traguardi",
 
@@ -63,7 +63,7 @@ export const home: WordsOf<typeof english> = {
   scnGroupSagas: "Saghe",
   scnGroupStandalone: "Indipendenti",
   scnNumber: (number: number) => `Scenario ${number}`,
-  scnQuestStages: (stages: number) => `${stages} ${stages === 1 ? "fase" : "fasi"} della missione`,
+  scnQuestStages: (stages: number) => `${stages} ${stages === 1 ? "tappa" : "tappe"} della missione`,
   scnSearchFans: "Cerca scenario, scatola o fonte",
   scnSearch: "Cerca scenario o scatola",
   scnSearchLabel: "Cerca scenari",

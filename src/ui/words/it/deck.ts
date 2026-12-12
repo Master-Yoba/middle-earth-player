@@ -53,7 +53,7 @@ export const deck: WordsOf<typeof english> = {
   dkNounAttachments: "aggiunte",
   dkNounEvents: "eventi",
   dkNounSide: "carte di scorta",
-  dkNoneYet: (noun: string) => `Ancora niente in ${noun}.`,
+  dkNoneYet: (_noun: string) => "Ancora nessuna carta qui.",
   dkAdd: "Aggiungi",
   dkAddHero: "Aggiungi eroe",
   dkAddCards: "Aggiungi carte",

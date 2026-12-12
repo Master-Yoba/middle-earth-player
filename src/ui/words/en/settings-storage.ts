@@ -32,7 +32,7 @@ export const settingsStorage = {
   groupFanMade: "Fan-made",
   groupRemoveOfficial: "Remove official",
   groupRemoveFanMade: "Remove fan-made",
-  groupNone: "None downloaded",
+  groupNone: "Not downloaded",
   groupSize: (size: string) => `${size} on this device`,
   noRoomLine: "Not enough space on this device for these pictures. Remove some downloads or free up space, then try again.",
 

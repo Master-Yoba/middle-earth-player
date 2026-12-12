@@ -21,7 +21,7 @@ export const stale: WordsOf<typeof english> = {
   staleClosed: "Questa partita richiede una scelta prima di potersi aprire.",
   staleCannotContinue: "Questa partita non si può rigiocare con le nuove regole. Puoi ricominciarla.",
   staleCannotRestart: "Non è stato possibile distribuire di nuovo questa partita.",
-  staleMissingGame: "Questa partita non è più su questo telefono.",
+  staleMissingGame: "Questa partita non è più su questo dispositivo.",
   staleDroppedSave: "Lo scenario in corso non si poteva leggere ed è stato scartato. Il diario e i mazzi sono conservati.",
   staleDroppedGame: "La partita in corso non si poteva leggere ed è stata scartata. I tuoi mazzi sono conservati. Distribuiscila di nuovo da Scenari.",
   tableNoScenario: "Nessuno scenario è aperto.",

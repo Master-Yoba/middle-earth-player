@@ -71,7 +71,7 @@ export const featsScreens: WordsOf<typeof english> = {
   ftNoneYet: "Ancora nessuna",
   ftTimeValue: "Nessuno. Non scade mai.",
   ftUnlockValue: "No. È solo un ricordo.",
-  ftHistoryLink: "Vedi questa partita in Cronologia",
+  ftHistoryLink: "Vedi questa partita nello Storico",
   ftListEyebrow: "Elenco dei traguardi",
   ftCampaignOnly: "Traguardi solo di campagna",
   ftByHand: "Questo lo spunti tu a mano",

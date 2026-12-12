@@ -13,8 +13,8 @@ export const tableMore: WordsOf<typeof english> = {
   cpNow: (text: string) => `Ora · ${text}`,
   cpEffects: "Effetti su di essa",
   cpPosition: (at: number, count: number) => `${at} di ${count}`,
-  cpEarlierStages: "Fasi precedenti",
-  cpThisAndBefore: "Questa fase e le precedenti",
+  cpEarlierStages: "Tappe precedenti",
+  cpThisAndBefore: "Questa tappa e le precedenti",
   cpWithIt: "Con essa",
   cpCardAndWith: "La carta e ciò che è con essa",
 
@@ -73,9 +73,9 @@ export const tableMore: WordsOf<typeof english> = {
   dockPickedHint: (picked: string) => `Scelto: ${picked}`,
   dockSendsAtOnce: "Invia subito",
   dockOnlyChoice: "Unica scelta ora: un tocco la invia",
-  qaTurnHint: "Mostra il lato B, il lato su cui si gioca la fase",
+  qaTurnHint: "Mostra il lato B, il lato su cui si gioca la tappa",
   qaReadHint: "Tocca una carta per sceglierla e vederla in grande. Tieni premuto per leggerla.",
-  qaEarlierHint: "Mostra le fasi prima di questa, lato A e lato B",
+  qaEarlierHint: "Mostra le tappe prima di questa, lato A e lato B",
 
   heroSagaOnly: "Solo saga",
   heroNoneYet: "Ancora nessun eroe",

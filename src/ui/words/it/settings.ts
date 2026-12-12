@@ -4,7 +4,7 @@ import type { WordsOf } from "../types.ts";
 
 export const settings: WordsOf<typeof english> = {
   languageTitle: "Lingua",
-  languageLine: "La lingua dei menu. I nomi delle carte e il testo di gioco restano come stampati.",
+  languageLine: "La lingua dei menu. I nomi delle carte e il testo di gioco restano in inglese, come sulle carte originali.",
 
   optionAuto: "Auto",
   optionOn: "Sì",

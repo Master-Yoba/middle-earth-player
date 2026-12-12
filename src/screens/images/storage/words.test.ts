@@ -45,7 +45,7 @@ describe("the Storage words", () => {
 
   it("says a group's size on this device, and names what its Remove all takes away", () => {
     expect(groupSizeLine(148 * MB)).toBe("148 MB on this device");
-    expect(groupSizeLine(0)).toBe("None downloaded");
+    expect(groupSizeLine(0)).toBe("Not downloaded");
     expect([groupRemove(TABLES.en, "official"), groupRemove(TABLES.en, "fan-made"), groupName(TABLES.en, "official"), groupName(TABLES.en, "fan-made")]).toEqual(["Remove official", "Remove fan-made", "Official", "Fan-made"]);
     expect(removeAsk({ kind: "group", name: "fan-made" }, { bytes: 61 * MB, held: true }, false)).toBe("Remove the fan-made pictures? This frees 61 MB. Your games and decks stay. You can download the pictures again.");
     expect(removeLabels({ kind: "group", name: "official" }).confirm).toBe("Remove the official pictures from this device");

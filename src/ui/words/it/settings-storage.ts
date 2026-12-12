@@ -29,7 +29,7 @@ export const settingsStorage: WordsOf<typeof english> = {
   groupFanMade: "Fan-made",
   groupRemoveOfficial: "Rimuovi ufficiali",
   groupRemoveFanMade: "Rimuovi fan-made",
-  groupNone: "Nessun download",
+  groupNone: "Non scaricato",
   groupSize: (size: string) => `${size} su questo dispositivo`,
   noRoomLine: "Non c'è abbastanza spazio su questo dispositivo per queste immagini. Rimuovi alcuni download o libera spazio, poi riprova.",
 

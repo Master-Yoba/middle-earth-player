@@ -15,4 +15,6 @@ export const rules = {
   ruRule: "Rule",
   ruMissingId: (id: string) => `Rule ${id} is not in the glossary.`,
   ruMissing: "That rule is not in the glossary.",
+  a11yOpenBook: (name: string) => `Open ${name}`,
+  a11yOpenBookFanMade: (name: string, publisher: string) => `Open ${name}, fan-made by ${publisher}`,
 } satisfies Record<string, Word>;

@@ -4,6 +4,7 @@
 // under the product that prints most of its cards. A search keeps the rows, headings and products whose words hold every word typed. Pure.
 import { holdsWords, searchWords } from "../kit/fold";
 import { cardsWord } from "./card-group";
+import { sectionTitle } from "./group-words";
 import { wordsNow, type Words } from "../../ui/words";
 import type { CampaignNode, CampaignTree } from "./campaign-tree";
 import type { ScenarioTree } from "./scenario-tree";
@@ -64,7 +65,7 @@ function campaignItems(campaigns: readonly CampaignNode[], productTitle: string,
   return campaigns.flatMap((campaign): EncounterItem[] => [
     // One campaign of the product's own name is just "Campaign"; the Lord of the Rings saga names each of its three.
     { kind: "heading", id: `campaign-${campaign.id}`, title: campaigns.length === 1 && campaign.name === productTitle ? w.plCampaign : campaign.name },
-    ...campaign.sections.map((section): EncounterRow => ({ kind: "row", group: "campaign", key: section.key, testID: `cards-section-${section.key}`, label: section.title, detail: cardsWord(section.count, w), find: "" })),
+    ...campaign.sections.map((section): EncounterRow => ({ kind: "row", group: "campaign", key: section.key, testID: `cards-section-${section.key}`, label: sectionTitle(section, w), detail: cardsWord(section.count, w), find: "" })),
   ]);
 }
 
@@ -76,7 +77,7 @@ export function encounterList(scenario: ScenarioTree, campaign: CampaignTree, co
     if (home) homes.set(home, [...(homes.get(home) ?? []), node]);
   }
   const products = new Map(scenario.products.map((product) => [product.id, product]));
-  const entries = [...collection.map((entry) => ({ id: entry.id, title: entry.title, shown: titleIn(entry, w) })), ...scenario.products.filter((product) => !collection.some((entry) => entry.id === product.id)).map((product) => ({ id: product.id, title: product.title, shown: product.title }))];
+  const entries = [...collection.map((entry) => ({ id: entry.id, title: entry.title, shown: titleIn(entry, w) })), ...scenario.products.filter((product) => !collection.some((entry) => entry.id === product.id)).map((product) => ({ id: product.id, title: product.title, shown: product.id === "nightmare" ? w.grNightmareDecks : product.title }))];
   return entries.flatMap((entry): EncounterProduct[] => {
     const product = products.get(entry.id);
     const packs = product?.packs ?? [];

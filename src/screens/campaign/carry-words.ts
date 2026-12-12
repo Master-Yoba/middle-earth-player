@@ -20,6 +20,7 @@ export function carryTable(w: Words = wordsNow()): CarryWords {
     penalty: w.carryPenalty,
     penalties: w.carryPenalties,
     emptyLog: w.carryEmptyLog,
+    threat: { none: w.logNone, seat: w.logPlayerPrefix },
   };
 }
 

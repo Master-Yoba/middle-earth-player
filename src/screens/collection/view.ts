@@ -6,6 +6,17 @@ import { collectionHeadings, printedIn, type CollectionSet, type PrintedRow, typ
 /** The words on a card outside the collection, for the spoken labels (the strip says it through the table's coNotOwned). */
 export const NOT_OWNED = "Not owned";
 
+// The headings and the detail lines data/collection.json holds, by their text, as the table says them; any other text (a new heading) shows as the data gives it.
+function headingWord(heading: string, w: Words): string {
+  const known: Readonly<Record<string, string>> = { "Core Set": w.coHeadCore, Cycles: w.scnGroupCycles, Saga: w.coHeadSaga, "Starter Decks": w.coHeadStarters, Other: w.coHeadOther };
+  return known[heading] ?? heading;
+}
+
+function detailWord(detail: string | null, w: Words): string | null {
+  const known: Readonly<Record<string, string>> = { "Or the Hero Expansion": w.coDetailHero, "Or the three revised ones": w.coDetailRevised, "Print-on-demand scenario": w.coDetailPod };
+  return detail == null ? null : (known[detail] ?? detail);
+}
+
 /** A pack of a Collection row: its name and how many deck-legal cards are printed in it. */
 export type CollectionPack = { code: string; name: string; cards: number };
 
@@ -49,7 +60,7 @@ export function packCardCounts(rows: readonly PrintedRow[]): ReadonlyMap<string,
  * a set with none (a Campaign Expansion): there is nothing of theirs to build with. A set left with one pack of several is that
  * pack's row, under the pack's name.
  */
-export function collectionRows(sets: readonly CollectionSet[], rows: readonly PrintedRow[], packNames: ReadonlyMap<string, string>): CollectionRow[] {
+export function collectionRows(sets: readonly CollectionSet[], rows: readonly PrintedRow[], packNames: ReadonlyMap<string, string>, w: Words = wordsNow()): CollectionRow[] {
   const perPack = packCardCounts(rows);
   const perSet = setCardCounts(rows, sets);
   const out: CollectionRow[] = [];
@@ -65,14 +76,14 @@ export function collectionRows(sets: readonly CollectionSet[], rows: readonly Pr
       entries.push({
         id: set.id,
         label: only && set.packs.length > 1 ? only.name : set.name,
-        detail: set.detail,
+        detail: detailWord(set.detail, w),
         packs,
         codes: packs.map((pack) => pack.code),
         cards: perSet.get(set.id) ?? 0,
       });
     }
     if (entries.length === 0) continue;
-    out.push({ kind: "heading", title: group.heading });
+    out.push({ kind: "heading", title: headingWord(group.heading, w) });
     for (const entry of entries) out.push({ kind: "set", entry });
   }
   return out;

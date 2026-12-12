@@ -3,7 +3,7 @@ import { Pressable, View } from "react-native";
 
 import { CroppedArt } from "./art";
 import { COVER, PAINTING, type Region } from "./crop";
-import { Chevron, FanMadeMark, markedSphere, RingMark, sphereWord, SphereMark, usePressedNight } from "../kit/chrome";
+import { Chevron, FanMadeMark, markedSphere, RingMark, sphereLabel, SphereMark, usePressedNight } from "../kit/chrome";
 import { shortToShow } from "../deck/status";
 import { FavouriteButton } from "../deck/favourite";
 import { HeroTrio } from "./hero-trio";
@@ -83,7 +83,7 @@ export function HeroTile({
   const s = useUiScale();
   const preview = useCardPreview(hero.code, hero.imagesrc);
   const w = useWords();
-  const sphere = sphereWord(hero.sphereName);
+  const sphere = sphereLabel(hero.sphereName, w);
   const mark = markedSphere(hero.sphereCode);
   // The long press is also an action in the reader's menu (docs/design-system.md, Screen reader); its hint joins the tap's.
   const longPress = onLongPress ? longPressA11y(w.a11yShowCard, () => onLongPress(preview), w) : null;

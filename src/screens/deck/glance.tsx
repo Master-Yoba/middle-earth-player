@@ -8,7 +8,7 @@ import { dropShadowOf } from "../../ui/surfaces";
 import { withAlphaHex } from "../../ui/tokens";
 import { useTableTokens } from "../../ui/use-table-tokens";
 import { SPHERE_TINT } from "../../ui/icon-map";
-import { BodyText, Label, markedSphere, PillButton, SphereMark, sphereWord, TextButton, useTitleShadow } from "../kit/chrome";
+import { BodyText, Label, markedSphere, PillButton, SphereMark, sphereLabel, TextButton, useTitleShadow } from "../kit/chrome";
 import { CardThumb, useCardPreview } from "../images/picture";
 import { longPressA11y } from "../../ui/long-press-action";
 import type { PictureSource } from "../../play/canvas/table-canvas-types";
@@ -143,7 +143,7 @@ export function DeckAnalytics({
   return (
     <View className="flex-row items-center" style={{ gap: 14 * s }}>
       <View className="items-center" style={{ gap: 4 * s }}>
-        <View accessible accessibilityLabel={t.a11ySpheres(countLine, split.map((entry) => `${sphereWord(entry.name)} ${entry.count}`).join(", "))}>
+        <View accessible accessibilityLabel={t.a11ySpheres(countLine, split.map((entry) => `${sphereLabel(entry.name, t)} ${entry.count}`).join(", "))}>
           <ArcRing size={68 * s} parts={parts} track={withAlphaHex(palette.bone, 0.08)}>
             <Text testID="deck-card-count" className="font-display" style={{ fontSize: 22 * s, lineHeight: 24 * s, color: ready ? palette.ok : palette.bone }}>
               {String(cardCount)}

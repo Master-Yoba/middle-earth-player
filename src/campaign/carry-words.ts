@@ -1,6 +1,6 @@
 // How the cards a Resolution keeps for the next campaign read (01131:B:2): one phrase for the Resolution sentence, the Campaign Log's row and
 // the campaign setup's offer. Pure, so a test reads it.
-import { seatPenalty, signed, threatWords } from "./two-towers-view.ts";
+import { ENGLISH_THREAT, seatPenalty, signed, threatWords, type ThreatWords } from "./two-towers-view.ts";
 
 type Carried = { code: string; perPlayer?: boolean };
 
@@ -22,6 +22,8 @@ export type CarryWords = {
   penalty: (signed: string) => string;
   penalties: (words: string) => string;
   emptyLog: string;
+  /** The Threat Modifiers row's own words ("None", "Player 2: "). */
+  threat: ThreatWords;
 };
 
 const many = (count: number, one: string, other: string): string => `${count} ${count === 1 ? one : other}`;
@@ -39,6 +41,7 @@ export const ENGLISH_CARRY: CarryWords = {
   penalty: (signed) => `a ${signed} threat penalty`,
   penalties: (words) => `threat penalties (${words})`,
   emptyLog: "an empty log",
+  threat: ENGLISH_THREAT,
 };
 
 /** One part of the phrase: the card and the words around its name ("a " and " for each player", "2 copies of "). */
@@ -75,7 +78,7 @@ function penaltyWords(offer: Continued, words: CarryWords): string[] {
   if (bySeat.every((amount) => amount === 0)) return offer.penalty !== 0 ? [words.penalty(signed(offer.penalty))] : [];
   const seats = offer.seatCount ?? 1;
   const log = { threatPenalty: offer.penalty, threatPenaltyBySeat: bySeat };
-  return seats === 1 ? [words.penalty(signed(seatPenalty(log, 0)))] : [words.penalties(threatWords(log, seats))];
+  return seats === 1 ? [words.penalty(signed(seatPenalty(log, 0)))] : [words.penalties(threatWords(log, seats, words.threat))];
 }
 
 /** What a continued save takes in from a finished save of the box before it, a zero left out: "3 heroes, 1 fallen hero, 1 captive, 2 cards in the pool and a +1 threat penalty". The enemies under The Black Gate come last. */

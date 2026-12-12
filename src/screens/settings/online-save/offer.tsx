@@ -50,7 +50,7 @@ export function Offer({ words, asking, later, place, busy, gap, ask, stop, onUpl
   if (words?.button) {
     const { label, ask: question } = words.button;
     const upload = question === null;
-    return <PrimaryButton label={label} testID={upload ? "app-settings-online-upload" : "app-settings-online-get"} accessibilityHint={upload ? `Puts the saves on ${place} online` : `Asks before it replaces the saves on ${place}`} disabled={busy} onPress={upload ? () => onUpload() : () => ask("get")} />;
+    return <PrimaryButton label={label} testID={upload ? "app-settings-online-upload" : "app-settings-online-get"} accessibilityHint={upload ? w.a11yPutsSavesOnline(place) : w.a11yAsksBeforeReplaceSaves(place)} disabled={busy} onPress={upload ? () => onUpload() : () => ask("get")} />;
   }
   if (words?.choices) {
     // The later side's answer is the lit one, as its tile is the lighter one; the other is the secondary button. Latest is the tile's word, so the buttons carry none.

@@ -15,4 +15,6 @@ export const rules: WordsOf<typeof english> = {
   ruRule: "Regola",
   ruMissingId: (id: string) => `La regola ${id} non è nel glossario.`,
   ruMissing: "Quella regola non è nel glossario.",
+  a11yOpenBook: (name: string) => `Apri ${name}`,
+  a11yOpenBookFanMade: (name: string, publisher: string) => `Apri ${name}, fan-made di ${publisher}`,
 };

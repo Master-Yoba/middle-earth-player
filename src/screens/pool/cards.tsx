@@ -108,7 +108,7 @@ export const PoolCardRow = memo(function PoolCardRow({
     <ListRow
       testID={`card-${item.code}`}
       label={item.name}
-      detail={rowDetail(poolDetail(item), sideRefusedNote(side, item.typeCode, w), loss, unowned, stat, statKey, item.origin != null, w)}
+      detail={rowDetail(poolDetail(item, w), sideRefusedNote(side, item.typeCode, w), loss, unowned, stat, statKey, item.origin != null, w)}
       detailIcons={<RowIcons sphere={item.sphereCode} />}
       leading={
         <View style={unowned ? { opacity: UNOWNED_OPACITY } : undefined}>
@@ -190,7 +190,7 @@ export const PoolCardCell = memo(function PoolCardCell({
         testID={`card-${item.code}`}
         collapsable={false}
         accessibilityRole="button"
-        accessibilityLabel={`${item.name}, ${poolDetail(item)}${stat != null && statKey !== "cost" && statKey !== "threat" ? `, ${statLabel(statKey, w)} ${stat}` : ""}${loss ? `, ${loss}` : ""}${item.origin != null ? `, ${w.groupFanMade.toLowerCase()}` : ""}${unowned ? `, ${unownedLabel(item.origin != null, w).toLowerCase()}` : ""}${adding && count > 0 ? `, ${w.a11yStepCount(count, side === true)}` : ""}`}
+        accessibilityLabel={`${item.name}, ${poolDetail(item, w)}${stat != null && statKey !== "cost" && statKey !== "threat" ? `, ${statLabel(statKey, w)} ${stat}` : ""}${loss ? `, ${loss}` : ""}${item.origin != null ? `, ${w.groupFanMade.toLowerCase()}` : ""}${unowned ? `, ${unownedLabel(item.origin != null, w).toLowerCase()}` : ""}${adding && count > 0 ? `, ${w.a11yStepCount(count, side === true)}` : ""}`}
         {...longPressA11y(w.a11yShowCard, () => onPreview(item.code, item.name, picture), w)}
         accessibilityHint={w.a11yOpensCardHold}
         onPress={() => onOpen(item.code)}

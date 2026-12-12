@@ -98,4 +98,8 @@ export const tableMore = {
   setSupportAppHint: "Opens how to support this app in your browser",
   setPublisherSiteHint: (name: string) => `Opens the ${name} website in your browser`,
   setPublisherSupportHint: (name: string) => `Opens the ${name} support page in your browser`,
+  qaStageOf: (at: number, of: number) => `Stage ${at} of ${of}`,
+  qaBackTo: (at: number, of: number) => `Back to stage ${at} of ${of}`,
+  qaPointsToComplete: (points: number) => `${points} quest point${points === 1 ? "" : "s"} to complete it`,
+  qaStageSide: (at: number, side: string) => `Stage ${at}${side}`,
 } satisfies Record<string, Word>;

@@ -1,7 +1,7 @@
 import { sideRefusedType, traitTokens } from "../../catalog/deck-save";
 import { matchCard, searchIndexOf, searchTerms, type SearchRow } from "./card-search";
 import { untagged } from "../groups/motk";
-import { sphereWord } from "../kit/sphere-mark";
+import { sphereLabel, typeLabel } from "../kit/sphere-mark";
 import { wordsNow, type Words } from "../../ui/words";
 import { inRanges, rangeCount, type PoolStat, type StatRange, type StatRanges } from "./stats";
 
@@ -172,13 +172,15 @@ export function shownCost(card: { cost: string | null; threat: number | null }):
 
 export function poolDetail(card: {
   typeName: string;
+  typeCode?: string;
   sphereName: string | null;
   cost: string | null;
   threat: number | null;
-}): string {
-  const sphere = sphereWord(card.sphereName);
+}, w: Words = wordsNow()): string {
+  const type = card.typeCode != null ? typeLabel(card.typeCode, card.typeName, w) : card.typeName;
+  const sphere = sphereLabel(card.sphereName, w);
   const cost = shownCost(card);
-  return cost === NO_COST ? `${card.typeName} · ${sphere}` : `${card.typeName} · ${sphere} · ${cost}`;
+  return cost === NO_COST ? `${type} · ${sphere}` : `${type} · ${sphere} · ${cost}`;
 }
 
 export type PackChooserRow = {

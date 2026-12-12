@@ -127,4 +127,5 @@ export const settingsPages: WordsOf<typeof english> = {
   fitLine: "Disegna il tavolo più grande in una finestra ampia, come un unico blocco al centro. Se è spento lo distribuisce su tutta la finestra con la dimensione di testo e pulsanti scelta.",
   fullScreenTitle: "Schermo intero",
   fullScreenLine: "Mostra l'app su tutto lo schermo, senza barra dei menu. Disattivalo qui o premi F11.",
+  catWordsAccount: "account accedi online cloud google discord sincronizza",
 };

@@ -53,12 +53,12 @@ export function notAppliedCodes(texts: Iterable<readonly [string, string | null]
  * and does nothing (the confirm arms on its first tap); an ally plays with its printed numbers. Null when every line is
  * applied. Events with no record are never offered (src/rules/player/planning.ts), so they have no caution.
  */
-export function playCaution(code: string, type: string, text: string | null, cost: number, against: TextCheck = shippedCheck()): { words: string; armed: string | null } | null {
+export function playCaution(code: string, type: string, text: string | null, cost: number, against: TextCheck = shippedCheck(), w: Words = wordsNow()): { words: string; armed: string | null } | null {
   const lines = unappliedLines(code, text, against);
   if ((type === "attachment" || type === "treasure") && !against.recorded.has(code) && lines.length > 0) {
     return cost > 0
-      ? { words: `Its text is not applied: you pay ${cost} for no effect`, armed: `Tap again: pay ${cost} for no effect` }
-      : { words: "Its text is not applied: it has no effect", armed: "Tap again: play it for no effect" };
+      ? { words: w.notAppliedPayWords(cost), armed: w.notAppliedPayArmed(cost) }
+      : { words: w.notAppliedNoEffectWords, armed: w.notAppliedNoEffectArmed };
   }
   // An ally with no text, or only keywords the engine reads (Ranged), loses nothing.
   if (type === "ally" && lines.length > 0) return { words: "Its ability is not applied: it plays with its printed numbers", armed: null };

@@ -32,4 +32,11 @@ export const collection = {
   coOwnAll: "Own everything",
   coNoSets: "Turn off every fan-made set",
   coOwnNone: "Own nothing",
+  coHeadCore: "Core Set",
+  coHeadSaga: "Saga",
+  coHeadStarters: "Starter Decks",
+  coHeadOther: "Other",
+  coDetailHero: "Or the Hero Expansion",
+  coDetailRevised: "Or the three revised ones",
+  coDetailPod: "Print-on-demand scenario",
 } satisfies Record<string, Word>;

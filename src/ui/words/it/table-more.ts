@@ -91,4 +91,8 @@ export const tableMore: WordsOf<typeof english> = {
   setSupportAppHint: "Apre come sostenere questa app nel browser",
   setPublisherSiteHint: (name: string) => `Apre il sito ${name} nel browser`,
   setPublisherSupportHint: (name: string) => `Apre la pagina di supporto di ${name} nel browser`,
+  qaStageOf: (at: number, of: number) => `Tappa ${at} di ${of}`,
+  qaBackTo: (at: number, of: number) => `Di nuovo alla tappa ${at} di ${of}`,
+  qaPointsToComplete: (points: number) => `${points} ${points === 1 ? "punto missione" : "punti missione"} per completarla`,
+  qaStageSide: (at: number, side: string) => `Tappa ${at}${side}`,
 };

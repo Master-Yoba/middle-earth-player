@@ -2,7 +2,7 @@
 import { useEffect, useRef, type ComponentRef } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
-import { ToggleChip, sphereWord } from "../kit/chrome";
+import { ToggleChip, sphereLabel, typeLabel } from "../kit/chrome";
 import { usePalette } from "../kit/palette-hook";
 import { GameIcon } from "../../ui/game-icon";
 import { SPHERE_TINT } from "../../ui/icon-map";
@@ -11,7 +11,7 @@ import { withAlphaHex } from "../../ui/tokens";
 import { useTableTokens } from "../../ui/use-table-tokens";
 import { touch, useUiScale } from "../../ui/ui-scale";
 import { withSound } from "../../ui/sound/sound";
-import { useWords, type Words } from "../../ui/words";
+import { useWords } from "../../ui/words";
 
 // Night chips for the type, one tap from the search field: only types, one picked at a time. The filter sheet leaves the type to them and
 // holds the switches (Applied only, My collection).
@@ -52,30 +52,6 @@ export function TypeChips({
   );
 }
 
-// A card type's chip word in the table's language: the types the app names (the ones a deck holds, the MotK heroes chip); any other type as the data gives it.
-export function typeLabel(code: string, name: string, w: Words): string {
-  switch (code) {
-    case "hero":
-      return w.plTypeHero;
-    case "ally":
-      return w.plTypeAlly;
-    case "attachment":
-      return w.plTypeAttachment;
-    case "event":
-      return w.plTypeEvent;
-    case "contract":
-      return w.plTypeContract;
-    case "player-objective":
-      return w.plTypeObjective;
-    case "player-side-quest":
-      return w.plTypeSideQuest;
-    case "motk-heroes":
-      return w.plMotkHeroes;
-    default:
-      return name;
-  }
-}
-
 // The five sphere toggles under the search: a 44 pt capsule each, the sphere's printed icon in its colour with a glow on a wash of that
 // colour when on, grey on the tonal fill when off. A second tap turns a sphere off again.
 const SPHERES = ["leadership", "tactics", "spirit", "lore", "neutral"] as const;
@@ -99,7 +75,7 @@ export function SphereToggles({ value, onChange }: { value: string | null; onCha
             accessibilityRole="radio"
             accessibilityState={{ selected: on, checked: on }}
             aria-checked={on}
-            accessibilityLabel={sphereWord(sphere)}
+            accessibilityLabel={sphereLabel(sphere, w)}
             // Picking a sphere plays the choice's sound; tapping the picked one again clears the filter.
             onPress={withSound(() => onChange(on ? null : sphere), on ? "ui.toggle-off" : "ui.select")}
           >
@@ -119,3 +95,5 @@ export function SphereToggles({ value, onChange }: { value: string | null; onCha
     </View>
   );
 }
+
+export { typeLabel };

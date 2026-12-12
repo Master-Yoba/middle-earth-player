@@ -94,7 +94,7 @@ function Line({ row, first, canShare, onTick, onShare }: { row: PrintedRow; firs
   return (
     <View style={frame}>
       {body}
-      {row.done && canShare ? <ShareButton testID={`printed-share-${row.id}`} label={`Share ${row.name}`} onPress={() => onShare(row)} /> : null}
+      {row.done && canShare ? <ShareButton testID={`printed-share-${row.id}`} label={w.ftShareNamed(row.name)} onPress={() => onShare(row)} /> : null}
     </View>
   );
 }

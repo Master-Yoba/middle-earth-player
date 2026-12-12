@@ -120,4 +120,5 @@ export const briefing: WordsOf<typeof english> = {
   setupCardsSecond: "Scenario 2",
   setupCardsRange: (last: number) => `Scenari da 2 a ${last}`,
   setupCardsLaterCount: (count: number) => `${count} ${count === 1 ? "scenario" : "scenari"}`,
+  dealNeedsDeck: (seat: number) => `Scegli un mazzo salvato per il giocatore ${seat}.`,
 };

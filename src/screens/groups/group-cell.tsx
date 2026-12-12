@@ -31,8 +31,8 @@ export const GroupCell = memo(function GroupCell({
   const w = useWords();
   const picture = useCardPreview(card.code, card.imagesrc);
   const height = Math.round(card.landscape ? width / CARD_RATIO : width * CARD_RATIO);
-  const badge = copyBadge(card);
-  const words = [card.name, copyWords(card), card.note].filter((part) => part != null).join(", ");
+  const badge = copyBadge(card, w);
+  const words = [card.name, copyWords(card, w), card.note].filter((part) => part != null).join(", ");
   return (
     <View style={{ width, marginBottom: 14 * s }}>
       <Pressable

@@ -34,4 +34,8 @@ export const dock = {
   spotlightSkip: "Tap to skip",
   spotlightBlocked: "Blocked",
   spotlightDestroyed: "Destroyed",
+  notAppliedPayWords: (cost: number) => `Its text is not applied: you pay ${cost} for no effect`,
+  notAppliedPayArmed: (cost: number) => `Tap again: pay ${cost} for no effect`,
+  notAppliedNoEffectWords: "Its text is not applied: it has no effect",
+  notAppliedNoEffectArmed: "Tap again: play it for no effect",
 } satisfies Record<string, Word>;

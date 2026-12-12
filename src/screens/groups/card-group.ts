@@ -5,6 +5,7 @@ import type { CampaignTree } from "./campaign-tree";
 import type { TypeGroup } from "./group-types";
 import type { ScenarioTree } from "./scenario-tree";
 import { wordsNow, type Words } from "../../ui/words";
+import { sectionTitle } from "./group-words";
 
 export type GroupKind = "set" | "campaign" | "scenario";
 
@@ -46,7 +47,7 @@ export function cardGroupOf(source: GroupSource, kind: GroupKind, id: string, w:
     const { campaign, section } = found;
     // A Treasures section keeps its plain title; the box it is printed in leads the line under it.
     const where = section.box ? `${section.box} · ${campaign.name}` : campaign.name;
-    return { kind, id, title: section.kind === "treasures" ? w.plTreasures : section.title, count: section.count, subtitle: `${where} · ${cardsWord(section.count, w)}`, spoiler: true, groups: section.groups };
+    return { kind, id, title: sectionTitle({ kind: section.kind }, w), count: section.count, subtitle: `${where} · ${cardsWord(section.count, w)}`, spoiler: true, groups: section.groups };
   }
   if (kind === "scenario") {
     const found = source.scenarioCards(id);

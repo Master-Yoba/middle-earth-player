@@ -7,7 +7,7 @@ import { useEffect, useMemo } from "react";
 import { Pressable, View } from "react-native";
 
 import { cards, packs, type UpgradedStats } from "../../catalog/schema";
-import { Chevron, Eyebrow, FanMadeMark, sphereWord, useTitleShadow } from "../kit/chrome";
+import { Chevron, Eyebrow, FanMadeMark, sphereLabel, typeLabel, useTitleShadow } from "../kit/chrome";
 import { useDatabases } from "../data/databases";
 import { listDecks } from "../deck/store";
 import { enqueueImageDownloads } from "../images/queue";
@@ -186,7 +186,7 @@ export function CardName({ row, size = 28 }: { row: CardRow; size?: number }) {
   const w = useWords();
   const shadow = useTitleShadow();
   const type = typeIcon(row.typeCode);
-  const sphere = row.sphereName || type ? sphereWord(row.sphereName) : null;
+  const sphere = row.sphereName || type ? sphereLabel(row.sphereName, w) : null;
   const traits = traitLine(row.traits);
   const mark = sphereIcon(row.sphereCode);
   return (
@@ -200,7 +200,7 @@ export function CardName({ row, size = 28 }: { row: CardRow; size?: number }) {
       <View testID="card-kind" className="mt-1.5 flex-row flex-wrap items-center justify-center gap-x-3 gap-y-1">
         <View className="flex-row items-center gap-1.5">
           {type ? <GameIcon name={type} size={14 * s} tint="muted" /> : null}
-          <Text className="text-label text-muted">{row.typeName}</Text>
+          <Text className="text-label text-muted">{typeLabel(row.typeCode, row.typeName, w)}</Text>
         </View>
         {sphere ? (
           <View className="flex-row items-center gap-1.5">

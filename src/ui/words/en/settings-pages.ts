@@ -137,4 +137,5 @@ export const settingsPages = {
   fitLine: "Draws the table larger in a big window, as one block in the middle. Off spreads it across the whole window at the Text and button size.",
   fullScreenTitle: "Full screen",
   fullScreenLine: "Shows the app on the whole screen, with no menu bar. Turn it off here or press F11.",
+  catWordsAccount: "account sign in online cloud google discord sync",
 } satisfies Record<string, Word>;

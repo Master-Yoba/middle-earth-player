@@ -48,9 +48,8 @@ export type CategoryId = "look" | "motion" | "sound" | "playing" | "accessibilit
 // files, the web app (settings-platform.ts).
 export type SettingsPlatform = { haptics: boolean; tableList: boolean; saves: boolean; storage: boolean; computer: boolean; sounds: boolean; music: boolean; storageSummary?: "official" | "fan-made"; accounts?: boolean };
 
-// The words that find the Saves page for its Online save group. They are searched only where the platform says the account server is live (`accounts`, set by screens/settings/platform.ts),
+// The words that find the Saves page for its Online save group (`catWordsAccount`). They are searched only where the platform says the account server is live (`accounts`, set by screens/settings/platform.ts),
 // so a player finds no trace of accounts before it is.
-const ACCOUNT_WORDS = "account sign in online cloud google discord sync accedi sincronizza";
 
 // The name of each setting, its detail and the words a player may type for it (what the search reads besides them), in the language of `w`: a render passes the table it reads with `useWords()`, so a
 // language change reaches it (the compiler caches a call by its arguments). Code that runs at an event leaves `w` out and speaks the table of the moment.
@@ -376,7 +375,7 @@ export function searchSettings(query: string, platform: SettingsPlatform, w: Wor
   const categories: SearchHit[] = categoriesFor(platform, w)
     .filter((category) => {
       const more = english ? ` ${english.categories[category.id].title} ${english.categories[category.id].words}` : "";
-      return matches(`${category.title} ${category.words}${more}${category.id === "saves" && platform.accounts === true ? ` ${ACCOUNT_WORDS}` : ""}`);
+      return matches(`${category.title} ${category.words}${more}${category.id === "saves" && platform.accounts === true ? ` ${w.catWordsAccount} ${en.catWordsAccount}` : ""}`);
     })
     .map((category) => ({ kind: "category", id: category.id }));
   return [...named, ...described, ...categories];

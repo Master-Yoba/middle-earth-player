@@ -30,4 +30,11 @@ export const collection: WordsOf<typeof english> = {
   coOwnAll: "Possiedo tutto",
   coNoSets: "Disattiva ogni set fan-made",
   coOwnNone: "Non possiedo niente",
+  coHeadCore: "Set base",
+  coHeadSaga: "Saga",
+  coHeadStarters: "Mazzi iniziali",
+  coHeadOther: "Altro",
+  coDetailHero: "Oppure l'Espansione Eroe",
+  coDetailRevised: "Oppure le tre riviste",
+  coDetailPod: "Scenario a stampa su richiesta",
 };

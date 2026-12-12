@@ -148,7 +148,7 @@ export default function Log() {
   const wilderland = keepsWilderlandLog(campaign) ? wilderlandView(log, save.seatCount) : null;
   // The Two Towers columns: each seat's own threat penalty, the Marshes choices and the enemies under The Black Gate, shown with the notes.
   const sagaColumns = keepsSagaColumns(campaign);
-  const marshes = sagaColumns ? marshesLines(log, save.seatCount, nameOf) : [];
+  const marshes = sagaColumns ? marshesLines(log, save.seatCount, nameOf, carryTable(w).threat) : [];
   const blackGate = sagaColumns ? blackGateEnemies(log) : [];
   const sagaNotes = sagaColumns ? returnOfTheKingRows(log) : [];
   // Angmar Awakened's Damage Tracking (mec108.campaign-log-tracking): the damage on Protect the Innocent, on each hero, the unique cards the Goblins stole and the determined characters.
@@ -178,11 +178,11 @@ export default function Log() {
           {/* A card's name in a row opens its preview (user request, 2026-11-01). */}
           <Row label={w.logHeroes} lines={bySeat(log.heroesBySeat)} onCard={card} testID="log-heroes" />
           <Row label={w.logFallen} lines={bySeat(log.fallenHeroesBySeat)} onCard={card} testID="log-fallen" />
-          <Row label={w.logThreat} value={threatWords(log, save.seatCount)} testID="log-threat" icon="threat" />
+          <Row label={w.logThreat} value={threatWords(log, save.seatCount, carryTable(w).threat)} testID="log-threat" icon="threat" />
           {/* Dream-chaser: the XP the Resolutions gave and what is unspent, and the boxes marked beside the scalable and upgradable cards (MEC111 p31). */}
           {campaign.xp ? <Row label="XP" value={xpWords(log, xpSay(w))} testID="log-xp" /> : null}
-          {campaign.xp ? <Row label="Scalable Cards" lines={marked("scalable")} onCard={card} speech={markedSpeech(log, "scalable", xpSay(w))} testID="log-scalable" /> : null}
-          {campaign.xp ? <Row label="Upgradable Cards" lines={marked("upgradable")} onCard={card} speech={markedSpeech(log, "upgradable", xpSay(w))} testID="log-upgradable" /> : null}
+          {campaign.xp ? <Row label={w.xpScalable} lines={marked("scalable")} onCard={card} speech={markedSpeech(log, "scalable", xpSay(w))} testID="log-scalable" /> : null}
+          {campaign.xp ? <Row label={w.xpUpgradable} lines={marked("upgradable")} onCard={card} speech={markedSpeech(log, "upgradable", xpSay(w))} testID="log-upgradable" /> : null}
           <Row label="Boons" lines={pool("boon")} onCard={card} testID="log-boons" />
           <Row label="Burdens" lines={pool("burden")} onCard={card} testID="log-burdens" />
           {angmar.map((row) => ("value" in row ? <Row key={row.id} label={row.label} value={row.value} testID={row.id} /> : <Row key={row.id} label={row.label} lines={row.lines.map(angmarLine)} onCard={card} testID={row.id} />))}

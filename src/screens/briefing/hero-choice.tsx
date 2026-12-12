@@ -14,7 +14,7 @@ import { collectionPacks } from "../collection/sets";
 import { useNotOwned } from "../collection/store";
 import { useDatabases } from "../data/databases";
 import { useSave } from "../data/use-save";
-import { BodyText, NavBar, Screen, ScreenTitle, SearchField, Section, ToggleChip, sphereWord } from "../kit/chrome";
+import { BodyText, NavBar, Screen, ScreenTitle, SearchField, Section, ToggleChip, sphereLabel } from "../kit/chrome";
 import { RadioTile } from "../kit/radio-tile";
 import { goBack } from "../nav/go-back";
 import { useListGutter } from "../nav/list-gutter";
@@ -70,7 +70,7 @@ export function HeroChoice({
   const faceOf = (code: string) => byCode.get(code) ?? { code, name: code, sphereCode: null, sphereName: null, imagesrc: null };
   const detailOf = (code: string): string => {
     const row = byCode.get(code);
-    return row ? [sphereWord(row.sphereName), packNames.get(row.packCode) ?? ""].filter((word) => word !== "").join(", ") : "";
+    return row ? [sphereLabel(row.sphereName, w), packNames.get(row.packCode) ?? ""].filter((word) => word !== "").join(", ") : "";
   };
   const terms = searchTerms(query);
   const parties = seat === 0 ? [party, others] : [others, party];

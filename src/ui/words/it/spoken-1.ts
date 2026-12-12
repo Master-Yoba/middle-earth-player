@@ -112,4 +112,10 @@ export const spoken1: WordsOf<typeof english> = {
   a11yRangeOf: (label: string, bound: string) => `${label}, ${bound.toLowerCase()}`,
   a11yChooseCycles: "Scegli i cicli e i pacchetti che possiedi",
   a11ySearchEncounter: "Cerca le carte incontro",
+  a11yPeekReturn: (text: string, back: string) => `${text}. ${back} è il pulsante per tornare.`,
+  a11yPutsSavesOnline: (place: string) => `Mette online i salvataggi su ${place}`,
+  a11yAsksBeforeReplaceSaves: (place: string) => `Chiede prima di sostituire i salvataggi su ${place}`,
+  a11yFoldsEvery: (noun: string) => `Chiude ogni ${noun}`,
+  a11yOpensEvery: (noun: string) => `Apre ogni ${noun}`,
+  a11yFilterOn: (count: number) => `Filtro, ${count} attivi`,
 };

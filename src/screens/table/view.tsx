@@ -294,14 +294,14 @@ export function TableView({ session, store, clock, nav, intents }: { session: Op
         preview.extra,
         ledgerLine,
         (cardId) => whyNotChosen(game, ctx, cardId, choice.sheet),
-        { ruleDoc: scenarioRuleDoc(session.world.scenario.id, session.world.campaign.bookletId) },
+        { ruleDoc: scenarioRuleDoc(session.world.scenario.id, session.world.campaign.bookletId), w },
       )
     : null;
   const shown = previewed?.cards[previewed.start];
   // The setup card: the scenario's campaign card on its Setup side (rr.campaign-cards), then the Nightmare setup card on Nightmare.
   // The menu's rows a game has nothing behind: no booklet (a cycle's scenario), no setup card (no campaign card, no Nightmare deck).
   const menuWithout: readonly MenuItemId[] = [...(nav.booklet ? [] : (["booklet"] as const)), ...(session.world.scenario.campaignCard !== undefined || setupCodes(game).length > 0 ? [] : (["setup"] as const))];
-  const earlier = advance.shown ? earlierStageSides(game, ctx, advance.shown.stageId, describe, sideText) : [];
+  const earlier = advance.shown ? earlierStageSides(game, ctx, advance.shown.stageId, describe, sideText, w) : [];
   const setupCards = listed === "earlier" ? earlier : listed === "setup" ? [...(session.world.scenario.campaignCard === undefined ? [] : [session.world.scenario.campaignCard]), ...setupCodes(game)].map((code) => ({ code, ...describe(code) })) : [];
 
   // The stack locks the table to landscape, but iPadOS can still give the app a portrait window (a resizable window, Split
@@ -452,7 +452,7 @@ export function TableView({ session, store, clock, nav, intents }: { session: Op
           sideA={sides?.sideA != null ? { code: advancedCard.code, ...describe(advancedCard.code), text: sides.sideA } : null}
           opensOn={sides?.opensOn ?? "B"}
           revealed={advance.shown.revealed ? revealLines(advance.shown.revealed, (id) => nameOfCard(game.cards, id, nameOf)) : []}
-          words={advanceWords(game, ctx, advance.shown.stageId, nameOf(advancedCard.code), ledgerLine, advance.shown.also, nameOf, advance.shown.back)}
+          words={advanceWords(game, ctx, advance.shown.stageId, nameOf(advancedCard.code), ledgerLine, advance.shown.also, nameOf, advance.shown.back, w)}
           button={advanceButton(game, ctx, advance.shown, ledgerLine, resumed, w)}
           asks={advance.asks} grid={advance.asks ? advanceGrid(game, ctx, nameOf) : null}
           choice={choice}

@@ -35,14 +35,14 @@ export const sizeOf = (word: string): SizeName => (word === SIZE_WORDS.story ? "
 export const lookOf = (word: string): Look => (word === LOOK_WORDS.dark ? "dark" : "light");
 
 /** What a card is of, in words: a feat's or an achievement's name, a game's scenario, a family's word and "feats". */
-export function cardSubject(card: ShareCard): string {
+export function cardSubject(card: ShareCard, w: Words = en): string {
   if (card.kind === "game") return card.game.scenario.name;
-  if (card.kind === "family") return `${card.label} feats`;
+  if (card.kind === "family") return w.ftSubjectFamily(card.label);
   return card.name;
 }
 
 /** The card in spoken words, after "the": "light post card of The Three Hunters". */
-export const cardWords = (card: ShareCard, look: Look, size: SizeName): string => `${LOOK_WORDS[look].toLowerCase()} ${SIZE_WORDS[size].toLowerCase()} card of ${cardSubject(card)}`;
+export const cardWords = (card: ShareCard, look: Look, size: SizeName, w: Words = wordsNow()): string => w.ftCardOf(lookWords(w)[look].toLowerCase(), sizeWords(w)[size].toLowerCase(), cardSubject(card, w));
 
 /** The words a picture's file name is made from: the subject, and for a game its result. */
 const pictureWords = (card: ShareCard): string => (card.kind === "game" ? `${cardSubject(card)} ${card.outcome}` : cardSubject(card));

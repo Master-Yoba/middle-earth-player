@@ -17,7 +17,8 @@ import { cardGroupOf, type CardGroup, type GroupKind } from "./card-group";
 import { GroupCell } from "./group-cell";
 import type { GroupCard } from "./group-types";
 import { revealSpoilers, useSpoilersRevealed } from "./reveal";
-import { useWords } from "../../ui/words";
+import { useWords, type Words } from "../../ui/words";
+import { typeTitle } from "./group-words";
 
 type Item = { kind: "head"; id: string; title: string } | { kind: "cards"; id: string; cards: readonly GroupCard[]; columns: number };
 
@@ -27,10 +28,10 @@ export function wideColumns(columns: number): number {
 }
 
 // The grid's items: a heading, then the group's cards in rows of `columns` (`wideColumns` for a section of sideways cards).
-export function groupItems(group: CardGroup, columns: number): Item[] {
+export function groupItems(group: CardGroup, columns: number, w: Words): Item[] {
   return group.groups.flatMap((section) => {
     const across = section.cards.every((card) => card.landscape) ? wideColumns(columns) : columns;
-    const rows: Item[] = [{ kind: "head", id: `head:${section.id}`, title: section.title }];
+    const rows: Item[] = [{ kind: "head", id: `head:${section.id}`, title: typeTitle(section.id, section.title, w) }];
     for (let start = 0; start < section.cards.length; start += across) rows.push({ kind: "cards", id: `${section.id}:${start}`, cards: section.cards.slice(start, start + across), columns: across });
     return rows;
   });
@@ -59,10 +60,11 @@ const viewabilityConfig = { itemVisiblePercentThreshold: 10 };
 function Grid({ group, onPreview }: { group: CardGroup; onPreview: ReturnType<typeof useListPreview>["open"] }) {
   const router = useRouter();
   const scale = useUiScale();
+  const w = useWords();
   const [width, setWidth] = useState(0);
   const columns = poolColumns(width, false, scale);
   const gap = GRID_GAP * scale;
-  const items = useMemo(() => groupItems(group, columns), [group, columns]);
+  const items = useMemo(() => groupItems(group, columns, w), [group, columns, w]);
   const open = useCallback((code: string) => router.push({ pathname: "/card/[code]", params: { code } }), [router]);
   const renderItem = useCallback(
     ({ item }: { item: Item }) => {

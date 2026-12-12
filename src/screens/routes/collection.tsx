@@ -49,7 +49,7 @@ export default function Collection() {
   const notOwnedList = useNotOwned();
   const notOwned = useMemo(() => new Set(notOwnedList), [notOwnedList]);
   const ownedCards = pool.length - useMemo(() => unownedCodes(pool, collectionPacks(), notOwned), [pool, notOwned]).size;
-  const officialRows = useMemo(() => collectionRows(collectionSets(), pool, new Map(packs.map((pack) => [pack.code, pack.name]))), [pool, packs]);
+  const officialRows = useMemo(() => collectionRows(collectionSets(), pool, new Map(packs.map((pack) => [pack.code, pack.name])), w), [pool, packs, w]);
   const fanRows = useMemo(() => fanMadeRows(fanMade.packs, fanMade.rows, { publisherName, setName, notOfficial: w.notOfficialLine }, w), [fanMade, w]);
   const rows = fan ? fanRows : officialRows;
   const every = useMemo(() => rows.flatMap((row) => (row.kind === "set" ? row.entry.codes : [])), [rows]);

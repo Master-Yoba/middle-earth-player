@@ -12,12 +12,17 @@ const NO_RING_BEARER = "A Ring-bearer is required";
 // The rule name and sentence of a fallen hero in the loadout (src/campaign/briefing.ts, loadoutProblems): the bar says what to do, as the seat does.
 const FALLEN = "A fallen hero cannot start";
 const FALLEN_NAME = /^(.+) is a fallen hero and cannot start\.$/;
+// The rule name and sentence of a seat with no saved deck (src/campaign/briefing.ts): the sentence says the seat in the table's language.
+const NO_DECK = "Choose a deck";
+const NO_DECK_SEAT = /^Choose a saved deck for seat (\d+)\.$/;
 
 /** A validator sentence as the Deal bar shows it. */
 export function problemWords(problem: Problem, w: Words = wordsNow()): string {
   if (problem.rule === NO_RING_BEARER) return w.dealNeedsRingBearer;
   const fell = problem.rule === FALLEN ? FALLEN_NAME.exec(problem.message) : null;
   if (fell?.[1]) return `${fallenWords([fell[1]], w)}.`;
+  const noDeck = problem.rule === NO_DECK ? NO_DECK_SEAT.exec(problem.message) : null;
+  if (noDeck?.[1]) return w.dealNeedsDeck(Number(noDeck[1]));
   // A collector code goes; a rule span id ("mec109.the-fellowship-sphere") becomes the book and page a player can open.
   return problem.message.replace(/ \(\d{5,6}[A-Za-z]?\)/g, "").replace(/\(([a-z0-9-]+\.[a-z0-9-]+)\)/g, (whole, id: string) => {
     const source = ruleSource(id);

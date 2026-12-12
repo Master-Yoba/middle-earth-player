@@ -41,3 +41,27 @@ export function sphereLabel(sphereName: string | null | undefined, w: Words): st
       return sphereWord(sphereName);
   }
 }
+
+// A card type's chip word in the table's language: the types the app names (the ones a deck holds, the MotK heroes chip); any other type as the data gives it.
+export function typeLabel(code: string, name: string, w: Words): string {
+  switch (code) {
+    case "hero":
+      return w.plTypeHero;
+    case "ally":
+      return w.plTypeAlly;
+    case "attachment":
+      return w.plTypeAttachment;
+    case "event":
+      return w.plTypeEvent;
+    case "contract":
+      return w.plTypeContract;
+    case "player-objective":
+      return w.plTypeObjective;
+    case "player-side-quest":
+      return w.plTypeSideQuest;
+    case "motk-heroes":
+      return w.plMotkHeroes;
+    default:
+      return name;
+  }
+}

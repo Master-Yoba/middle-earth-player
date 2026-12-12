@@ -47,6 +47,7 @@ function BookCovers({ cover, books }: { cover: string; books: readonly Booklet[]
   const t = useTableTokens();
   const s = useUiScale();
   const router = useRouter();
+  const w = useWords();
   return (
     <View className="flex-row flex-wrap gap-2.5">
       {books.map((book) => (
@@ -55,7 +56,7 @@ function BookCovers({ cover, books }: { cover: string; books: readonly Booklet[]
           testID={BOOK_TEST_IDS[book.id] ?? `booklet-open-${book.id}`}
           collapsable={false}
           accessibilityRole="button"
-          accessibilityLabel={book.publisher === undefined ? `Open ${book.name}` : `Open ${book.name}, fan-made by ${publisherName(book.publisher)}`}
+          accessibilityLabel={book.publisher === undefined ? w.a11yOpenBook(book.name) : w.a11yOpenBookFanMade(book.name, publisherName(book.publisher))}
           onPress={() => router.push({ pathname: "/booklet/[id]", params: { id: book.id } })}
           className={cover}
         >

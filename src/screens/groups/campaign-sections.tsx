@@ -9,6 +9,7 @@ import { ListRow, Section } from "../kit/chrome";
 import { groupDataOf } from "./cache";
 import { cardsWord } from "./card-group";
 import { useWords } from "../../ui/words";
+import { sectionTitle } from "./group-words";
 
 export function CampaignSections({ campaignId, testIDPrefix, from, suffix }: { campaignId: string; testIDPrefix: string; from: string; /** Words after each count (" · spoilers"). */ suffix?: string }) {
   const router = useRouter();
@@ -24,7 +25,7 @@ export function CampaignSections({ campaignId, testIDPrefix, from, suffix }: { c
         <ListRow
           key={section.key}
           testID={`${testIDPrefix}-${section.key}`}
-          label={section.title}
+          label={sectionTitle(section, w)}
           detail={`${cardsWord(section.count, w)}${suffix ?? ""}`}
           onPress={() => router.push({ pathname: "/card-group/[kind]/[id]", params: { kind: "campaign", id: section.key, from } })}
         />

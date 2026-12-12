@@ -112,4 +112,10 @@ export const spoken1 = {
   a11yRangeOf: (label: string, bound: string) => `${label}, ${bound.toLowerCase()}`,
   a11yChooseCycles: "Choose the cycles and packs you own",
   a11ySearchEncounter: "Search encounter cards",
+  a11yPeekReturn: (text: string, back: string) => `${text}. ${back} is the button to return.`,
+  a11yPutsSavesOnline: (place: string) => `Puts the saves on ${place} online`,
+  a11yAsksBeforeReplaceSaves: (place: string) => `Asks before it replaces the saves on ${place}`,
+  a11yFoldsEvery: (noun: string) => `Folds every ${noun}`,
+  a11yOpensEvery: (noun: string) => `Opens every ${noun}`,
+  a11yFilterOn: (count: number) => `Filter, ${count} on`,
 } satisfies Record<string, Word>;

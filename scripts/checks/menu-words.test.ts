@@ -11,8 +11,10 @@ const AREAS = [
   "src/screens", "src/play/chrome", "src/play/choice/dock", "src/play/phases", "src/play/readouts", "src/play/cards", "src/play/dream-chaser",
   "src/play/spotlight", "src/ui",
 ];
+// The choice folder is read file by file (its subfolder `dock` is an area above); a file of the engine's own sentences is allowed below.
+const FILES = ["src/play/choice"];
 const SKIP_DIRS = new Set(["words", "showcase", "node_modules"]);
-const PROPS = new Set(["label", "title", "hint", "placeholder", "accessibilityLabel", "accessibilityHint", "scrimLabel", "closeLabel"]);
+const PROPS = new Set(["label", "title", "hint", "placeholder", "accessibilityLabel", "accessibilityHint", "scrimLabel", "closeLabel", "note", "passNote", "armed", "pass", "why", "confirm"]);
 
 // What stays English on purpose. `file` matches the path; `text` is the literal, or "*" for every finding in the files. Each has its reason.
 type Allowed = { file: RegExp; text: string; reason: string };
@@ -22,7 +24,6 @@ const ALLOWED: readonly Allowed[] = [
   { file: /^src\/screens\/routes\/log\/\[saveId\]\.tsx$/, text: "*", reason: "the campaign log sheet's own headings and printed names" },
   { file: /^src\/screens\/routes\/path\/\[saveId\]\.tsx$/, text: "Pool", reason: "the campaign sheet's own heading, as printed" },
   { file: /^src\/screens\/deck\/export-text\.ts$/, text: "*", reason: "the deck text export's headings, the format other deck tools read" },
-  { file: /^src\/screens\/groups\/(group-types|scenario-group|scenario-tree)\.ts$/, text: "*", reason: "card-type and Nightmare group headings of the Cards tab; the Cards area is not moved yet" },
   { file: /^src\/screens\/images\/storage\/rows\.ts$/, text: "*", reason: "action ids; words.ts maps each to its key" },
   { file: /^src\/screens\/routes\/_layout\.tsx$/, text: "Middle-Earth Player", reason: "the app's name" },
   { file: /^src\/screens\/table\/top-bar(\.canvaskit)?\.tsx$/, text: "*", reason: "the printed dial names Life, Pursuit and Burden" },
@@ -30,7 +31,12 @@ const ALLOWED: readonly Allowed[] = [
   { file: /^src\/play\/dream-chaser\/heading\.ts$/, text: "Heading", reason: "the printed dial name" },
   { file: /^src\/play\/readouts\/quest-advance-view\.tsx$/, text: "*", reason: "the printed When revealed and the Caves map buttons of the Helm's Deep readouts" },
   { file: /^src\/play\/readouts\/(?!.*\.tsx$).*\.ts$/, text: "*", reason: "scenario readout labels name the scenario's own dials and cards (game words)" },
+  { file: /^src\/play\/choice\/(sheets|sea-sheets|combat-sheets|pay)\.ts$/, text: "*", reason: "the titles, notes and buttons of the engine's rule windows (a test, a defense, a mulligan, a Sailing step), game words as rail.ts's steps are" },
 ];
+
+function topFiles(dir: string): string[] {
+  return readdirSync(join(ROOT, dir)).filter((name) => /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name)).map((name) => `${dir}/${name}`);
+}
 
 function files(dir: string): string[] {
   const out: string[] = [];
@@ -63,6 +69,11 @@ function findings(path: string): string[] {
   };
   const literalsOf = (expression: ts.Expression) => {
     if (ts.isStringLiteral(expression) || ts.isNoSubstitutionTemplateLiteral(expression)) check(expression.text);
+    // A template with values: its fixed parts with each value written N ("Commit N"), so a sentence built at the call site is caught.
+    else if (ts.isTemplateExpression(expression)) {
+      const fixed = expression.head.text + expression.templateSpans.map((span) => span.literal.text).join(" ");
+      if (/[A-Za-z]{3,}/.test(fixed)) check(expression.head.text + expression.templateSpans.map((span) => `N${span.literal.text}`).join(""));
+    }
     else if (ts.isConditionalExpression(expression)) {
       literalsOf(expression.whenTrue);
       literalsOf(expression.whenFalse);
@@ -85,7 +96,7 @@ function findings(path: string): string[] {
 describe("menu words", () => {
   it("leaves no English literal in the menus", () => {
     const left: string[] = [];
-    for (const path of AREAS.flatMap(files)) {
+    for (const path of [...AREAS.flatMap(files), ...FILES.flatMap(topFiles)]) {
       for (const text of findings(path)) {
         if (!ALLOWED.some((a) => a.file.test(path) && (a.text === "*" || a.text === text))) left.push(`${relative("", path)}: ${JSON.stringify(text)}`);
       }
@@ -93,7 +104,7 @@ describe("menu words", () => {
     expect(left).toEqual([]);
   });
   it("keeps no allow-list entry that matches nothing", () => {
-    const all = AREAS.flatMap(files);
+    const all = [...AREAS.flatMap(files), ...FILES.flatMap(topFiles)];
     const stale = ALLOWED.filter((a) => !all.some((p) => a.file.test(p) && findings(p).some((text) => a.text === "*" || a.text === text)));
     expect(stale.map((a) => a.file.source)).toEqual([]);
   });

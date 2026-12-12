@@ -34,4 +34,8 @@ export const dock: WordsOf<typeof english> = {
   spotlightSkip: "Tocca per saltare",
   spotlightBlocked: "Bloccato",
   spotlightDestroyed: "Distrutto",
+  notAppliedPayWords: (cost: number) => `Il suo testo non è applicato: paghi ${cost} per nessun effetto`,
+  notAppliedPayArmed: (cost: number) => `Tocca di nuovo: paghi ${cost} per nessun effetto`,
+  notAppliedNoEffectWords: "Il suo testo non è applicato: non ha effetto",
+  notAppliedNoEffectArmed: "Tocca di nuovo: giocala senza effetto",
 };

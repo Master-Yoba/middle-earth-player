@@ -10,6 +10,7 @@ import { Segmented } from "../../ui/segmented";
 import type { ColumnCap } from "../../ui/size-class";
 import { Text } from "../../ui/text";
 import { useUiScale } from "../../ui/ui-scale";
+import { useWords } from "../../ui/words";
 import { BodyText } from "../kit/chrome";
 import { familyPage, pageItems, pageRows, type GridItem, type RowItem } from "./cabinet";
 import { CellLine, PaneTitle } from "./cells";
@@ -22,7 +23,7 @@ import { FamilyMeter } from "./tiles";
 import type { FeatsRead } from "./use-feats";
 import { useFeatGrid } from "./use-feat-grid";
 import { GridGlyph, ListGlyph } from "./view-glyphs";
-import { emptyPageLine, meterText, SHOW_OPTIONS, SHOW_WORDS, TIER_SECTIONS, TIER_WORDS, VIEW_OPTIONS, VIEW_WORDS } from "./words";
+import { emptyPageLine, showWords, SHOW_OPTIONS, tierSection, tierWord, TIER_WORDS, VIEW_OPTIONS, viewWords } from "./words";
 
 const VIEW_GLYPHS = { grid: (color: string) => <GridGlyph color={color} />, list: (color: string) => <ListGlyph color={color} /> };
 
@@ -32,6 +33,7 @@ const VIEW_GLYPHS = { grid: (color: string) => <GridGlyph color={color} />, list
  */
 export function FamilyBody({ tier, feats, onShare, heading = false, cap, seed }: { tier: Tier; feats: FeatsRead; onShare: (fields: FamilyFields) => void; heading?: boolean; cap?: ColumnCap; seed?: number }) {
   const s = useUiScale();
+  const w = useWords();
   const show = useShow();
   const view = useView();
   const grid = useFeatGrid(cap, seed);
@@ -50,11 +52,11 @@ export function FamilyBody({ tier, feats, onShare, heading = false, cap, seed }:
         ListHeaderComponent={
           <View style={{ gap: 10 * s, paddingBottom: 14 * s }}>
             {heading ? (
-              <PaneTitle testID="feats-family-title">{TIER_WORDS[tier]}</PaneTitle>
+              <PaneTitle testID="feats-family-title">{tierWord(tier, w)}</PaneTitle>
             ) : null}
             {/* The meter under it says the count to a reader, so the line's spoken text is the subtitle alone. */}
-            <Text testID="feats-family-line" accessible accessibilityLabel={TIER_SECTIONS[tier]} className="text-body text-muted">
-              {TIER_SECTIONS[tier]} · <Text className="text-moon">{meterText(page.earned, page.total)}</Text>
+            <Text testID="feats-family-line" accessible accessibilityLabel={tierSection(tier, w)} className="text-body text-muted">
+              {tierSection(tier, w)} · <Text className="text-moon">{w.ftEarnedCount(page.earned, page.total)}</Text>
             </Text>
             <FamilyMeter earned={page.earned} total={page.total} testID="feats-family-meter" />
             {/* A family with a feat earned can be shared; one with none has nothing of the player's to show. */}
@@ -65,15 +67,15 @@ export function FamilyBody({ tier, feats, onShare, heading = false, cap, seed }:
             ) : null}
             <View className="flex-row items-center" style={{ gap: 14 * s }}>
               <View className="min-w-0 flex-1">
-                <Segmented options={SHOW_OPTIONS} value={show} onChange={setShow} testIDPrefix="feats-show" accessibilityLabel="Show" words={SHOW_WORDS} stretch />
+                <Segmented options={SHOW_OPTIONS} value={show} onChange={setShow} testIDPrefix="feats-show" accessibilityLabel="Show" words={showWords(w)} stretch />
               </View>
-              <Segmented options={VIEW_OPTIONS} value={view} onChange={setView} testIDPrefix="feats-view" accessibilityLabel="View" words={VIEW_WORDS} labels={VIEW_WORDS} glyphs={VIEW_GLYPHS} compact />
+              <Segmented options={VIEW_OPTIONS} value={view} onChange={setView} testIDPrefix="feats-view" accessibilityLabel="View" words={viewWords(w)} labels={viewWords(w)} glyphs={VIEW_GLYPHS} compact />
             </View>
           </View>
         }
         ListEmptyComponent={
           <BodyText tone="muted" className="pt-2 text-center" testID="feats-family-empty">
-            {emptyPageLine(show)}
+            {emptyPageLine(show, w)}
           </BodyText>
         }
         ListFooterComponent={<View className="pb-safe" />}

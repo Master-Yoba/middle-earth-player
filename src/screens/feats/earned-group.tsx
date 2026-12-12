@@ -11,6 +11,7 @@ import type { RunRecord } from "../../campaign/runs";
 import { announce } from "../../ui/announce";
 import { tickSent } from "../../ui/haptics";
 import { tableSettings } from "../../ui/table-settings";
+import { useWords } from "../../ui/words";
 import { useDatabases } from "../data/databases";
 import { firstTelling, getFeatNews, newFeatsOf, subscribeFeatNews } from "../data/feat-news";
 import { listFeats, type PendingRun } from "../data/feat-store";
@@ -42,6 +43,7 @@ const landedOf = (runId: string | null): boolean => runId != null && getFeatNews
  * facts have landed, never in a render. Two rows never share a place: the group is one block of rows and, under them, the progress line.
  */
 export function FeatsEarned({ runId, pending, onOpenHistory }: { runId: string | null; pending: () => PendingRun | null; onOpenHistory: (history: { refId: string; kind: RunRecord["kind"] }) => void }) {
+  const w = useWords();
   const { catalog, user } = useDatabases();
   const setting = useStore(tableSettings, (state) => state.settings.feats);
   const progressOn = useStore(tableSettings, (state) => state.settings.featsProgress);
@@ -87,7 +89,7 @@ export function FeatsEarned({ runId, pending, onOpenHistory }: { runId: string |
     <View testID="feats-earned-group" className="mt-8">
       {feats.length > 0 ? (
         <>
-          <Section title="Feats earned" testID="feats-earned" />
+          <Section title={w.ftEarnedHead} testID="feats-earned" />
           <View className="gap-1.5 pt-1">
             {feats.map((feat) => (
               <FeatRow key={feat.id} feat={feat} onPress={() => open(feat)} />
@@ -97,7 +99,7 @@ export function FeatsEarned({ runId, pending, onOpenHistory }: { runId: string |
       ) : null}
       {line.length > 0 ? (
         <Label className="mt-2" testID="feats-progress-line">
-          {line.map((one) => movedLine(one.feat, one.progress)).join(" · ")}
+          {line.map((one) => movedLine(one.feat, one.progress, w)).join(" · ")}
         </Label>
       ) : null}
       {sheet ? (

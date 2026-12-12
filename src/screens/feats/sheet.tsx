@@ -11,6 +11,7 @@ import { withAlphaHex } from "../../ui/tokens";
 import { useReaderMode } from "../../ui/screen-reader";
 import { focusNode, SETTLE_MS } from "../../ui/use-reader-focus";
 import { useSizeClass } from "../../ui/use-size-class";
+import { useWords } from "../../ui/words";
 import { PaperSheet, PrimaryButton, TextButton } from "../kit/chrome";
 import { usePalette } from "../kit/palette-hook";
 import { SheetModal } from "../kit/sheet-modal";
@@ -21,7 +22,7 @@ import { RemovePost } from "./share/discord-post";
 import { ShareButton } from "./share/share-button";
 import { SharePanel } from "./share/share-panel";
 import type { SheetModel } from "./sheet-model";
-import { ENLARGE_HINT, ENLARGE_LABEL, isCounted, progressWords, sheetEyebrow, sheetTitleLabel } from "./words";
+import { ENLARGE_HINT, ENLARGE_LABEL, featName, featText, isCounted, progressWords, sheetEyebrow, sheetTitleLabel } from "./words";
 
 // The sheet's height as a share of the window's, so Done is on screen whatever the window.
 const SHEET_SHARE = 0.9;
@@ -40,12 +41,12 @@ function PaperBar({ value, max, night }: { value: number; max: number; night: bo
 }
 
 /** One record row: the label at the left in muted ink, the value at the right in ink, a rule under it at 25%. Stacked, label over value, at large text. */
-function Row({ label, value, stacked, first, night }: { label: string; value: string; stacked: boolean; first: boolean; night: boolean }) {
+function Row({ id, label, value, stacked, first, night }: { id: string; label: string; value: string; stacked: boolean; first: boolean; night: boolean }) {
   const s = useUiScale();
   const palette = usePalette();
   const rule = night ? palette.hairline : palette.inkLine;
   return (
-    <View testID={`feat-sheet-row-${label.toLowerCase().replace(/[^a-z]+/g, "-")}`} style={{ paddingVertical: 10 * s, gap: 2 * s, flexDirection: stacked ? "column" : "row", justifyContent: "space-between", borderTopWidth: first ? 0 : 1, borderTopColor: withAlphaHex(rule, night ? 1 : 0.25) }}>
+    <View testID={`feat-sheet-row-${id}`} style={{ paddingVertical: 10 * s, gap: 2 * s, flexDirection: stacked ? "column" : "row", justifyContent: "space-between", borderTopWidth: first ? 0 : 1, borderTopColor: withAlphaHex(rule, night ? 1 : 0.25) }}>
       <Text className={`text-label ${night ? "text-muted" : "text-inkMuted"}`} style={stacked ? undefined : { flexShrink: 0, maxWidth: "45%" }}>
         {label}
       </Text>
@@ -57,6 +58,7 @@ function Row({ label, value, stacked, first, night }: { label: string; value: st
 }
 
 export function FeatSheet({ model, onClose, onHistory }: { model: SheetModel; onClose: () => void; onHistory: (history: NonNullable<SheetModel["history"]>) => void }) {
+  const w = useWords();
   const { height } = useWindowDimensions();
   const { fontScale } = useWindowDimensions();
   const { s, size } = useSizeClass();
@@ -104,8 +106,8 @@ export function FeatSheet({ model, onClose, onHistory }: { model: SheetModel; on
       ) : (
         <View importantForAccessibility={enlarged ? "no-hide-descendants" : "auto"} accessibilityElementsHidden={enlarged} aria-hidden={enlarged}>
           <PaperSheet
-            step={sheetEyebrow(feat, model.earned)}
-            title={feat.name}
+            step={sheetEyebrow(feat, model.earned, w)}
+            title={featName(feat, w)}
             titleLabel={sheetTitleLabel(feat, model.earned)}
             night={night}
             titleHidden={enlarged}
@@ -117,29 +119,29 @@ export function FeatSheet({ model, onClose, onHistory }: { model: SheetModel; on
             }
             footer={
               <View className="mt-4">
-                <PrimaryButton testID="feat-done" label="Done" surface={night ? "night" : "paper"} onPress={onClose} />
+                <PrimaryButton testID="feat-done" label={w.dockDone} surface={night ? "night" : "paper"} onPress={onClose} />
               </View>
             }
           >
             <Text testID="feat-sheet-condition" className={`text-center text-body ${night ? "text-muted" : "text-inkMuted"}`}>
-              {feat.description}
+              {featText(feat, w)}
             </Text>
             {isCounted(model.progress) ? (
-              <View testID="feat-sheet-progress" className="mt-4" accessible accessibilityLabel={progressWords(feat, model.progress)}>
+              <View testID="feat-sheet-progress" className="mt-4" accessible accessibilityLabel={progressWords(feat, model.progress, w)}>
                 <PaperBar value={model.progress.have} max={model.progress.need} night={night} />
                 <View className="mt-1 flex-row justify-between" style={{ gap: 8 }}>
-                  <Text className={`text-label ${night ? "text-bone" : "text-ink"}`}>{progressWords(feat, model.progress)}</Text>
+                  <Text className={`text-label ${night ? "text-bone" : "text-ink"}`}>{progressWords(feat, model.progress, w)}</Text>
                 </View>
               </View>
             ) : null}
             <View className="mt-4">
               {model.rows.map((row, at) => (
-                <Row key={row.label} label={row.label} value={row.value} stacked={stacked} first={at === 0} night={night} />
+                <Row key={row.id} id={row.id} label={row.label} value={row.value} stacked={stacked} first={at === 0} night={night} />
               ))}
             </View>
             {model.history ? (
               <View className="mt-1 items-center">
-                <TextButton testID="feat-history" label="See this game in History" tone={night ? "accent" : "ink"} onPress={() => model.history && onHistory(model.history)} />
+                <TextButton testID="feat-history" label={w.ftHistoryLink} tone={night ? "accent" : "ink"} onPress={() => model.history && onHistory(model.history)} />
               </View>
             ) : null}
             {model.earned && model.share ? (

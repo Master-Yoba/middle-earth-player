@@ -16,7 +16,6 @@ import { Chevron, Chip, FanMadeMark, Label, TextButton } from "../kit/chrome";
 import { HeroTile, heroFace, PARTY_TILE_HEIGHT, type HeroFace } from "../art/hero-tile";
 import type { CardChip, CardLine, CardState } from "./entries";
 import { HeroTrio } from "../art/hero-trio";
-import { SHARE_LABEL } from "../feats/share/share-words";
 import { runDate, runDetail } from "./words";
 import { usePalette } from "../kit/palette-hook";
 import { useUiScale } from "../../ui/ui-scale";
@@ -187,11 +186,12 @@ function RunLine({ run, nameOf, faces }: { run: RunRecord; nameOf: (code: string
  */
 function RunShare({ run, named, onShare }: { run: RunRecord; named: boolean; onShare: (run: RunRecord) => void }) {
   const night = useTheme() !== "light";
+  const w = useWords();
   const scenario = scenarioName(run.scenarioId);
   return (
     <TextButton
       testID={`run-share-${run.id}`}
-      label={named ? `Share ${scenario}` : SHARE_LABEL}
+      label={named ? w.ftShareNamed(scenario) : w.ftShare}
       accessibilityLabel={`Share ${scenario}, ${run.result === "won" ? "won" : "lost"}`}
       tone={night ? "accent" : "ink"}
       onPress={() => onShare(run)}

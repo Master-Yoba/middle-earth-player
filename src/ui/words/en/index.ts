@@ -22,6 +22,9 @@ import { stale } from "./stale.ts";
 import { shortcuts } from "./shortcuts.ts";
 import { pauses } from "./pauses.ts";
 import { dock } from "./dock.ts";
+import { featsScreens } from "./feats-screens.ts";
+import { featsShare } from "./feats-share.ts";
+import { featsTexts } from "./feats-texts.ts";
 
-export const AREAS = { settings, settingsPages, settingsStorage, sheets, browser, update, account, home, campaign, briefing, log, resolution, history, deck, deckList, collection, cards, rules, table, stale, shortcuts, pauses, dock } as const;
-export const en = { ...settings, ...settingsPages, ...settingsStorage, ...sheets, ...browser, ...update, ...account, ...home, ...campaign, ...briefing, ...log, ...resolution, ...history, ...deck, ...deckList, ...collection, ...cards, ...rules, ...table, ...stale, ...shortcuts, ...pauses, ...dock };
+export const AREAS = { settings, settingsPages, settingsStorage, sheets, browser, update, account, home, campaign, briefing, log, resolution, history, deck, deckList, collection, cards, rules, table, stale, shortcuts, pauses, dock, featsScreens, featsShare, featsTexts } as const;
+export const en = { ...settings, ...settingsPages, ...settingsStorage, ...sheets, ...browser, ...update, ...account, ...home, ...campaign, ...briefing, ...log, ...resolution, ...history, ...deck, ...deckList, ...collection, ...cards, ...rules, ...table, ...stale, ...shortcuts, ...pauses, ...dock, ...featsScreens, ...featsShare, ...featsTexts };

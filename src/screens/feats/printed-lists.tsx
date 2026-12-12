@@ -11,12 +11,13 @@ import { Text } from "../../ui/text";
 import { withAlphaHex } from "../../ui/tokens";
 import { useUiScale } from "../../ui/ui-scale";
 import { useTableTokens } from "../../ui/use-table-tokens";
+import { useWords } from "../../ui/words";
 import { BodyText, Chevron } from "../kit/chrome";
 import { usePalette } from "../kit/palette-hook";
 import { FeatPicture } from "./picture";
 import { isSearching, noAchievementMatch } from "./search";
 import { ShareButton } from "./share/share-button";
-import { BY_HAND_WORDS, CAMPAIGN_ONLY_HEAD, DONE_WORD, LIST_EYEBROW, doneLine, listLabel, rowLabel, textParts, type PrintedRow, type PrintedSheet } from "./printed-words";
+import { doneLine, listLabel, rowLabel, textParts, type PrintedRow, type PrintedSheet } from "./printed-words";
 
 type Props = {
   // The sheets to show (printed-words.ts), cut to the lines that match the search when there is one.
@@ -59,14 +60,15 @@ function Box({ done, byHand }: { done: boolean; byHand: boolean }) {
 }
 
 function RowBody({ row }: { row: PrintedRow }) {
+  const w = useWords();
   const s = useUiScale();
   return (
     <View className="flex-row items-start" style={{ gap: 10 * s }}>
       <Box done={row.done} byHand={row.byHand} />
       <View className="min-w-0 flex-1">
         <Paragraph row={row} />
-        {row.done ? <Text className="text-label font-bold text-inkLabel">{DONE_WORD}</Text> : null}
-        {row.byHand ? <Text className="text-label text-inkLabel">{BY_HAND_WORDS}</Text> : null}
+        {row.done ? <Text className="text-label font-bold text-inkLabel">{w.dockDone}</Text> : null}
+        {row.byHand ? <Text className="text-label text-inkLabel">{w.ftByHand}</Text> : null}
       </View>
     </View>
   );
@@ -107,6 +109,7 @@ function Lines({ rows, canShare, onTick, onShare }: { rows: readonly PrintedRow[
 
 /** The seal and the words at the head of a sheet. */
 function SheetHead({ sheet }: { sheet: PrintedSheet }) {
+  const w = useWords();
   const s = useUiScale();
   const { list } = sheet;
   return (
@@ -114,12 +117,12 @@ function SheetHead({ sheet }: { sheet: PrintedSheet }) {
       <FeatPicture id={list.seal} tier="kindred" size={76} seated />
       <View className="min-w-0 flex-1">
         <Text className="text-label text-inkLabel" style={{ textTransform: "uppercase", letterSpacing: 1 * s }}>
-          {LIST_EYEBROW}
+          {w.ftListEyebrow}
         </Text>
         <Text className="font-display text-ink" style={{ fontSize: 22 * s, lineHeight: 28 * s }}>
           {list.name}
         </Text>
-        <Text className="text-label text-inkMuted">{doneLine(sheet.done)}</Text>
+        <Text className="text-label text-inkMuted">{doneLine(sheet.done, w)}</Text>
       </View>
     </>
   );
@@ -127,6 +130,7 @@ function SheetHead({ sheet }: { sheet: PrintedSheet }) {
 
 /** The parchment sheet of the open list. Its head is the control that closes it, except while a search holds it open (`onClose` is null). */
 function Sheet({ sheet, onClose, onTick, onShare, canShare }: { sheet: PrintedSheet; onClose: (() => void) | null; onTick: (id: string, on: boolean) => void; onShare: (row: PrintedRow, list: PrintedList) => void; canShare: (id: string) => boolean }) {
+  const w = useWords();
   const s = useUiScale();
   const t = useTableTokens();
   const palette = usePalette();
@@ -150,7 +154,7 @@ function Sheet({ sheet, onClose, onTick, onShare, canShare }: { sheet: PrintedSh
       {sheet.campaignRows.length > 0 ? (
         <View testID={`printed-campaign-${list.id}`} className="mt-3">
           <Text accessibilityRole="header" className="text-label font-bold text-inkLabel" style={{ paddingBottom: 4 * s }}>
-            {CAMPAIGN_ONLY_HEAD}
+            {w.ftCampaignOnly}
           </Text>
           <Lines rows={sheet.campaignRows} canShare={canShare} onTick={onTick} onShare={share} />
         </View>
@@ -161,6 +165,7 @@ function Sheet({ sheet, onClose, onTick, onShare, canShare }: { sheet: PrintedSh
 
 /** A closed list: its seal, name, count and a chevron. */
 function ListRow({ sheet, onOpen }: { sheet: PrintedSheet; onOpen: () => void }) {
+  const w = useWords();
   const s = useUiScale();
   const t = useTableTokens();
   const palette = usePalette();
@@ -172,7 +177,7 @@ function ListRow({ sheet, onOpen }: { sheet: PrintedSheet; onOpen: () => void })
           <FeatPicture id={list.seal} tier="kindred" size={52} />
           <View className="min-w-0 flex-1">
             <Text className="font-display text-heading text-bone">{list.name}</Text>
-            <Text className="text-label text-muted">{doneLine(sheet.done)}</Text>
+            <Text className="text-label text-muted">{doneLine(sheet.done, w)}</Text>
           </View>
           <Chevron direction="right" color={palette.faint} size={8} />
         </View>
@@ -182,12 +187,13 @@ function ListRow({ sheet, onOpen }: { sheet: PrintedSheet; onOpen: () => void })
 }
 
 export function PrintedLists({ sheets, query, onTick, onShare, canShare }: Props) {
+  const w = useWords();
   const [open, setOpen] = useState<string | null>(null);
   const searching = isSearching(query);
   if (searching && sheets.length === 0) {
     return (
       <BodyText tone="muted" className="pt-3 text-center" testID="feats-lists-empty">
-        {noAchievementMatch(query)}
+        {noAchievementMatch(query, w)}
       </BodyText>
     );
   }

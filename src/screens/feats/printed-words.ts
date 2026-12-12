@@ -4,15 +4,15 @@ import { ACHIEVEMENTS, PRINTED_LISTS, type Achievement, type PrintedList } from 
 import { isShown } from "../../campaign/achievements/late";
 import { READINGS } from "../../campaign/achievements/readings";
 import type { IconName } from "../../ui/icon-map";
+import { wordsNow, type Words } from "../../ui/words";
+import { en } from "../../ui/words/en/index.ts";
 
-export const LIST_EYEBROW = "Achievement list";
-export const CAMPAIGN_ONLY_HEAD = "Campaign-only Achievements";
-export const BY_HAND_WORDS = "You tick this one by hand";
-export const DONE_WORD = "Done";
-export const LISTS_NOTE = "As printed in the campaign booklet";
+// The English of the two words a screen reader hears; the screen shows the table's (`ftByHand`, `dockDone`).
+export const BY_HAND_WORDS = en.ftByHand;
+export const DONE_WORD = en.dockDone;
 
 /** The line under a list's name: how many of its lines are done, with no total. */
-export const doneLine = (done: number): string => `${LISTS_NOTE} · ${done} done`;
+export const doneLine = (done: number, w: Words = wordsNow()): string => w.ftDoneLine(done);
 
 /** One line of a sheet: the printed name and text, whether the device holds it, and whether the player ticks it. */
 export type PrintedRow = { id: string; name: string; text: string; done: boolean; byHand: boolean };
@@ -34,7 +34,7 @@ export const printedSheets = (held: ReadonlySet<string>, reached: ReadonlySet<st
 export const rowLabel = (row: PrintedRow): string => `${row.name}. ${spokenText(row.text)} ${row.done ? DONE_WORD : "Not done"}.${row.byHand ? ` ${BY_HAND_WORDS}.` : ""}`;
 
 /** What a screen reader hears for a list's row and the sheet's head. */
-export const listLabel = (list: PrintedList, done: number): string => `${list.name} achievement list. ${doneLine(done)}`;
+export const listLabel = (list: PrintedList, done: number): string => `${list.name} achievement list. ${doneLine(done, en)}`;
 
 // The icons the booklet's text prints as private-use glyphs (the MEC111 icon font: the Sailing success symbol and the Heading's rain step).
 const GLYPH_ICONS: Readonly<Record<number, IconName>> = { 0xf2090: "sailingSuccess", 0xf2093: "headingRain" };

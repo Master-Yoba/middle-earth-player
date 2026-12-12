@@ -2,7 +2,6 @@
 // words table (src/ui/words/en/settings-storage.ts, in the language of the Language setting); a function here takes the table `w` it speaks from: a render passes the one it reads with `useWords()`, and code
 // that runs at an event leaves it out and speaks the table of the moment. The web app's own words are web/words.ts.
 import { FAN_MADE_PUBLISHERS, isPublisherId } from "../../../catalog/publishers";
-import { en } from "../../../ui/words/en";
 import { wordsNow, type Words } from "../../../ui/words";
 import { sizeWords } from "./plan";
 
@@ -32,13 +31,10 @@ function removedWords(what: Removed, w: Words): [thing: string, again: string] {
   return [w.removeThingAll, w.againAll];
 }
 
-/**
- * What a screen reader hears for a row's main button: the button's word alone does not say what it downloads. Accessibility labels are the accessibility pass's, so they speak English until it moves them
- * (`w` is the English table by default).
- */
-export function actionLabel(label: "Download" | "Pause" | "Resume", what: Removed, w: Words = en): string {
+/** What a screen reader hears for a row's main button: the button's word alone does not say what it downloads. */
+export function actionLabel(label: "Download" | "Pause" | "Resume", what: Removed, w: Words = wordsNow()): string {
   const [thing] = removedWords(what, w);
-  return label === "Download" ? `Download ${thing}` : `${label} the download of ${thing}`;
+  return label === "Download" ? w.a11yDownloadThing(thing) : label === "Pause" ? w.a11yPauseThing(thing) : w.a11yResumeThing(thing);
 }
 
 /** What a Remove frees: the bytes of the files it deletes, and whether the device holds files of the group at all (then a Remove that frees nothing leaves them for the downloads that share them). */
@@ -71,8 +67,8 @@ function freedWords(bytes: number, w: Words): string {
   return words === w.sizeUnder ? w.sizeUnderInline : words;
 }
 
-/** What a screen reader hears for the question's two buttons (English until the accessibility pass: see actionLabel). */
-export function removeLabels(what: Removed, w: Words = en): { confirm: string; keep: string } {
+/** What a screen reader hears for the question's two buttons. */
+export function removeLabels(what: Removed, w: Words = wordsNow()): { confirm: string; keep: string } {
   const [thing] = removedWords(what, w);
-  return { confirm: `Remove ${thing} from this device`, keep: `Keep ${thing}` };
+  return { confirm: w.a11yRemoveThing(thing), keep: w.a11yKeepThing(thing) };
 }

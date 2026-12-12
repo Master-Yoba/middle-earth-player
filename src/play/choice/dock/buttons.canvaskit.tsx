@@ -28,7 +28,7 @@ import { primaryReady, type Dock, type DockButton } from "../table-choice.ts";
 import { useUiScale } from "../../../ui/ui-scale.ts";
 import { useTableTokens } from "../../../ui/use-table-tokens.ts";
 import { Text } from "../../../ui/text.tsx";
-import { useWords } from "../../../ui/words/index.ts";
+import { useWords, wordsNow } from "../../../ui/words/index.ts";
 import { announce } from "../../../ui/announce.ts";
 import { buttonKey } from "../../../ui/web/table-shortcuts.ts";
 import { KeyHint, useDockKeys } from "./web/dock-keys.tsx";
@@ -117,7 +117,7 @@ export function DockButtons({
       tickArmed();
       playSound("ui.select");
       // A screen reader hears what the second tap does, the loss a caution names included.
-      announce(button.armed ?? `Tap again: ${button.label}`);
+      announce(button.armed ?? wordsNow().a11yTapAgain(button.label));
       return;
     }
     setArmed(null);
@@ -159,7 +159,7 @@ export function DockButtons({
           small
           tight={dense}
           tone="muted"
-          accessibilityHint={`Lists ${more.map((item) => item.accessibilityLabel ?? item.label).join(", ")}`}
+          accessibilityHint={w.a11yListsItems(more.map((item) => item.accessibilityLabel ?? item.label).join(", "))}
           onPress={pressMore}
         />
       </View>
@@ -172,7 +172,7 @@ export function DockButtons({
         {/* A fixed slot: the armed line keeps the lines this moment's longest caution takes (numberOfLines {lines}), each as tall as the phone's text size makes it. */}
         <View style={{ height: lines * LINE_PX * s * text, justifyContent: "flex-end" }}>
           {line ? (
-            <Text testID={armedButton ? `${armedButton.testID}-armed` : dock.why ? "sheet-why" : "dock-only"} numberOfLines={lines} accessibilityLabel={armedButton ? (armedButton.armed ?? `Tap again: ${armedButton.label}`) : undefined} className={`text-center text-label ${armedButton ? "text-accent" : "text-muted"}`} style={armedGold ? { color: armedColor } : undefined}>
+            <Text testID={armedButton ? `${armedButton.testID}-armed` : dock.why ? "sheet-why" : "dock-only"} numberOfLines={lines} accessibilityLabel={armedButton ? (armedButton.armed ?? w.a11yTapAgain(armedButton.label)) : undefined} className={`text-center text-label ${armedButton ? "text-accent" : "text-muted"}`} style={armedGold ? { color: armedColor } : undefined}>
               {line}
             </Text>
           ) : null}

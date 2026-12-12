@@ -63,7 +63,7 @@ export function PartyHeroes({
           campaign && fallen.includes(code) ? (
             // A fallen hero cannot start (ltp.fellowship-of-heroes): its place is the empty hero slot, which opens the hero list.
             <View key={code} className="flex-1">
-              <EmptyHeroSlot height={height} testID={`hero-replace-${index}-${code}`} lead={w.partyFell(nameOf(code))} action={w.partyChooseHero} spoken={`${nameOf(code)} fell. Choose a new hero`} onPress={() => campaign.onReplace(code)} />
+              <EmptyHeroSlot height={height} testID={`hero-replace-${index}-${code}`} lead={w.partyFell(nameOf(code))} action={w.partyChooseHero} spoken={w.a11yFellChoose(nameOf(code))} onPress={() => campaign.onReplace(code)} />
             </View>
           ) : (
             <HeroTile
@@ -92,7 +92,7 @@ export function PartyHeroes({
       ))}
       {campaign?.canTrade ? (
         <View className="-mx-3 mt-1 items-start">
-          <TextButton label={w.partyTrade} testID={`hero-trade-${index}`} tone="accent" accessibilityLabel={`Trade a hero of seat ${index + 1} for a new one, for a permanent +1 threat penalty`} onPress={campaign.onTrade} />
+          <TextButton label={w.partyTrade} testID={`hero-trade-${index}`} tone="accent" accessibilityLabel={w.a11yTradeHero(index + 1)} onPress={campaign.onTrade} />
         </View>
       ) : null}
     </>

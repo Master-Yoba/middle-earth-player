@@ -37,13 +37,14 @@ const CHECK = 24;
 /** The printed text of a line: the name in display type, then the text as one paragraph, each icon drawn in its place. */
 function Paragraph({ row }: { row: PrintedRow }) {
   const s = useUiScale();
+  const w = useWords();
   return (
     <Text className="text-body text-ink" style={{ lineHeight: 21 * s }}>
       <Text className="font-display text-ink" style={{ fontSize: 15 * s }}>
         {/[?!]$/.test(row.name) ? row.name : `${row.name}:`}
       </Text>
       {" "}
-      {textParts(row.text).map((part, at) => (part.kind === "text" ? part.text : <GameIcon key={at} name={part.name} size={14 * s} tint="ink" label={part.word} />))}
+      {textParts(row.text, w).map((part, at) => (part.kind === "text" ? part.text : <GameIcon key={at} name={part.name} size={14 * s} tint="ink" label={part.word} />))}
     </Text>
   );
 }
@@ -77,15 +78,16 @@ function RowBody({ row }: { row: PrintedRow }) {
 /** One line of a sheet. A line to tick is the whole text as a control (44 pt at least); any other is not pressable. A done line's Share stands at the right of its Done line, beside the line's own control and not inside it, so a press on one never reaches the other. */
 function Line({ row, first, canShare, onTick, onShare }: { row: PrintedRow; first: boolean; canShare: boolean; onTick: (id: string, on: boolean) => void; onShare: (row: PrintedRow) => void }) {
   const s = useUiScale();
+  const w = useWords();
   const palette = usePalette();
   const frame = { flexDirection: "row" as const, alignItems: "flex-end" as const, borderTopWidth: first ? 0 : 1, borderTopColor: withAlphaHex(palette.inkLine, 0.25) };
   const target = { flex: 1, minWidth: 0, paddingVertical: 10 * s, minHeight: 44 * s };
   const body = !row.byHand ? (
-    <View testID={`printed-${row.id}`} accessible accessibilityRole="checkbox" accessibilityState={{ checked: row.done, disabled: true }} accessibilityLabel={rowLabel(row)} style={target}>
+    <View testID={`printed-${row.id}`} accessible accessibilityRole="checkbox" accessibilityState={{ checked: row.done, disabled: true }} accessibilityLabel={rowLabel(row, w)} style={target}>
       <RowBody row={row} />
     </View>
   ) : (
-    <Pressable testID={`printed-${row.id}`} collapsable={false} accessibilityRole="checkbox" accessibilityState={{ checked: row.done }} accessibilityLabel={rowLabel(row)} onPress={() => onTick(row.id, !row.done)} style={target}>
+    <Pressable testID={`printed-${row.id}`} collapsable={false} accessibilityRole="checkbox" accessibilityState={{ checked: row.done }} accessibilityLabel={rowLabel(row, w)} onPress={() => onTick(row.id, !row.done)} style={target}>
       <RowBody row={row} />
     </Pressable>
   );
@@ -139,12 +141,12 @@ function Sheet({ sheet, onClose, onTick, onShare, canShare }: { sheet: PrintedSh
   return (
     <View testID={`printed-sheet-${list.id}`} className="rounded-container" style={{ padding: 14 * s, ...parchmentSurface(t) }}>
       {onClose ? (
-        <Pressable testID={`printed-close-${list.id}`} collapsable={false} accessibilityRole="button" accessibilityLabel={`${listLabel(list, sheet.done)}. Close the list`} accessibilityState={{ expanded: true }} onPress={onClose} className="flex-row items-center" style={{ gap: 12 * s, minHeight: 44 * s }}>
+        <Pressable testID={`printed-close-${list.id}`} collapsable={false} accessibilityRole="button" accessibilityLabel={w.a11yCloseList(listLabel(list, sheet.done, w))} accessibilityState={{ expanded: true }} onPress={onClose} className="flex-row items-center" style={{ gap: 12 * s, minHeight: 44 * s }}>
           <SheetHead sheet={sheet} />
           <Chevron direction="down" color={palette.inkLabel} size={9} />
         </Pressable>
       ) : (
-        <View accessible accessibilityRole="header" accessibilityLabel={listLabel(list, sheet.done)} className="flex-row items-center" style={{ gap: 12 * s, minHeight: 44 * s }}>
+        <View accessible accessibilityRole="header" accessibilityLabel={listLabel(list, sheet.done, w)} className="flex-row items-center" style={{ gap: 12 * s, minHeight: 44 * s }}>
           <SheetHead sheet={sheet} />
         </View>
       )}
@@ -171,7 +173,7 @@ function ListRow({ sheet, onOpen }: { sheet: PrintedSheet; onOpen: () => void })
   const palette = usePalette();
   const { list } = sheet;
   return (
-    <Pressable testID={`printed-list-${list.id}`} collapsable={false} accessibilityRole="button" accessibilityLabel={listLabel(list, sheet.done)} accessibilityState={{ expanded: false }} onPress={onOpen}>
+    <Pressable testID={`printed-list-${list.id}`} collapsable={false} accessibilityRole="button" accessibilityLabel={listLabel(list, sheet.done, w)} accessibilityState={{ expanded: false }} onPress={onOpen}>
       {({ pressed }) => (
         <View className="flex-row items-center rounded-item" style={{ padding: 12 * s, gap: 12 * s, ...rowSurface(pressed, t) }}>
           <FeatPicture id={list.seal} tier="kindred" size={52} />

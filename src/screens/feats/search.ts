@@ -38,4 +38,4 @@ export const noFeatMatch = (query: string, w: Words = wordsNow()): string => w.f
 export const noAchievementMatch = (query: string, w: Words = wordsNow()): string => w.ftNoListMatch(query.trim());
 
 /** What the polite live region says after the player stops typing: "3 feats match", "1 feat matches", "No feat matches". */
-export const resultAnnouncement = (kind: "feat" | "achievement", count: number): string => (count === 0 ? `No ${kind} matches` : count === 1 ? `1 ${kind} matches` : `${count} ${kind}s match`);
+export const resultAnnouncement = (kind: "feat" | "achievement", count: number, w: Words = wordsNow()): string => (kind === "feat" ? w.a11yFeatsFound(count) : w.a11yListsFound(count));

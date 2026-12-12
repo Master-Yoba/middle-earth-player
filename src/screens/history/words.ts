@@ -5,10 +5,6 @@ import { wordsNow, type Words } from "../../ui/words";
 import { seatLabel } from "../data/seats";
 import { whenOf } from "./list";
 
-export function plural(count: number, word: string): string {
-  return `${count} ${word}${count === 1 ? "" : "s"}`;
-}
-
 /** "24 Oct 2026", or null when the run has no time. */
 export function runDate(run: RunRecord, w: Words = wordsNow()): string | null {
   const when = whenOf(run);
@@ -62,13 +58,14 @@ export function durationWords(ms: number, w: Words = wordsNow()): string {
 }
 
 /** The same length in words a screen reader says: "less than a minute", "42 minutes", "1 hour 5 minutes", "3 days 2 hours". */
-export function durationSpoken(ms: number): string {
+export function durationSpoken(ms: number, w: Words = wordsNow()): string {
   const minutes = Math.floor(Math.max(0, ms) / 60000);
-  if (minutes < 1) return "less than a minute";
-  if (minutes < 60) return plural(minutes, "minute");
+  if (minutes < 1) return w.spokenLessThanMinute;
+  if (minutes < 60) return w.spokenMinutes(minutes);
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return minutes % 60 === 0 ? plural(hours, "hour") : `${plural(hours, "hour")} ${plural(minutes % 60, "minute")}`;
-  return hours % 24 === 0 ? plural(Math.floor(hours / 24), "day") : `${plural(Math.floor(hours / 24), "day")} ${plural(hours % 24, "hour")}`;
+  if (hours < 24) return minutes % 60 === 0 ? w.spokenHours(hours) : `${w.spokenHours(hours)} ${w.spokenMinutes(minutes % 60)}`;
+  const days = Math.floor(hours / 24);
+  return hours % 24 === 0 ? w.spokenDays(days) : `${w.spokenDays(days)} ${w.spokenHours(hours % 24)}`;
 }
 
 // The playtime of a run in a given wording: the counted time and the time away, or only the whole span when the table did not count.
@@ -93,7 +90,7 @@ export function playtimeWords(run: RunRecord, w: Words = wordsNow()): string | n
 
 /** The playtime as a screen reader says it: "played 42 minutes, away 1 hour 5 minutes", "1 hour 47 minutes in all". */
 export function playtimeSpoken(run: RunRecord, w: Words = wordsNow()): string | null {
-  return playtime(run, durationSpoken, ", ", w);
+  return playtime(run, (ms) => durationSpoken(ms, w), ", ", w);
 }
 
 /** "continued after an update": a game finished across an update that changed the rules, continued from a saved table (run.rebased). */

@@ -30,7 +30,8 @@ function DotsMark({ color }: { color: string }) {
 
 /** The round glass button at the right of the top bar, 44 pt: three dots drawn as views (no printed icon fits), accent while the menu is open. */
 export function MenuButton({ open, onPress }: { open: boolean; onPress: () => void }) {
-  return <GlassIconButton testID="table-menu" label="Menu" expanded={open} active={open} onPress={onPress} mark={(color) => <DotsMark color={color} />} />;
+  const w = useWords();
+  return <GlassIconButton testID="table-menu" label={w.a11yMenu} expanded={open} active={open} onPress={onPress} mark={(color) => <DotsMark color={color} />} />;
 }
 
 /**
@@ -53,7 +54,7 @@ export function TableMenu({ open, nav, without, update, setAside, top, right, bo
       width={MENU_WIDTH * s}
       origin="100% 0%"
       ids={{ layer: "table-menu-layer", scrim: "table-menu-scrim", popover: "table-menu-popover" }}
-      closeLabel="Close the menu"
+      closeLabel={w.a11yCloseMenu}
       focusRef={first}
       surface="notice"
       maxHeight={height - top - bottom}

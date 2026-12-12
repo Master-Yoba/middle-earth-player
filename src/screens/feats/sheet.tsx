@@ -22,7 +22,7 @@ import { RemovePost } from "./share/discord-post";
 import { ShareButton } from "./share/share-button";
 import { SharePanel } from "./share/share-panel";
 import type { SheetModel } from "./sheet-model";
-import { ENLARGE_HINT, ENLARGE_LABEL, featName, featText, isCounted, progressWords, sheetEyebrow, sheetTitleLabel } from "./words";
+import { featName, featText, isCounted, progressWords, sheetEyebrow, sheetTitleLabel } from "./words";
 
 // The sheet's height as a share of the window's, so Done is on screen whatever the window.
 const SHEET_SHARE = 0.9;
@@ -98,7 +98,7 @@ export function FeatSheet({ model, onClose, onHistory }: { model: SheetModel; on
     <SheetModal
       visible
       onRequestClose={back}
-      scrimLabel={sharing ? "Close the share sheet" : "Close the feat"}
+      scrimLabel={sharing ? w.a11yCloseShare : w.a11yCloseFeat}
       overlay={place ? <EnlargedBadge feat={feat} earned={model.earned} from={place} closeRef={closeLarge} onClose={() => setPlace(null)} /> : null}
     >
       {sharing && model.share ? (
@@ -108,12 +108,12 @@ export function FeatSheet({ model, onClose, onHistory }: { model: SheetModel; on
           <PaperSheet
             step={sheetEyebrow(feat, model.earned, w)}
             title={featName(feat, w)}
-            titleLabel={sheetTitleLabel(feat, model.earned)}
+            titleLabel={sheetTitleLabel(feat, model.earned, w)}
             night={night}
             titleHidden={enlarged}
             maxHeight={height * SHEET_SHARE}
             lead={
-              <Pressable ref={badge} testID="feat-sheet-enlarge" collapsable={false} accessibilityRole="button" accessibilityLabel={ENLARGE_LABEL} accessibilityHint={ENLARGE_HINT} onPress={enlarge} style={{ opacity: enlarged ? 0 : 1, marginTop: floating ? 24 * s : 0 }}>
+              <Pressable ref={badge} testID="feat-sheet-enlarge" collapsable={false} accessibilityRole="button" accessibilityLabel={w.a11yEnlargeBadge} accessibilityHint={w.a11yEnlargeHint} onPress={enlarge} style={{ opacity: enlarged ? 0 : 1, marginTop: floating ? 24 * s : 0 }}>
                 <FeatPicture id={feat.id} tier={feat.tier} size={144} locked={!model.earned} testID="feat-sheet-picture" />
               </Pressable>
             }

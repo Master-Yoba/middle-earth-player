@@ -102,25 +102,25 @@ function DeckActions({
         confirm={{
           label: reset ? w.dkReset : w.dkDeleteForGood,
           testID: `deck-confirm-yes-${deck.id}`,
-          accessibilityLabel: reset ? `Reset ${deck.name} to the printed list` : `Delete ${deck.name}, for good`,
+          accessibilityLabel: reset ? w.a11yResetPrinted(deck.name) : w.a11yDeleteForGoodNamed(deck.name),
           onPress: reset ? onReset : onDelete,
         }}
-        keep={{ testID: `deck-confirm-no-${deck.id}`, accessibilityLabel: `Keep ${deck.name}`, onPress: onCancel }}
+        keep={{ testID: `deck-confirm-no-${deck.id}`, accessibilityLabel: w.a11yKeepNamed(deck.name), onPress: onCancel }}
       />
     );
   }
   return (
     <View className="flex-row flex-wrap">
-      <TextButton label={w.dkDuplicate} testID={`deck-duplicate-${deck.id}`} tone="accent" accessibilityLabel={`Duplicate ${deck.name}`} onPress={onDuplicate} />
-      <TextButton label={w.dkCopyText} testID={`deck-copy-${deck.id}`} tone="accent" accessibilityLabel={`Copy ${deck.name} as text for RingsDB`} onPress={onCopy} />
+      <TextButton label={w.dkDuplicate} testID={`deck-duplicate-${deck.id}`} tone="accent" accessibilityLabel={w.a11yDuplicate(deck.name)} onPress={onDuplicate} />
+      <TextButton label={w.dkCopyText} testID={`deck-copy-${deck.id}`} tone="accent" accessibilityLabel={w.a11yCopyAsText(deck.name)} onPress={onCopy} />
       {starter ? (
-        <TextButton label={w.dkReset} testID={`deck-reset-${deck.id}`} accessibilityLabel={`Reset ${deck.name} to the printed list`} onPress={() => onAsk("reset")} />
+        <TextButton label={w.dkReset} testID={`deck-reset-${deck.id}`} accessibilityLabel={w.a11yResetPrinted(deck.name)} onPress={() => onAsk("reset")} />
       ) : (
-        <TextButton label={w.dkDelete} testID={`deck-delete-${deck.id}`} tone="danger" accessibilityLabel={`Delete ${deck.name}`} onPress={() => onAsk("delete")} />
+        <TextButton label={w.dkDelete} testID={`deck-delete-${deck.id}`} tone="danger" accessibilityLabel={w.a11yDeleteNamed(deck.name)} onPress={() => onAsk("delete")} />
       )}
       {/* Fixed slots: the first deck's Move up and the last deck's Move down are drawn disabled, so a repeat tap never lands on the other move. */}
-      {onMove && canMove ? <TextButton label={w.dkMoveUp} testID={`deck-move-up-${deck.id}`} accessibilityLabel={`Move ${deck.name} up`} disabled={!canMove.up} onPress={() => onMove("up")} /> : null}
-      {onMove && canMove ? <TextButton label={w.dkMoveDown} testID={`deck-move-down-${deck.id}`} accessibilityLabel={`Move ${deck.name} down`} disabled={!canMove.down} onPress={() => onMove("down")} /> : null}
+      {onMove && canMove ? <TextButton label={w.dkMoveUp} testID={`deck-move-up-${deck.id}`} accessibilityLabel={w.a11yMoveDeckUp(deck.name)} disabled={!canMove.up} onPress={() => onMove("up")} /> : null}
+      {onMove && canMove ? <TextButton label={w.dkMoveDown} testID={`deck-move-down-${deck.id}`} accessibilityLabel={w.a11yMoveDeckDown(deck.name)} disabled={!canMove.down} onPress={() => onMove("down")} /> : null}
     </View>
   );
 }
@@ -214,7 +214,7 @@ export default function Decks() {
     const { start, end } = groupBounds(groups, at);
     writeDeckOrder(user, moveItem(ids, at, to).slice(start, end));
     refresh();
-    announce(`Moved ${deck.name} to place ${to + 1} of ${ids.length}`);
+    announce(w.a11yMovedDeck(deck.name, to + 1, ids.length));
   }
 
   // The star: a favourite leads the list; an unstarred deck goes back to its place among the others.
@@ -222,7 +222,7 @@ export default function Decks() {
     setDeckFavourite(user, deck.id, !deck.favourite);
     follow.current = deck.id;
     refresh();
-    announce(deck.favourite ? `Removed ${deck.name} from favourites` : `Added ${deck.name} to favourites`);
+    announce(deck.favourite ? w.a11yRemovedFavourite(deck.name) : w.a11yAddedFavourite(deck.name));
   }
 
   function facesFor(deck: SavedDeck): HeroFace[] {
@@ -272,7 +272,7 @@ export default function Decks() {
 
   function ask(id: string, action: "delete" | "reset"): void {
     setAsking({ id, action });
-    announce(action === "delete" ? "Delete this deck? Tap Delete for good to confirm." : "Reset this deck? Tap Reset to confirm.");
+    announce(action === "delete" ? w.a11yAskDeleteDeck : w.a11yAskResetDeck);
   }
 
   function renderBody(item: Row) {
@@ -384,12 +384,12 @@ export default function Decks() {
       <HubHeader title={w.tabDecks}>
         {seed !== "pending" ? (
           <>
-            <PillButton testID="deck-import" label={w.dkImport} accessibilityLabel="Import a deck" onPress={() => router.push("/deck-import")} />
+            <PillButton testID="deck-import" label={w.dkImport} accessibilityLabel={w.a11yImportDeck} onPress={() => router.push("/deck-import")} />
             {saved.length > 0 ? (
               <PillButton
                 testID="decks-manage"
                 label={managing ? w.doneButton : w.histManage}
-                accessibilityLabel={managing ? "Done managing decks" : "Manage decks"}
+                accessibilityLabel={managing ? w.a11yDoneManaging : w.a11yManageDecks}
                 onPress={() => {
                   setManaging(!managing);
                   setAsking(null);

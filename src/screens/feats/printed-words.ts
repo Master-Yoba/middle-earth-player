@@ -7,9 +7,8 @@ import type { IconName } from "../../ui/icon-map";
 import { wordsNow, type Words } from "../../ui/words";
 import { en } from "../../ui/words/en/index.ts";
 
-// The English of the two words a screen reader hears; the screen shows the table's (`ftByHand`, `dockDone`).
+// The English of the by-hand word, which the tests read; the screen reader hears the table's (`ftByHand`, `dockDone`).
 export const BY_HAND_WORDS = en.ftByHand;
-export const DONE_WORD = en.dockDone;
 
 /** The line under a list's name: how many of its lines are done, with no total. */
 export const doneLine = (done: number, w: Words = wordsNow()): string => w.ftDoneLine(done);
@@ -31,19 +30,20 @@ export function printedSheet(list: PrintedList, held: ReadonlySet<string>, reach
 export const printedSheets = (held: ReadonlySet<string>, reached: ReadonlySet<string>): PrintedSheet[] => PRINTED_LISTS.map((list) => printedSheet(list, held, reached));
 
 /** What a screen reader hears for a line: the name, the text, whether it is done and, for a line to tick, that the player does. */
-export const rowLabel = (row: PrintedRow): string => `${row.name}. ${spokenText(row.text)} ${row.done ? DONE_WORD : "Not done"}.${row.byHand ? ` ${BY_HAND_WORDS}.` : ""}`;
+export const rowLabel = (row: PrintedRow, w: Words = wordsNow()): string => `${row.name}. ${spokenText(row.text, w)} ${row.done ? w.dockDone : w.a11yNotDone}.${row.byHand ? ` ${w.ftByHand}.` : ""}`;
 
 /** What a screen reader hears for a list's row and the sheet's head. */
-export const listLabel = (list: PrintedList, done: number): string => `${list.name} achievement list. ${doneLine(done, en)}`;
+export const listLabel = (list: PrintedList, done: number, w: Words = wordsNow()): string => w.a11yListLabel(list.name, doneLine(done, w));
 
 // The icons the booklet's text prints as private-use glyphs (the MEC111 icon font: the Sailing success symbol and the Heading's rain step).
 const GLYPH_ICONS: Readonly<Record<number, IconName>> = { 0xf2090: "sailingSuccess", 0xf2093: "headingRain" };
-const GLYPH_WORDS: Readonly<Record<number, string>> = { 0xf2090: "Sailing success symbol", 0xf2093: "Rain heading" };
+const glyphWords = (w: Words): Readonly<Record<number, string>> => ({ 0xf2090: w.a11ySailingSuccess, 0xf2093: w.a11yRainHeading });
 
 export type TextPart = { kind: "text"; text: string } | { kind: "icon"; name: IconName; word: string };
 
 /** A printed text cut at its icon glyphs, so the screen draws each icon in its place. */
-export function textParts(text: string): TextPart[] {
+export function textParts(text: string, w: Words = wordsNow()): TextPart[] {
+  const words = glyphWords(w);
   const parts: TextPart[] = [];
   let run = "";
   for (const char of text) {
@@ -54,11 +54,11 @@ export function textParts(text: string): TextPart[] {
     }
     if (run) parts.push({ kind: "text", text: run });
     run = "";
-    parts.push({ kind: "icon", name: icon, word: GLYPH_WORDS[char.codePointAt(0) ?? 0] ?? "" });
+    parts.push({ kind: "icon", name: icon, word: words[char.codePointAt(0) ?? 0] ?? "" });
   }
   if (run) parts.push({ kind: "text", text: run });
   return parts;
 }
 
 /** The spoken form of a printed text: each icon as its word. */
-export const spokenText = (text: string): string => textParts(text).map((part) => (part.kind === "text" ? part.text : part.word)).join("");
+export const spokenText = (text: string, w: Words = wordsNow()): string => textParts(text, w).map((part) => (part.kind === "text" ? part.text : part.word)).join("");

@@ -14,7 +14,7 @@ function causeLine(failure: Failure, w: Words): string {
 export const failureLine = (failure: Failure, partial: boolean, w: Words = wordsNow()): string => (partial ? `${causeLine(failure, w)} ${w.failurePartial}` : causeLine(failure, w));
 
 /** What a screen reader hears when a run ends: the failure line, or this. */
-export const DONE_LINE = "Fan-made pictures downloaded and ready offline.";
+export const doneLine = (w: Words = wordsNow()): string => w.spokenDoneFanMade;
 
 /** The pointer on the Collection's Fan-made side while a set is on and none of its pictures is on the device. */
 export const downloadPointerLabel = (size: string): string => `Download pictures (${size})`;

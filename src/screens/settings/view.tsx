@@ -47,7 +47,7 @@ export function SettingsView({ fromTable = false, category, saves }: { fromTable
   const aboutLine = offer ? offerTitle(offer, w) : w.settingsVersion(APP_VERSION);
   const query = search.trim();
   const expanded = size === "expanded";
-  const back = category ? "Back to Settings" : fromTable ? "Back to the table" : "Back";
+  const back = category ? w.a11yBackToSettings : fromTable ? w.a11yBackToTable : w.plBack;
   // With nothing below (the web opened on a Settings link), a category's Back opens the first page and the first page's opens Campaigns.
   const fallback = category ? "/settings" : "/";
   // A phone or a medium window pushes the category's page; an expanded window opens it at the right.
@@ -69,7 +69,7 @@ export function SettingsView({ fromTable = false, category, saves }: { fromTable
   };
   const searchField = (
     <View className="mt-1 flex-row">
-      <SearchField testID="app-settings-search" value={search} onChangeText={setSearch} placeholder={w.settingsSearch} accessibilityLabel={w.settingsSearch} accessibilityHint="Finds a setting by its name or what it does" />
+      <SearchField testID="app-settings-search" value={search} onChangeText={setSearch} placeholder={w.settingsSearch} accessibilityLabel={w.settingsSearch} accessibilityHint={w.a11ySettingsSearchHint} />
     </View>
   );
   const page = (id: CategoryId) => <CategoryPage id={id} settings={settings} always={always} onChange={changeSettings} saves={saves ?? <PhoneSaves />} scrollRef={scroll} />;

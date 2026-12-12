@@ -22,7 +22,7 @@ export function InstallGroup() {
     return (
       <SettingChoice title={w.installRowTitle} detail={installRowSteps(safari, w)} testID="app-settings-install">
         <View className="-mx-3 items-start">
-          <TextButton label={w.installShowSteps} tone="accent" testID="app-settings-install-steps" accessibilityHint="Opens the steps to add the app to your Home Screen" onPress={showSteps} />
+          <TextButton label={w.installShowSteps} tone="accent" testID="app-settings-install-steps" accessibilityHint={w.a11yInstallSteps} onPress={showSteps} />
         </View>
       </SettingChoice>
     );
@@ -31,7 +31,7 @@ export function InstallGroup() {
   return (
     <SettingChoice title={installRowTitle(android, w)} detail={w.installRowPrompt} testID="app-settings-install">
       <View className="-mx-3 items-start">
-        <TextButton label={w.installNow} tone="accent" testID="app-settings-install-now" accessibilityHint="Asks the browser to install the app" onPress={() => void installNow()} />
+        <TextButton label={w.installNow} tone="accent" testID="app-settings-install-now" accessibilityHint={w.a11yInstallNow} onPress={() => void installNow()} />
       </View>
     </SettingChoice>
   );

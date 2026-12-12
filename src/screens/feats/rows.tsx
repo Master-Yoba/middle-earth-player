@@ -21,7 +21,7 @@ export function FeatRow({ feat, onPress }: { feat: Feat; onPress: () => void }) 
   const t = useTableTokens();
   const palette = usePalette();
   return (
-    <Pressable testID={`feat-earned-${feat.id}`} collapsable={false} accessibilityRole="button" accessibilityLabel={cellLabel(feat)} accessibilityHint="Opens the feat" onPress={withSound(onPress, "ui.pick")}>
+    <Pressable testID={`feat-earned-${feat.id}`} collapsable={false} accessibilityRole="button" accessibilityLabel={cellLabel(feat, w)} accessibilityHint={w.a11yOpensFeat} onPress={withSound(onPress, "ui.pick")}>
       {({ pressed }) => (
         <View className="flex-row items-start rounded-item" style={{ minHeight: 80 * s, padding: 12 * s, gap: 12 * s, ...rowSurface(pressed, t) }}>
           <FeatPicture id={feat.id} tier={feat.tier} size={64} />

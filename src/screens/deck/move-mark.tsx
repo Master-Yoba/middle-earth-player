@@ -38,13 +38,12 @@ export function MoveMark({ add, pile, count, full, lookup }: { add: DraftAdd; pi
   const side = pile === "side";
   const height = MARK_HEIGHT * s;
   const slop = touchSlop(s, height);
-  const to = side ? "the deck" : "the side deck";
   return (
     <Pressable
       testID={side ? `deck-move-side-${add.code}` : `deck-move-${add.code}`}
       collapsable={false}
       accessibilityRole="button"
-      accessibilityLabel={`Move ${count === 1 ? "the last copy" : "a copy"} of ${add.name} to ${to}`}
+      accessibilityLabel={w.a11yMoveCopy(count === 1, add.name, !side)}
       accessibilityState={{ disabled: full }}
       hitSlop={{ top: slop, bottom: slop, left: slop, right: slop }}
       onPress={() => announceDraftChange(moveDraftCard(add, pile, lookup))}

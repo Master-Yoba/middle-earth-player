@@ -53,7 +53,7 @@ export function StorageGroup({
             <Label testID={`pictures-group-size-${id}`}>{groupSizeLine(bytes, w)}</Label>
             {removable && removeLabel ? (
               <View className="-mr-3">
-                <TextButton label={removeLabel} tone="muted" testID={`pictures-remove-${id}`} accessibilityLabel={removeLabels(what).confirm} onPress={onAsk} />
+                <TextButton label={removeLabel} tone="muted" testID={`pictures-remove-${id}`} accessibilityLabel={removeLabels(what, w).confirm} onPress={onAsk} />
               </View>
             ) : null}
           </View>

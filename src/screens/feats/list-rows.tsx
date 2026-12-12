@@ -29,8 +29,8 @@ export function FeatRow({ cell, progress, onPress }: { cell: FamilyCell; progres
       testID={`feat-row-${feat.id}`}
       collapsable={false}
       accessibilityRole="button"
-      accessibilityLabel={rowLabel(feat, earnedAt, progress)}
-      accessibilityHint="Opens the feat"
+      accessibilityLabel={rowLabel(feat, earnedAt, progress, w)}
+      accessibilityHint={w.a11yOpensFeat}
       onPress={withSound(onPress, "ui.pick")}
       style={{ minHeight: 44 * s, borderBottomWidth: 1, borderBottomColor: palette.hairline }}
     >

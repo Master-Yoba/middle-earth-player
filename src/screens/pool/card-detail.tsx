@@ -305,7 +305,7 @@ export function DeckUse({ code }: { code: string }) {
   );
   if (names.length === 0) return null;
   return (
-    <Pressable testID="card-decks" accessibilityRole="button" accessibilityLabel={`In ${names.length} ${names.length === 1 ? "deck" : "decks"}: ${names.join(", ")}`} onPress={() => router.navigate("/decks")}>
+    <Pressable testID="card-decks" accessibilityRole="button" accessibilityLabel={w.a11yInDecks(names.length, names.join(", "))} onPress={() => router.navigate("/decks")}>
       {({ pressed }) => (
         <View className="mt-4 flex-row items-center gap-3 rounded-item px-3.5" style={{ minHeight: 48 * s, ...rowSurface(pressed, t) }}>
           <Text className="min-w-0 flex-1 text-label text-muted" numberOfLines={1}>

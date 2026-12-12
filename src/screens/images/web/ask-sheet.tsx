@@ -54,7 +54,7 @@ export function PicturesAsk() {
     </View>
   );
   return (
-    <SheetModal visible onRequestClose={() => setMode("play")} scrimLabel="Choose Download as I play">
+    <SheetModal visible onRequestClose={() => setMode("play")} scrimLabel={w.a11yChooseAsIPlay}>
       <PaperSheet title={w.askTitle} maxHeight={height * SHEET_SHARE} footer={footer}>
         <Text testID="pictures-ask-sentence" className="text-body text-ink">
           {w.askSentence}

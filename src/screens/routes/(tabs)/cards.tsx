@@ -45,10 +45,10 @@ export default function Cards() {
   const header = (
     <>
       <HubHeader title={w.tabCards}>
-        <PillButton label={w.coTitle} testID="collection-open" accessibilityHint="Choose the cycles and packs you own" onPress={() => router.push("/collection")} />
+        <PillButton label={w.coTitle} testID="collection-open" accessibilityHint={w.a11yChooseCycles} onPress={() => router.push("/collection")} />
       </HubHeader>
       <View className="mb-1 mt-2">
-        <Segmented options={CARDS_VIEWS} value={view} onChange={choose} testIDPrefix="cards-view" testIDs={{ "Player cards": "cards-view-player", "Encounter cards": "cards-view-encounter" }} stretch accessibilityLabel="Cards" words={{ "Player cards": w.plViewPlayer, "Encounter cards": w.plViewEncounter }} />
+        <Segmented options={CARDS_VIEWS} value={view} onChange={choose} testIDPrefix="cards-view" testIDs={{ "Player cards": "cards-view-player", "Encounter cards": "cards-view-encounter" }} stretch accessibilityLabel={w.a11yCardsParts} words={{ "Player cards": w.plViewPlayer, "Encounter cards": w.plViewEncounter }} />
       </View>
     </>
   );
@@ -59,7 +59,7 @@ export default function Cards() {
     const list = (
       <View className="min-h-0 flex-1">
         <View className="mt-2">
-          <SearchField testID="cards-encounter-search" value={search} onChangeText={setSearch} placeholder={w.plSearchEncounter} accessibilityLabel="Search encounter cards" accessibilityHint="Searches set, pack, product and campaign names" />
+          <SearchField testID="cards-encounter-search" value={search} onChangeText={setSearch} placeholder={w.plSearchEncounter} accessibilityLabel={w.a11ySearchEncounter} accessibilityHint={w.a11ySearchEncounterHint} />
         </View>
         <EncounterList folds={folds} search={search} selected={expanded && open ? rowKey(open) : null} onOpen={onOpen} />
       </View>

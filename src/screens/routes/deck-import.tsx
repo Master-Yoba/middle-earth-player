@@ -186,7 +186,7 @@ export default function DeckImportScreen() {
       </View>
       <Section title="RingsDB" className="mt-4" />
       <View className="flex-row">
-        <SearchField testID="deck-import-input" value={value} onChangeText={setValue} placeholder={w.dlRingsDbField} accessibilityLabel="RingsDB deck or decklist link, or decklist number" search={false} />
+        <SearchField testID="deck-import-input" value={value} onChangeText={setValue} placeholder={w.dlRingsDbField} accessibilityLabel={w.a11yRingsDbField} search={false} />
       </View>
       {message ? (
         <BodyText tone="danger" className="mt-4">

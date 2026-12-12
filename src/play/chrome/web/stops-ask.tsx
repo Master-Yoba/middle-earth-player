@@ -88,7 +88,7 @@ function AskSheet() {
   }, []);
   return (
     <View className="flex-1 items-center justify-center" style={{ padding: 16 * s }}>
-      <Pressable testID="stops-ask-scrim" focusable={false} accessibilityRole="button" accessibilityLabel="Close the question" onPress={closeStopsAsk} style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: t.night, opacity: 0.72 }} />
+      <Pressable testID="stops-ask-scrim" focusable={false} accessibilityRole="button" accessibilityLabel={w.a11yCloseQuestion} onPress={closeStopsAsk} style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: t.night, opacity: 0.72 }} />
       <View style={{ width: "100%", maxWidth: 440 * s }}>
         <SheetFrame testID="stops-ask" corners="all" animated={false} paddingTop={20} maxHeight={height - 32 * s}>
           <View className="flex-row items-start justify-between" style={{ gap: 8 * s }}>

@@ -2,7 +2,6 @@
 // reads the order and the words. The testIDs are the ones the controls had in the bar, so a test taps `table-menu`
 // and then the same id.
 import type { IconName } from "../../ui/icon-map.ts";
-import { setAsideSaid } from "../words/list.ts";
 import { offerLinkHint, offerLinkLabel, offerTitle } from "../../ui/update/offer.ts";
 import { wordsNow, type Words } from "../../ui/words/index.ts";
 
@@ -39,7 +38,7 @@ export function menuItems(nav: MenuNav, without?: readonly MenuItemId[], update?
           testID: "update-open",
           label: offerTitle(update, w),
           accessibilityLabel: offerLinkLabel(update, w),
-          accessibilityHint: `${offerLinkHint(w)}. The game is saved`,
+          accessibilityHint: `${offerLinkHint(w)}. ${w.a11yGameSaved}`,
           icon: "oneRing",
           tone: "accent",
         },
@@ -47,26 +46,26 @@ export function menuItems(nav: MenuNav, without?: readonly MenuItemId[], update?
     : [];
   const rows: MenuItem[] = [
     ...offer,
-    { id: "log", testID: "log-open", label: w.menuLog, accessibilityLabel: "This round's log", icon: null },
+    { id: "log", testID: "log-open", label: w.menuLog, accessibilityLabel: w.a11yRoundLog, icon: null },
     // The set-aside cards the players may read, and how many lie facedown (reading-panels.tsx, SetAsideList). The count is the list's, so a hidden card adds one and no name.
-    { id: "setAside", testID: "set-aside-open", label: w.menuSetAside(setAside), accessibilityLabel: setAsideSaid(setAside), accessibilityHint: "Lists the cards that are set aside", icon: null },
-    { id: "rules", testID: "rules-open", label: w.menuRules, accessibilityLabel: "Look up a rule", icon: null },
-    { id: "booklet", testID: "booklet-open", label: w.menuBooklet, accessibilityLabel: "Open the booklet", icon: null },
+    { id: "setAside", testID: "set-aside-open", label: w.menuSetAside(setAside), accessibilityLabel: w.a11ySetAside(setAside), accessibilityHint: w.a11ySetAsideHint, icon: null },
+    { id: "rules", testID: "rules-open", label: w.menuRules, accessibilityLabel: w.a11yLookUpRule, icon: null },
+    { id: "booklet", testID: "booklet-open", label: w.menuBooklet, accessibilityLabel: w.a11yOpenBooklet, icon: null },
     // The scenario's campaign card, its Setup side, shown large (user request, 2026-11-01).
-    { id: "setup", testID: "setup-card-open", label: w.menuSetup, accessibilityLabel: "Show the scenario's setup card", icon: null },
+    { id: "setup", testID: "setup-card-open", label: w.menuSetup, accessibilityLabel: w.a11ySetupCard, icon: null },
     // The Pauses panel (pauses-panel.tsx): where the table pauses for the player in a round.
-    { id: "stops", testID: "stops-open", label: pauses ? w.menuPausesWith(pauses) : w.menuPauses, accessibilityLabel: pauses ? `Pauses: ${pauses}` : "Pauses", accessibilityHint: "Opens the panel to pick where the table pauses", icon: null },
-    { id: "settings", testID: "settings-open", label: w.menuSettings, accessibilityLabel: w.menuSettings, accessibilityHint: "Opens the table settings", icon: null },
+    { id: "stops", testID: "stops-open", label: pauses ? w.menuPausesWith(pauses) : w.menuPauses, accessibilityLabel: pauses ? w.a11yPausesNamed(pauses) : w.menuPauses, accessibilityHint: w.a11yPausesHint, icon: null },
+    { id: "settings", testID: "settings-open", label: w.menuSettings, accessibilityLabel: w.menuSettings, accessibilityHint: w.a11yOpensTableSettings, icon: null },
     // Bug report tools (docs/design-system.md, Settings): the whole game as JSON on the clipboard, for a bug report. The table leaves the row out while the setting is off.
-    { id: "debug", testID: "debug-copy", label: w.menuDebug, accessibilityLabel: "Copy the game state", accessibilityHint: "Copies the whole game as text, hidden cards included", icon: null },
+    { id: "debug", testID: "debug-copy", label: w.menuDebug, accessibilityLabel: w.a11yCopyState, accessibilityHint: w.a11yCopyStateHint, icon: null },
     // Gives the scenario up: the game is lost and its outcome opens (the table asks first). Danger, like Leave the table.
-    { id: "resign", testID: "resign-open", label: w.menuResign, accessibilityLabel: "Resign the scenario", accessibilityHint: "Ends the scenario as lost, after you confirm", icon: null, tone: "danger" },
+    { id: "resign", testID: "resign-open", label: w.menuResign, accessibilityLabel: w.a11yResign, accessibilityHint: w.a11yResignHint, icon: null, tone: "danger" },
     {
       id: "leave",
       testID: "table-back",
       label: w.menuLeave,
       accessibilityLabel: `${w.menuLeave}. ${nav.backAccessibilityLabel}`,
-      accessibilityHint: "The game is saved",
+      accessibilityHint: w.a11yGameSaved,
       icon: null,
       glyph: "leave",
       tone: "danger",

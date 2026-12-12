@@ -29,4 +29,4 @@ export function failureLine(failure: Failure, w: Words = wordsNow()): string {
 }
 
 /** What a screen reader hears when a run ends with every picture here. */
-export const DONE_LINE = "Card pictures downloaded and ready offline.";
+export const doneLine = (w: Words = wordsNow()): string => w.spokenDoneOfficial;

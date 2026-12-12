@@ -77,7 +77,7 @@ export function SignedIn({ state, view, said, place, webApp, busy, onUpload, onG
               </BodyText>
             ) : null}
             {plan.uploaded ? <Label testID="app-settings-online-uploaded">{plan.uploaded}</Label> : null}
-            {plan.retry ? <SecondaryButton label={w.acctCheckAgain} tone="bone" testID="app-settings-online-check" accessibilityHint="Asks the account server again" disabled={busy} onPress={noting(online, onCheck)} /> : null}
+            {plan.retry ? <SecondaryButton label={w.acctCheckAgain} tone="bone" testID="app-settings-online-check" accessibilityHint={w.a11yAsksAccountServer} disabled={busy} onPress={noting(online, onCheck)} /> : null}
             {/* The other provider's line stands above the upload: it is what a player with two accounts reads before they upload to the wrong one. */}
             {plan.words?.extra ? <Label testID="app-settings-online-extra">{plan.words.extra}</Label> : null}
             <Offer

@@ -70,7 +70,7 @@ function Preview({ name, preview, drawn }: { name: string; preview: PostPreview;
   const w = useWords();
   const s = useUiScale();
   const t = useTableTokens();
-  const label = previewWords(name, cardWords(preview.card, preview.look, POST_SIZE), drawn.status);
+  const label = previewWords(name, cardWords(preview.card, preview.look, POST_SIZE), drawn.status, w);
   return (
     <View
       testID="share-discord-preview"

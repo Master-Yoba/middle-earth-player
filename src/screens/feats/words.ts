@@ -1,5 +1,5 @@
 // The words of the Feats screens (docs/design-system-feats.md): the tier words, the families' subtitles, the counts, the progress lines, the sheet's rows and what a screen reader hears for a tile, a cell and
-// a sheet. Pure, so a test reads them. A word the screen shows takes a trailing `w` (the words table, English when none is passed); what a screen reader hears stays English, built from `en`. Nothing here reads the clock: a date is shown from the row's stored time and read by nothing (docs/brief.md, Feats).
+// a sheet. Pure, so a test reads them. A word the screen shows takes a trailing `w` (the words table, English when none is passed); a screen reader hears the same table's words. Nothing here reads the clock: a date is shown from the row's stored time and read by nothing (docs/brief.md, Feats).
 import type { Feat, Tier } from "../../campaign/feats/catalogue";
 import type { Progress } from "../../campaign/feats/judge";
 import type { RunRecord } from "../../campaign/runs";
@@ -51,13 +51,13 @@ export const viewWords = (w: Words = wordsNow()): Readonly<Record<ViewOption, st
 export const countWords = (earned: number, total: number, w: Words = wordsNow()): string => w.ftCount(earned, total);
 
 /** The meter's text for a screen reader, "7 of 18 earned". */
-export const meterText = (earned: number, total: number): string => `${countWords(earned, total, en)} earned`;
+export const meterText = (earned: number, total: number, w: Words = wordsNow()): string => w.a11yMeter(countWords(earned, total, w));
 
 /** The meter's reading for a screen reader: a progress bar from 0 to the family's size, "7 of 18 earned". */
-export const meterAccess = (earned: number, total: number) => ({ accessibilityRole: "progressbar" as const, accessibilityValue: { min: 0, max: total, now: earned, text: meterText(earned, total) } });
+export const meterAccess = (earned: number, total: number, w: Words = wordsNow()) => ({ accessibilityRole: "progressbar" as const, accessibilityValue: { min: 0, max: total, now: earned, text: meterText(earned, total, w) } });
 
 /** A family tile to a screen reader: "Silver, Many paths, 7 of 18 earned". */
-export const tileLabel = (tier: Tier, earned: number, total: number): string => `${TIER_WORDS[tier]}, ${TIER_SECTIONS[tier]}, ${meterText(earned, total)}`;
+export const tileLabel = (tier: Tier, earned: number, total: number, w: Words = wordsNow()): string => `${tierWord(tier, w)}, ${tierSection(tier, w)}, ${meterText(earned, total, w)}`;
 
 /** The line on a family's page that has no cell for the Show choice. */
 export const emptyPageLine = (show: ShowOption, w: Words = wordsNow()): string => (show === "earned" ? w.ftEmptyEarned : w.ftEmptyAhead);
@@ -103,24 +103,23 @@ export const isCounted = (progress: Progress | undefined): progress is Progress 
 /** "14 of 100 wins". */
 export const progressWords = (feat: Feat, progress: Progress, w: Words = wordsNow()): string => w.ftProgress(progress.have, progress.need, unitOf(feat, progress.need, w));
 
-const stateWord = (earned: boolean): string => (earned ? "earned" : "not earned");
-const tierPhrase = (feat: Feat): string => `${TIER_WORDS[feat.tier].toLowerCase()} feat`;
+const tierPhrase = (feat: Feat, w: Words): string => w.a11yFeatPhrase(tierWord(feat.tier, w));
 
 /** A Feats earned row: "The Three Hunters, silver feat, earned". */
-export const cellLabel = (feat: Feat): string => `${feat.name}, ${tierPhrase(feat)}, earned`;
+export const cellLabel = (feat: Feat, w: Words = wordsNow()): string => `${featName(feat, w)}, ${tierPhrase(feat, w)}, ${w.a11yEarned}`;
 
 /** A badge cell of a family's page, of Latest or of a search result: "The Three Hunters, silver feat, earned 2 December 2026", or "..., not earned". */
-export const badgeLabel = (feat: Feat, at: number | null): string => `${feat.name}, ${tierPhrase(feat)}, ${at == null ? stateWord(false) : `${stateWord(true)} ${dayWords(at, en)}`}`;
+export const badgeLabel = (feat: Feat, at: number | null, w: Words = wordsNow()): string => `${featName(feat, w)}, ${tierPhrase(feat, w)}, ${at == null ? w.a11yNotEarned : w.a11yEarnedOn(dayWords(at, w))}`;
 
 /** A cell of a family's page or a search result to a screen reader: the badge's sentence and, for a counted feat not earned, its progress, as the cell shows it: "Troll Slayer, slayer feat, not earned. 12 of 25 Troll enemies destroyed". */
-export const cellSpoken = (feat: Feat, at: number | null, progress: Progress | undefined): string => `${badgeLabel(feat, at)}${at == null && isCounted(progress) ? `. ${progressWords(feat, progress, en)}` : ""}`;
+export const cellSpoken = (feat: Feat, at: number | null, progress: Progress | undefined, w: Words = wordsNow()): string => `${badgeLabel(feat, at, w)}${at == null && isCounted(progress) ? `. ${progressWords(feat, progress, w)}` : ""}`;
 
 /** The heading of the search results in the right pane of an expanded window: "12 feats found", "1 feat found". */
 export const foundWords = (count: number, w: Words = wordsNow()): string => w.ftFound(count);
 
 /** A row of the list view to a screen reader: the badge's sentence, then the whole condition and, for a counted feat not earned, its progress: "A Hundred Victories, gold feat, not earned. Win ... . 14 of 100 wins". */
-export const rowLabel = (feat: Feat, at: number | null, progress: Progress | undefined): string =>
-  `${badgeLabel(feat, at)}. ${feat.description}${at == null && isCounted(progress) ? `. ${progressWords(feat, progress, en)}` : ""}`;
+export const rowLabel = (feat: Feat, at: number | null, progress: Progress | undefined, w: Words = wordsNow()): string =>
+  `${badgeLabel(feat, at, w)}. ${featText(feat, w)}${at == null && isCounted(progress) ? `. ${progressWords(feat, progress, w)}` : ""}`;
 
 /** The line under a badge: the date earned, or "Not earned". */
 export const badgeLine = (at: number | null, w: Words = wordsNow()): string => (at == null ? w.ftNotEarned : shortDay(at, w));
@@ -137,13 +136,8 @@ export function cellLine(at: number | null, progress: Progress | undefined, w: W
   return { text: isCounted(progress) ? `${progress.have} / ${progress.need}` : w.ftNotEarned, tone: "text-muted" };
 }
 
-/** The label of the badge on a feat's sheet, and the hint that says what a press does. */
-export const ENLARGE_LABEL = "Enlarge badge";
-export const ENLARGE_HINT = "Shows the badge large";
-export const CLOSE_ENLARGED_LABEL = "Close the large badge";
-
 /** What the polite live region says when the Feats earned group is added. */
-export const groupAnnouncement = (names: readonly string[]): string => `Feats earned: ${names.join(", ")}`;
+export const groupAnnouncement = (names: readonly string[], w: Words = wordsNow()): string => w.a11yFeatsEarned(names.join(", "));
 
 /** The one line under the group with Progress on: "A Hundred Victories: 14 wins". */
 export const movedLine = (feat: Feat, progress: Progress, w: Words = wordsNow()): string => w.ftMoved(featName(feat, w), progress.have, unitFor(feat, progress.have, w));
@@ -210,9 +204,9 @@ export function aheadRows(feat: Feat, progress: Progress | undefined, w: Words =
 }
 
 /** What a screen reader hears for a sheet's title: "The Three Hunters. Silver feat, earned" (the eyebrow's "·" is not read as a sentence). */
-export function sheetTitleLabel(feat: Feat, earned: boolean): string {
-  const tier = tierPhrase(feat);
-  return `${feat.name}. ${tier.charAt(0).toUpperCase()}${tier.slice(1)}, ${earned ? "earned" : NOT_EARNED.toLowerCase()}`;
+export function sheetTitleLabel(feat: Feat, earned: boolean, w: Words = wordsNow()): string {
+  const tier = tierPhrase(feat, w);
+  return `${featName(feat, w)}. ${tier.charAt(0).toUpperCase()}${tier.slice(1)}, ${earned ? w.a11yEarned : w.a11yNotEarned}`;
 }
 
 /** The eyebrow of a sheet: "Silver · Earned", "Gold · Not earned". */

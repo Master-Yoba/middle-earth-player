@@ -70,7 +70,7 @@ export function dockExtras(a: {
   if (a.undoButton) extras.push(a.undoButton);
   const about = sheet.kind === "pick" ? (sheet.about ?? []) : sheet.kind === "trigger" && sheet.sourceId ? (sheet.about ?? [sheet.sourceId]) : [];
   const first = about[0];
-  if (first) extras.push({ label: w.dockRead, accessibilityLabel: "Read the card", testID: READ_ID, onPress: () => a.onRead(first, about) });
+  if (first) extras.push({ label: w.dockRead, accessibilityLabel: w.a11yReadCard, testID: READ_ID, onPress: () => a.onRead(first, about) });
   if (!a.panel && sheet.kind !== "window" && tappable(sheet).size > 0) extras.push({ label: w.dockList, testID: "sheet-list", onPress: a.onList });
   // A Sailing test's look: the cards listed with their marks, read-only (sea-sheets.ts); also the path a screen reader takes.
   if (!a.panel && sheet.kind === "pick" && sheet.look != null && sheet.look.length > 0) extras.push({ label: w.dockList, testID: "sheet-list", onPress: a.onList });

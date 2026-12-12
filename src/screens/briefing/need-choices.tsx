@@ -72,7 +72,7 @@ function ChoiceRow({
       accessibilityState={state}
       aria-checked={radio ? selected : undefined}
       disabled={disabled}
-      {...(onLongPress ? longPressA11y("Show card", onLongPress) : null)}
+      {...(onLongPress ? longPressA11y(w.a11yShowCard, onLongPress, w) : null)}
       onPress={onPress}
       onLongPress={onLongPress}
       delayLongPress={350}
@@ -103,9 +103,10 @@ function ChoiceRow({
 // A card's thumbnail as its own control: a tap shows the card large. Its slop makes the 32 × 44 picture a 44 pt target.
 function PreviewThumb({ code, name, imagesrc, onOpen }: { code: string; name: string; imagesrc: string | null; onOpen: (code: string) => void }) {
   const s = useUiScale();
+  const w = useWords();
   const slop = touchSlop(s, 32 * s);
   return (
-    <Pressable testID={`choice-show-${code}`} accessibilityRole="button" accessibilityLabel={`Show ${name}`} hitSlop={{ left: slop, right: slop }} onPress={() => onOpen(code)}>
+    <Pressable testID={`choice-show-${code}`} accessibilityRole="button" accessibilityLabel={w.a11yShowNamed(name)} hitSlop={{ left: slop, right: slop }} onPress={() => onOpen(code)}>
       <CardThumb code={code} imagesrc={imagesrc} />
     </Pressable>
   );

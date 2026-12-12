@@ -43,14 +43,15 @@ type FanPreview = (code: string, name: string, source: PictureSource | null) => 
 function FanCard({ hero, width, height, onPreview }: { hero: HeroFace; width: number; height: number; onPreview: FanPreview }) {
   const router = useRouter();
   const picture = useCardPreview(hero.code, hero.imagesrc);
+  const w = useWords();
   return (
     <Pressable
       testID={`fan-hero-${hero.code}`}
       collapsable={false}
       accessibilityRole="button"
       accessibilityLabel={hero.name}
-      {...longPressA11y("Show card", () => onPreview(hero.code, hero.name, picture))}
-      accessibilityHint="Opens the card. Hold to show it large"
+      {...longPressA11y(w.a11yShowCard, () => onPreview(hero.code, hero.name, picture), w)}
+      accessibilityHint={w.a11yOpensCardHold}
       onPress={() => router.push({ pathname: "/card/[code]", params: { code: hero.code } })}
       onLongPress={() => onPreview(hero.code, hero.name, picture)}
       delayLongPress={350}
@@ -142,7 +143,7 @@ export function DeckAnalytics({
   return (
     <View className="flex-row items-center" style={{ gap: 14 * s }}>
       <View className="items-center" style={{ gap: 4 * s }}>
-        <View accessible accessibilityLabel={`${countLine}. Spheres: ${split.map((entry) => `${sphereWord(entry.name)} ${entry.count}`).join(", ") || "none yet"}`}>
+        <View accessible accessibilityLabel={t.a11ySpheres(countLine, split.map((entry) => `${sphereWord(entry.name)} ${entry.count}`).join(", "))}>
           <ArcRing size={68 * s} parts={parts} track={withAlphaHex(palette.bone, 0.08)}>
             <Text testID="deck-card-count" className="font-display" style={{ fontSize: 22 * s, lineHeight: 24 * s, color: ready ? palette.ok : palette.bone }}>
               {String(cardCount)}
@@ -173,7 +174,7 @@ export function DeckAnalytics({
           className="flex-row items-end"
           style={{ height: 44 * s, gap: 5 * s }}
           accessible
-          accessibilityLabel={`Cost curve: ${CURVE_LABELS.map((label, at) => `${curve.counts[at]} at cost ${label}`).join(", ")}${curve.average != null ? `, average ${curve.average}` : ""}`}
+          accessibilityLabel={t.a11yCostCurve(CURVE_LABELS.map((label, at) => t.a11yAtCost(curve.counts[at] ?? 0, label)).join(", "), curve.average ?? null)}
         >
           {CURVE_LABELS.map((label, at) => (
             <View key={label} className="flex-1 items-center justify-end" style={{ height: "100%", gap: 3 * s }}>
@@ -273,7 +274,7 @@ export function DeckGlance({
           onChangeText={(next) => onName(next.replace(/\s*[\r\n]+\s*/g, " "))}
           placeholder={t.dkNamePlaceholder}
           placeholderTextColor={palette.faint}
-          accessibilityLabel="Deck name"
+          accessibilityLabel={t.a11yDeckName}
           selectTextOnFocus
           multiline
           scrollEnabled={false}
@@ -295,8 +296,8 @@ export function DeckGlance({
         {heroes.length > 0 || cards.length > 0 ? (
           <>
             <View className="mt-3 flex-row flex-wrap justify-center gap-2">
-              <PillButton testID="deck-share-text" label={t.dkShareText} accessibilityHint="Shares the deck in RingsDB's text layout" onPress={onShare} />
-              <PillButton testID="deck-copy-text" label={t.dkCopyText} accessibilityHint="Copies the deck in RingsDB's text layout" onPress={onCopy} />
+              <PillButton testID="deck-share-text" label={t.dkShareText} accessibilityHint={t.a11yShareDeckHint} onPress={onShare} />
+              <PillButton testID="deck-copy-text" label={t.dkCopyText} accessibilityHint={t.a11yCopyDeckHint} onPress={onCopy} />
             </View>
             <Label tone="muted" className="mt-1 text-center">
               {t.dkTextLayoutNote}

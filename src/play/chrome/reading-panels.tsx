@@ -76,8 +76,8 @@ function CardRow({ card, playable, testID, onPress, onLongPress }: { card: ListC
       accessibilityRole="button"
       accessibilityState={{ selected: playable }}
       accessibilityLabel={[card.spoken ?? card.label, said].filter(Boolean).join(". ")}
-      {...(onLongPress ? longPressA11y("Show card", onLongPress) : null)}
-      accessibilityHint={[playable ? "Plays it" : "Shows the card", onLongPress ? longPressHint("Show card") : null].filter(Boolean).join(". ")}
+      {...(onLongPress ? longPressA11y(words.a11yShowCard, onLongPress, words) : null)}
+      accessibilityHint={[playable ? words.a11yPlaysIt : words.a11yShowsCard, onLongPress ? longPressHint(words.a11yShowCard, words) : null].filter(Boolean).join(". ")}
       onPress={onPress}
       onLongPress={onLongPress}
     >
@@ -302,7 +302,7 @@ export function DialPanel({ title, lists, grid, pick, said, note, onRead, onCard
         ) : null}
         {note ? <Text className="mt-2 text-label text-inkMuted">{note}</Text> : null}
         {/* A dial that names a card as well as lists opens its panel; the card is one tap away (docs/design-system-table.md, Top bar, Dials that share a panel). */}
-        {onCard ? <TextButton testID="dial-panel-card" label={w.dialShowCard} tone="ink" accessibilityHint="Shows the dial's card large" onPress={onCard} /> : null}
+        {onCard ? <TextButton testID="dial-panel-card" label={w.dialShowCard} tone="ink" accessibilityHint={w.a11yShowsDialCard} onPress={onCard} /> : null}
       </ScrollView>
     </View>
   );
@@ -320,7 +320,7 @@ export function LogPanel({ round, lines, latest = false, onClose }: { round: num
   return (
     <View testID="log-sheet" collapsable={false} style={{ flexShrink: 1 }}>
       <View className="items-center" style={{ paddingHorizontal: CLOSE_CLEAR * s }}>
-        <Text ref={lines.length === 0 ? focus : undefined} accessibilityRole="header" accessibilityLabel={`Log, round ${round}`} className="font-display text-title text-ink">
+        <Text ref={lines.length === 0 ? focus : undefined} accessibilityRole="header" accessibilityLabel={w.a11yLogRound(round)} className="font-display text-title text-ink">
           {w.tableLogTitle}
         </Text>
       </View>
@@ -373,7 +373,7 @@ export function ThreatPanel({
   const w = useWords();
   return (
     <View testID="threat-panel" collapsable={false} style={{ flexShrink: 1 }}>
-      <View ref={focus} accessible accessibilityRole="header" accessibilityLabel={`${seatLabel ? `${seatLabel}, ` : ""}Threat ${threat} of ${of}`} className="items-center" style={{ paddingHorizontal: CLOSE_CLEAR * s }}>
+      <View ref={focus} accessible accessibilityRole="header" accessibilityLabel={`${seatLabel ? `${seatLabel}, ` : ""}${w.a11yThreatOf(threat, of)}`} className="items-center" style={{ paddingHorizontal: CLOSE_CLEAR * s }}>
         {seatLabel ? <Text className="font-display text-eyebrow uppercase text-inkLabel">{seatLabel}</Text> : null}
         <Text className="mt-1 font-display text-title text-ink">{w.threatTitle}</Text>
         <Text className="font-display text-heading text-inkMuted">{w.threatOf(threat, of)}</Text>

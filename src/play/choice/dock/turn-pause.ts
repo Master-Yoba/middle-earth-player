@@ -18,5 +18,5 @@ export function turnPause(game: ScenarioState, off: boolean, point: string): voi
   tableSettings.getState().update(turn.settings);
   pauseTrail.getState().setOff(turn.off);
   playSound("ui.confirm");
-  announce(off ? wordsNow().reasonOff : "Pausing at this step again");
+  announce(off ? wordsNow().reasonOff : wordsNow().a11yPausingAgain);
 }

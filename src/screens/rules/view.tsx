@@ -133,7 +133,7 @@ export function RulesView({ header, books, testID }: { header: ReactNode; books:
 
   const searchRow = (
     <View className="mt-1 flex-row">
-      <SearchField testID="rules-search" value={search} onChangeText={setSearch} placeholder={w.ruSearch} accessibilityLabel="Search the rules" />
+      <SearchField testID="rules-search" value={search} onChangeText={setSearch} placeholder={w.ruSearch} accessibilityLabel={w.ruSearch} />
     </View>
   );
   const list = (

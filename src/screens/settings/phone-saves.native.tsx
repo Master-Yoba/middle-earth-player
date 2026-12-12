@@ -43,7 +43,7 @@ export function PhoneSaves() {
 
   return (
     <SavesPanels>
-      <BackupPanel place={w.placeDevice} makeHint="Makes a backup file and asks where to put it" timeLine={null} busy={busy} picked={picked} said={said} onBackUp={onBackUp} onPick={onPick} onRestore={onRestore} onKeep={() => setPicked(null)} />
+      <BackupPanel place={w.placeDevice} makeHint={w.a11yBackupMakeHint} timeLine={null} busy={busy} picked={picked} said={said} onBackUp={onBackUp} onPick={onPick} onRestore={onRestore} onKeep={() => setPicked(null)} />
     </SavesPanels>
   );
 }

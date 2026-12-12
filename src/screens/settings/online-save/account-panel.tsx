@@ -42,12 +42,12 @@ export function AccountPanel({ provider, label, place, add, busy, deleting, said
     <TitledSection title={w.acctAccountTitle} right={accountNote(provider, label)} testID="app-settings-account">
       {/* ListRow leaves 6 pt under itself; the group takes the last one back, so the section ends at its last row. */}
       <View className="-mb-1.5">
-        {add ? <ListRow label={addLabel(add, w)} testID={`app-settings-online-add-${add}`} accessibilityHint="Opens the sign-in in your browser" disabled={busy} onPress={() => onAdd(add)} /> : null}
-        <ListRow label={w.acctSignOut} detail={signOutDetail(place, w)} chevron={false} testID="app-settings-online-sign-out" accessibilityHint="Signs out. Your saves and the online save stay" disabled={busy} onPress={onSignOut} />
+        {add ? <ListRow label={addLabel(add, w)} testID={`app-settings-online-add-${add}`} accessibilityHint={w.a11ySignInHint} disabled={busy} onPress={() => onAdd(add)} /> : null}
+        <ListRow label={w.acctSignOut} detail={signOutDetail(place, w)} chevron={false} testID="app-settings-online-sign-out" accessibilityHint={w.a11ySignOutHint} disabled={busy} onPress={onSignOut} />
         {deleting ? (
-          <AskInPlace testID="app-settings-online-delete-ask" sentence={deleteAsk(place, w)} confirm={{ label: w.acctDeleteConfirm, testID: "app-settings-online-delete-confirm", accessibilityLabel: "Delete your account and the online save", onPress: onDelete }} keep={{ testID: "app-settings-online-delete-keep", accessibilityLabel: "Keep your account and the online save", onPress: onKeepDelete }} className="mb-1.5" />
+          <AskInPlace testID="app-settings-online-delete-ask" sentence={deleteAsk(place, w)} confirm={{ label: w.acctDeleteConfirm, testID: "app-settings-online-delete-confirm", accessibilityLabel: w.a11yDeleteAccount, onPress: onDelete }} keep={{ testID: "app-settings-online-delete-keep", accessibilityLabel: w.a11yKeepAccount, onPress: onKeepDelete }} className="mb-1.5" />
         ) : (
-          <ListRow label={w.acctDelete} tone="danger" chevron={false} testID="app-settings-online-delete" accessibilityHint="Asks before it deletes anything" disabled={busy} onPress={onAskDelete} />
+          <ListRow label={w.acctDelete} tone="danger" chevron={false} testID="app-settings-online-delete" accessibilityHint={w.a11yAsksBeforeDelete} disabled={busy} onPress={onAskDelete} />
         )}
       </View>
       <Said said={said} region="app-settings-account-said-region" />

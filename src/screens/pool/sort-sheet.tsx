@@ -24,7 +24,7 @@ export function SortButton({ sort, onPress }: { sort: PoolSort; onPress: () => v
       <Text className="text-label text-accent">{sort.desc ? "↓" : "↑"}</Text>
     </View>
   ) : null;
-  return <SecondaryButton testID="pool-sort" label={w.plSort} accessibilityLabel={sortWords(sort)} trailing={trailing} onPress={onPress} />;
+  return <SecondaryButton testID="pool-sort" label={w.plSort} accessibilityLabel={sortWords(sort, w)} trailing={trailing} onPress={onPress} />;
 }
 
 export function PoolSortSheet({ open, sort, onChange, onDismiss }: { open: boolean; sort: PoolSort; onChange: (next: PoolSort) => void; onDismiss: () => void }) {
@@ -33,7 +33,7 @@ export function PoolSortSheet({ open, sort, onChange, onDismiss }: { open: boole
   return (
     <SheetModal visible={open} animationType={filterSheetAnimation(reduceMotion)} onRequestClose={onDismiss} scrimLabel={w.plCloseSort}>
       <PaperSheet title={w.plSort}>
-        <View accessibilityRole="radiogroup" accessibilityLabel="Sort by">
+        <View accessibilityRole="radiogroup" accessibilityLabel={w.a11ySortBy}>
           {SORT_KEYS.map((entry) => (
             <SortRow
               key={entry.key}
@@ -46,7 +46,7 @@ export function PoolSortSheet({ open, sort, onChange, onDismiss }: { open: boole
         </View>
         {/* Name order has no direction: best match first while searching, else A to Z. */}
         {sort.key === "name" ? null : (
-          <View className="mt-3 flex-row gap-2" accessibilityRole="radiogroup" accessibilityLabel="Order">
+          <View className="mt-3 flex-row gap-2" accessibilityRole="radiogroup" accessibilityLabel={w.a11yOrder}>
             <PaperChip stretch testID="pool-sort-low" label={w.plLowFirst} selected={!sort.desc} onPress={() => onChange(sort.desc ? { ...sort, desc: false } : sort)} />
             <PaperChip stretch testID="pool-sort-high" label={w.plHighFirst} selected={sort.desc} onPress={() => onChange(sort.desc ? sort : { ...sort, desc: true })} />
           </View>

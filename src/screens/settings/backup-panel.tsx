@@ -30,13 +30,13 @@ export function BackupPanel({ place, makeHint, timeLine, busy, picked, said, onB
         <AskInPlace
           testID="app-settings-backup-ask"
           sentence={w.backupReplaceAsk(place, picked.name)}
-          confirm={{ label: w.backupReplace, testID: "app-settings-backup-confirm", accessibilityLabel: `Replace everything on ${place} with ${picked.name}`, onPress: onRestore }}
-          keep={{ testID: "app-settings-backup-keep", accessibilityLabel: `Keep what is on ${place}`, onPress: onKeep }}
+          confirm={{ label: w.backupReplace, testID: "app-settings-backup-confirm", accessibilityLabel: w.a11yReplaceEverything(place, picked.name), onPress: onRestore }}
+          keep={{ testID: "app-settings-backup-keep", accessibilityLabel: w.a11yKeepOnPlace(place), onPress: onKeep }}
         />
       ) : (
         <ButtonPair>
           <SecondaryButton label={w.backupMake} tone="bone" testID="app-settings-backup-make" accessibilityHint={makeHint} disabled={busy} onPress={onBackUp} />
-          <SecondaryButton label={w.backupRestore} tone="bone" testID="app-settings-backup-choose" accessibilityHint="Opens your file picker" disabled={busy} onPress={onPick} />
+          <SecondaryButton label={w.backupRestore} tone="bone" testID="app-settings-backup-choose" accessibilityHint={w.a11yOpensFilePicker} disabled={busy} onPress={onPick} />
         </ButtonPair>
       )}
       <Label>{w.backupNote(place)}</Label>

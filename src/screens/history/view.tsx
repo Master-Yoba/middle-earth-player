@@ -146,7 +146,7 @@ export function HistoryView({ initial, reveal = null }: { initial: RunKind; reve
     setMarked(reveal);
     const item = items[revealAt];
     const name = item?.type === "game" ? scenarioName(item.game.scenarioId) : item?.type === "save" ? describe(item.save.line, w) : "";
-    announce(name ? `Showing ${name}.` : "Showing the game.");
+    announce(name ? wordsNow().a11yShowingNamed(name) : wordsNow().a11yShowingGame);
   });
   useEffect(() => afterPaint(showReveal), [library, reveal]);
   useEffect(() => {
@@ -261,7 +261,7 @@ export function HistoryView({ initial, reveal = null }: { initial: RunKind; reve
         onArchive={() => putAway(entry, archived)}
         onAsk={() => {
           setAsking(entry.id);
-          announce(`${entry.sentence} Tap Delete for good to confirm.`);
+          announce(wordsNow().a11yTapDeleteForGood(entry.sentence));
         }}
         onDelete={() => remove(entry)}
         onKeep={() => setAsking(null)}
@@ -312,7 +312,7 @@ export function HistoryView({ initial, reveal = null }: { initial: RunKind; reve
               item.archived ? "archived" : "live",
               gameWords(item.game, managing ? null : item.run, open?.word ?? null, item.archived, nameOf, w),
               [],
-              open ? { onPress: go(gameHref(item.game, open.to)), verb: open.verb, hint: "Opens the game" } : null,
+              open ? { onPress: go(gameHref(item.game, open.to)), verb: open.verb, hint: w.a11yOpensGame } : null,
               actions(entry, item.archived),
               item.run?.heroes ?? item.game.loadout?.seats.map((seat) => seat.heroes) ?? null,
               item.run,

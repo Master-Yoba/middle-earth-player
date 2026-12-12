@@ -54,8 +54,8 @@ export const PAUSE_ROWS: readonly PauseRow[] = ROWS.map((row) => ({
 }));
 
 /** What a screen reader hears for a step: its phase, its title, and that it always asks when it is locked. Two steps share the title "Before damage", so the phase and the label tell them apart. */
-export function stepSaid(row: PauseRow, step: PauseStep): string {
-  return step.locked ? `${row.phase}. ${step.title}. The table always asks here` : `${row.phase}, ${step.short}. ${step.title}`;
+export function stepSaid(row: PauseRow, step: PauseStep, w: Words = wordsNow()): string {
+  return step.locked ? w.a11yPauseLockedSaid(w.phaseName(row.phase), step.title) : w.a11yPauseStepSaid(w.phaseName(row.phase), w.pauseShort(step.id), step.title);
 }
 
 /** The step the game is at, as the panel marks it: a window point of STOP_POINTS, planning, the quest commit, or null. */

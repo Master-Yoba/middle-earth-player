@@ -11,7 +11,7 @@ import type { RunRecord } from "../../campaign/runs";
 import { announce } from "../../ui/announce";
 import { tickSent } from "../../ui/haptics";
 import { tableSettings } from "../../ui/table-settings";
-import { useWords } from "../../ui/words";
+import { useWords, wordsNow } from "../../ui/words";
 import { useDatabases } from "../data/databases";
 import { firstTelling, getFeatNews, newFeatsOf, subscribeFeatNews } from "../data/feat-news";
 import { listFeats, type PendingRun } from "../data/feat-store";
@@ -23,7 +23,7 @@ import { readMoved, type Moved } from "./read";
 import { FeatRow } from "./rows";
 import { FeatSheet } from "./sheet";
 import type { SheetModel } from "./sheet-model";
-import { groupAnnouncement, movedLine } from "./words";
+import { featName, groupAnnouncement, movedLine } from "./words";
 
 const NONE: readonly string[] = [];
 
@@ -60,12 +60,12 @@ export function FeatsEarned({ runId, pending, onOpenHistory }: { runId: string |
   const feats = ids.flatMap((id) => FEAT_BY_ID.get(id) ?? []);
 
   // The one haptic and the one announcement, the first time the group is shown for the game: not again on a re-render, a return to the screen (Activity runs the effect again) or a change of setting.
-  const names = feats.map((feat) => feat.name).join("\u0000");
+  const names = feats.map((feat) => featName(feat, w)).join("\u0000");
   useEffect(() => {
     if (!shown || runId == null || names === "") return;
     if (!firstTelling(runId)) return;
     tickSent();
-    announce(groupAnnouncement(names.split("\u0000")));
+    announce(groupAnnouncement(names.split("\u0000"), wordsNow()));
   }, [shown, runId, names]);
 
   // What the game moved, once its facts have landed and while Progress is on. The judge runs after a paint, not in the frame that shows the group.

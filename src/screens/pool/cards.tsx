@@ -5,7 +5,6 @@ import { memo } from "react";
 import { Pressable, View } from "react-native";
 
 import { FanMadeMark, ListRow, SphereMark, markedSphere } from "../kit/chrome";
-import { FAN_MADE, SET_OFF } from "../data/fan-made";
 import { CountStepper } from "../kit/count-stepper";
 import { addDraftCard, announceDraftChange, takeDraftCard, type TitleLookup } from "../deck/draft";
 import { CardThumbFrame, RowCardImage, useCardPreview } from "../images/picture";
@@ -18,9 +17,8 @@ import { useTableTokens } from "../../ui/use-table-tokens";
 import { usePalette } from "../kit/palette-hook";
 import { useUiScale } from "../../ui/ui-scale";
 import { poolDetail, sideRefusedNote, type PoolCard } from "./filter";
-import { NOT_OWNED } from "../collection/view";
 import { CARD_RATIO } from "./grid";
-import { sortLabel, statLabel, type PoolSortKey } from "./stats";
+import { statLabel, type PoolSortKey } from "./stats";
 import { StatMark } from "./sheet-parts";
 import { Text } from "../../ui/text";
 import { useWords, type Words } from "../../ui/words";
@@ -50,11 +48,6 @@ function rowDetail(detail: string, refused: string | null, loss: string | null, 
 // What a card outside the collection says: "Set off" for a card of a fan-made set that is off, "Not owned" for an official card the player did not switch on.
 function unownedLabel(fanMade: boolean, w: Words): string {
   return fanMade ? w.coSetOff : w.coNotOwned;
-}
-
-// The same words for a screen reader, which the last area moves to the table.
-function unownedWord(fanMade: boolean): string {
-  return fanMade ? SET_OFF : NOT_OWNED;
 }
 
 // The sorted stat on a grid card's top corner: its printed icon (HP for Hit points) and the number, on night.
@@ -197,9 +190,9 @@ export const PoolCardCell = memo(function PoolCardCell({
         testID={`card-${item.code}`}
         collapsable={false}
         accessibilityRole="button"
-        accessibilityLabel={`${item.name}, ${poolDetail(item)}${stat != null && statKey !== "cost" && statKey !== "threat" ? `, ${sortLabel(statKey)} ${stat}` : ""}${loss ? `, ${loss}` : ""}${item.origin != null ? `, ${FAN_MADE.toLowerCase()}` : ""}${unowned ? `, ${unownedWord(item.origin != null).toLowerCase()}` : ""}${adding && count > 0 ? `, ${count} in the ${side ? "side deck" : "deck"}` : ""}`}
-        {...longPressA11y("Show card", () => onPreview(item.code, item.name, picture))}
-        accessibilityHint="Opens the card. Hold to show it large"
+        accessibilityLabel={`${item.name}, ${poolDetail(item)}${stat != null && statKey !== "cost" && statKey !== "threat" ? `, ${statLabel(statKey, w)} ${stat}` : ""}${loss ? `, ${loss}` : ""}${item.origin != null ? `, ${w.groupFanMade.toLowerCase()}` : ""}${unowned ? `, ${unownedLabel(item.origin != null, w).toLowerCase()}` : ""}${adding && count > 0 ? `, ${w.a11yStepCount(count, side === true)}` : ""}`}
+        {...longPressA11y(w.a11yShowCard, () => onPreview(item.code, item.name, picture), w)}
+        accessibilityHint={w.a11yOpensCardHold}
         onPress={() => onOpen(item.code)}
         onLongPress={() => onPreview(item.code, item.name, picture)}
         delayLongPress={350}

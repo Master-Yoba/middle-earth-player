@@ -179,7 +179,7 @@ export function StoragePage() {
       {otherRows}
       <View testID={`pictures-row-${ALL}`} className="min-h-touch" style={{ paddingVertical: 6 * s, marginTop: 12 * s, gap: 4 * s }}>
         <View className="-mx-3 items-start">
-          <TextButton label={w.storageRemoveAll} tone="muted" testID="pictures-remove-all" accessibilityLabel={removeLabels({ kind: "all" }).confirm} disabled={total === 0} onPress={() => setAsking({ id: ALL, freed: { bytes: freedByAll(), held: total > 0 } })} />
+          <TextButton label={w.storageRemoveAll} tone="muted" testID="pictures-remove-all" accessibilityLabel={removeLabels({ kind: "all" }, w).confirm} disabled={total === 0} onPress={() => setAsking({ id: ALL, freed: { bytes: freedByAll(), held: total > 0 } })} />
         </View>
         <Label testID="pictures-all-line">{removeAllLine(total, w)}</Label>
         {asking?.id === ALL ? (

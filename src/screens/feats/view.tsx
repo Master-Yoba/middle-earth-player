@@ -10,7 +10,7 @@ import type { PrintedList } from "../../campaign/achievements/catalogue";
 import { FEAT_BY_ID, FEATS, TIERS, type Feat, type Tier } from "../../campaign/feats/catalogue";
 import type { ShareInput } from "./share/share-fields";
 import { announce } from "../../ui/announce";
-import { useWords } from "../../ui/words";
+import { useWords, wordsNow } from "../../ui/words";
 import { Segmented } from "../../ui/segmented";
 import { useUiScale } from "../../ui/ui-scale";
 import { paneWidths } from "../../ui/size-class";
@@ -102,7 +102,7 @@ export function FeatsView() {
   };
 
   // A polite line with the number of matches, once the player stops typing or the part changes under a query.
-  const sayFound = useEffectEvent(() => announce(resultAnnouncement(lists ? "achievement" : "feat", found)));
+  const sayFound = useEffectEvent(() => announce(resultAnnouncement(lists ? "achievement" : "feat", found, wordsNow())));
   useEffect(() => {
     if (!isSearching(query)) return;
     const timer = setTimeout(sayFound, ANNOUNCE_AFTER_MS);
@@ -119,7 +119,7 @@ export function FeatsView() {
   const controls = (
     <View>
       <View className="pb-1 pt-1">
-        <Segmented options={PARTS} value={part} onChange={setPart} testIDPrefix="feats-part" testIDs={{ Feats: "feats-part-feats", Achievements: "feats-part-lists" }} accessibilityLabel="Part" words={{ Feats: w.ftPartFeats, Achievements: w.ftPartLists }} stretch />
+        <Segmented options={PARTS} value={part} onChange={setPart} testIDPrefix="feats-part" testIDs={{ Feats: "feats-part-feats", Achievements: "feats-part-lists" }} accessibilityLabel={w.a11yPart} words={{ Feats: w.ftPartFeats, Achievements: w.ftPartLists }} stretch />
       </View>
       <View className="flex-row pb-2 pt-1">
         <SearchField

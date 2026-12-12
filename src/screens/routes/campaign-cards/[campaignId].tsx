@@ -27,7 +27,7 @@ export default function CampaignCardsScreen() {
   const subtitle = after === 0 ? "Every card of the campaign" : after + 1 === last ? `Scenario ${last}` : `Scenarios ${after + 1} to ${last}`;
   return (
     <Screen scene="calm" testID="campaign-cards">
-      <NavBar backLabel="Back" backTestID="campaign-cards-back" onBack={back} title={data?.name} subtitle={data ? subtitle : undefined} wrap />
+      <NavBar backLabel={w.plBack} backTestID="campaign-cards-back" onBack={back} title={data?.name} subtitle={data ? subtitle : undefined} wrap />
       <ScreenScroll top={4} max="readable">
         {!data ? (
           <BodyText tone="muted" className="mt-6">

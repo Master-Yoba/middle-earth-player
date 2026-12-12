@@ -36,7 +36,7 @@ export function RuleBody({ entry, onSeeAlso, reading = false }: { entry: Glossar
         label={w.ruOpenInBook(book.page)}
         icon="lore"
         testID="rule-open-book"
-        accessibilityLabel={`Open ${book.name} at page ${book.page}`}
+        accessibilityLabel={w.a11yOpenBookAtPage(book.name, book.page)}
         onPress={() => router.push({ pathname: "/booklet/[id]", params: { id: book.id, page: String(book.page) } })}
       />
     </View>

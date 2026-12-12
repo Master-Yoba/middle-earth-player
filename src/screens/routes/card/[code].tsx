@@ -31,6 +31,7 @@ function clampPan(value: number, size: number, nextScale: number): number {
 
 // Pinch and pan zoom the picture; a tap opens the long-press preview (`onTap`), and a screen reader opens it with its activate action.
 function Zoomable({ children, width, height, label, onTap }: { children: ReactNode; width: number; height: number; label: string; onTap: () => void }) {
+  const w = useWords();
   const scale = useSharedValue(1);
   const savedScale = useSharedValue(1);
   const translateX = useSharedValue(0);
@@ -76,7 +77,7 @@ function Zoomable({ children, width, height, label, onTap }: { children: ReactNo
         accessible
         accessibilityRole="button"
         accessibilityLabel={label}
-        accessibilityHint="Shows the card large"
+        accessibilityHint={w.a11yShowsCardLarge}
         accessibilityActions={[{ name: "activate" }]}
         onAccessibilityAction={onTap}
         style={[{ width, height }, animatedStyle]}

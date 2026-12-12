@@ -11,7 +11,7 @@ export const KEYS_ROW_ID = "keys";
 export type WebRowId = typeof KEYS_ROW_ID;
 type WebRow = Omit<MenuItem, "id"> & { id: WebRowId };
 
-const keysRow = (w: Words): WebRow => ({ id: "keys", testID: "keys-open", label: w.menuKeys, accessibilityLabel: w.menuKeys, accessibilityHint: "Shows the list of the table's keys", icon: null });
+const keysRow = (w: Words): WebRow => ({ id: "keys", testID: "keys-open", label: w.menuKeys, accessibilityLabel: w.menuKeys, accessibilityHint: w.a11yKeysHint, icon: null });
 
 /** The phone's rows with Keyboard shortcuts before Table settings, or before Copy game state, Resign and Leave the table when Table settings is left out. */
 export function menuItems(nav: MenuNav, without?: readonly (MenuItemId | WebRowId)[], update?: string | null, setAside = 0, pauses?: string, w: Words = wordsNow()): readonly (MenuItem | WebRow)[] {

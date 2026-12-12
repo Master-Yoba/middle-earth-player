@@ -71,7 +71,7 @@ export function BackupGroup() {
     <SavesPanels>
       <BackupPanel
         place={placeWords(w)}
-        makeHint="Downloads a backup file"
+        makeHint={w.a11yBackupDownloadHint}
         timeLine={webAppBuild() ? backupLine(backedUpAt, localTime, w) : null}
         busy={busy}
         picked={picked}

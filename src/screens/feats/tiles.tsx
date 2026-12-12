@@ -74,7 +74,7 @@ function FamilyTileView({ tile, wide = false, onPress }: { tile: FamilyTile; wid
   const t = useTableTokens();
   const { fontScale } = useWindowDimensions();
   return (
-    <Pressable testID={`feats-tile-${tile.tier}`} collapsable={false} accessibilityRole="button" accessibilityLabel={tileLabel(tile.tier, tile.earned, tile.total)} accessibilityHint="Opens the family" onPress={onPress} className="min-w-0 flex-1">
+    <Pressable testID={`feats-tile-${tile.tier}`} collapsable={false} accessibilityRole="button" accessibilityLabel={tileLabel(tile.tier, tile.earned, tile.total, w)} accessibilityHint={w.a11yOpensFamily} onPress={onPress} className="min-w-0 flex-1">
       {({ pressed }) => (
         <View className={`flex-1 rounded-container ${wide ? "flex-row items-center" : ""}`} style={{ padding: 10 * s, gap: 6 * s, ...tileSurface(pressed, t) }}>
           <BadgeStack tile={tile} />
@@ -131,7 +131,7 @@ export function LatestStrip({ feats, onOpen }: { feats: readonly { feat: Feat; a
       </View>
       <View className="flex-row" style={{ paddingTop: 4 * s }}>
         {feats.map(({ feat, at }) => (
-          <Pressable key={feat.id} testID={`feats-latest-${feat.id}`} collapsable={false} accessibilityRole="button" accessibilityLabel={badgeLabel(feat, at)} accessibilityHint="Opens the feat" onPress={withSound(() => onOpen(feat), "ui.pick")} className="min-w-0 flex-1 items-center" style={{ minHeight: 44 * s, paddingVertical: 2 * s }}>
+          <Pressable key={feat.id} testID={`feats-latest-${feat.id}`} collapsable={false} accessibilityRole="button" accessibilityLabel={badgeLabel(feat, at, w)} accessibilityHint={w.a11yOpensFeat} onPress={withSound(() => onOpen(feat), "ui.pick")} className="min-w-0 flex-1 items-center" style={{ minHeight: 44 * s, paddingVertical: 2 * s }}>
             <FeatPicture id={feat.id} tier={feat.tier} size={52} bare={light && readsBare(feat.tier, "ground")} />
             <Text numberOfLines={capLines(2, fontScale)} className="mt-1 text-center font-display text-bone" style={{ fontSize: 12 * s, lineHeight: 16 * s, minHeight: 32 * s }}>
               {featName(feat, w)}

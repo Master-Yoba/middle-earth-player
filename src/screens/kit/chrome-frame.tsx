@@ -163,7 +163,7 @@ export function FloatingBarShade({ shown, top }: { shown: boolean; top: number }
 export function NavBar({
   onBack,
   backTestID,
-  backLabel = "Back",
+  backLabel,
   title,
   subtitle,
   right,
@@ -179,10 +179,12 @@ export function NavBar({
   wrap?: boolean;
 }) {
   const s = useUiScale();
+  const w = useWords();
+  const back = backLabel ?? w.plBack;
   return (
     // box-none: floating over a scrolling page, the bar takes only its buttons' touches, so the rows under its empty middle stay live.
     <View pointerEvents="box-none" className="min-h-14 flex-row items-center justify-between gap-3 py-1">
-      <IconButton chevron testID={backTestID} label={backLabel === "Back" ? "Back" : `Back to ${backLabel}`} onPress={onBack} />
+      <IconButton chevron testID={backTestID} label={back === w.plBack ? w.plBack : w.a11yBackTo(back)} onPress={onBack} />
       {title ? (
         <View className="flex-1 items-center">
           <Text accessibilityRole="header" numberOfLines={wrap ? 2 : 1} className={wrap ? "text-center font-display text-title text-bone" : "font-display text-title text-bone"}>
@@ -213,7 +215,7 @@ export function ListRow({
   detail,
   onPress,
   onLongPress,
-  longPressLabel = "Show card",
+  longPressLabel,
   testID,
   leading,
   trailing,
@@ -248,8 +250,10 @@ export function ListRow({
   const palette = usePalette();
   const t = useTableTokens();
   const s = useUiScale();
+  const w = useWords();
+  const said = longPressLabel ?? w.a11yShowCard;
   // A trailing control of its own (a stepper) is a sibling of the row's press, never inside it.
-  if (trailing != null) return <SplitListRow label={label} detail={detail} onPress={onPress} onLongPress={onLongPress} longPressLabel={longPressLabel} testID={testID} leading={leading} trailing={trailing} detailIcons={detailIcons} selected={selected} />;
+  if (trailing != null) return <SplitListRow label={label} detail={detail} onPress={onPress} onLongPress={onLongPress} longPressLabel={said} testID={testID} leading={leading} trailing={trailing} detailIcons={detailIcons} selected={selected} />;
   return (
     <Pressable
       testID={testID}
@@ -258,7 +262,7 @@ export function ListRow({
       accessibilityHint={accessibilityHint}
       accessibilityState={selected == null ? { disabled } : { selected, disabled }}
       disabled={disabled}
-      {...(onLongPress ? longPressA11y(longPressLabel, onLongPress) : null)}
+      {...(onLongPress ? longPressA11y(said, onLongPress, w) : null)}
       onPress={withSound(onPress, "ui.confirm")}
       onLongPress={onLongPress}
       delayLongPress={350}

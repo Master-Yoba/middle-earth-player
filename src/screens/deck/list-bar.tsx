@@ -65,9 +65,9 @@ export function DeckListBar({
   return (
     <View className="mt-2">
       <View className="flex-row flex-wrap items-center gap-2">
-        <SearchField testID={`${testIDPrefix}-search`} value={filter.query} onChangeText={(query) => onFilter({ ...filter, query })} placeholder={w.dlSearch} accessibilityLabel="Search decks or heroes" minWidth={160 * s} />
+        <SearchField testID={`${testIDPrefix}-search`} value={filter.query} onChangeText={(query) => onFilter({ ...filter, query })} placeholder={w.dlSearch} accessibilityLabel={w.a11ySearchDecks} minWidth={160 * s} />
         <FilterButton testID={`${testIDPrefix}-filter`} count={deckFilterCount(filter)} onPress={() => setOpen(true)} />
-        <Segmented options={VIEWS} value={view} onChange={setDeckListView} testIDPrefix={`${testIDPrefix}-view`} accessibilityLabel="Deck view" words={{ Cards: w.dlViewCards, List: w.dlViewList }} />
+        <Segmented options={VIEWS} value={view} onChange={setDeckListView} testIDPrefix={`${testIDPrefix}-view`} accessibilityLabel={w.a11yDeckView} words={{ Cards: w.dlViewCards, List: w.dlViewList }} />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" className="-mx-6 mt-2 grow-0" contentContainerClassName="gap-1.5 px-6">
         <FilterChip testID={`${testIDPrefix}-favourites`} label={w.dlFavourites} star selected={filter.favourites} onPress={() => onFilter({ ...filter, favourites: !filter.favourites })} />

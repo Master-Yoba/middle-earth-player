@@ -5,17 +5,19 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BAR_PAD, BAR_TOP, TOP_BAR } from "../../play/chrome/top-bar-layout";
 import { useUiScale } from "../../ui/ui-scale";
+import { useWords } from "../../ui/words";
 import { IconButton, Screen } from "../kit/chrome";
 
 /** `testID` is "table-loading" so a flow waiting for the table waits for the real one; Back keeps "table-back". */
 export function TableLoading({ onBack, backLabel }: { onBack: () => void; backLabel: string }) {
   const insets = useSafeAreaInsets();
   const s = useUiScale();
+  const w = useWords();
   return (
     <Screen testID="table-loading" scene="table" inset={false}>
       <View className="flex-1" style={{ paddingTop: Math.max(insets.top, BAR_TOP * s), paddingLeft: insets.left, paddingRight: insets.right }}>
         <View className="flex-row items-center justify-end" style={{ height: TOP_BAR * s, paddingHorizontal: BAR_PAD }}>
-          <IconButton chevron testID="table-back" label={`Back to ${backLabel}`} onPress={onBack} />
+          <IconButton chevron testID="table-back" label={w.a11yBackTo(backLabel)} onPress={onBack} />
         </View>
       </View>
     </Screen>

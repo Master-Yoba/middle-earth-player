@@ -11,7 +11,7 @@ export function failureLine(failure: Failure, w: Words = wordsNow()): string {
 }
 
 /** What a screen reader hears when a run ends with every picture here. */
-export const DONE_LINE = "Italian card pictures downloaded and ready offline.";
+export const doneLine = (w: Words = wordsNow()): string => w.spokenDoneItalian;
 
 /** What a screen reader hears once when a run ends with some pictures passed over: the rest are here. */
-export const passedLine = (count: number): string => `Italian card pictures downloaded. ${count === 1 ? "One picture was" : `${count} pictures were`} not available, so ${count === 1 ? "its card keeps" : "those cards keep"} the English picture.`;
+export const passedLine = (count: number, w: Words = wordsNow()): string => w.spokenPassedItalian(count);

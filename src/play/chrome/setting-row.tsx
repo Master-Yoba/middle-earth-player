@@ -174,7 +174,7 @@ export function SettingRow({ id, settings, onChange, always, testPrefix, bare }:
           ) : null}
           <View className="-mx-3 items-start">
             {always.map((row) => (
-              <TextButton tone="accent" key={row.effectId} label={row.label} accessibilityLabel={`Ask again: ${row.label}`} testID={tid(`always-${row.effectId}`)} onPress={() => onChange({ alwaysUse: settings.alwaysUse.filter((effectId) => effectId !== row.effectId) })} />
+              <TextButton tone="accent" key={row.effectId} label={row.label} accessibilityLabel={w.a11yAskAgain(row.label)} testID={tid(`always-${row.effectId}`)} onPress={() => onChange({ alwaysUse: settings.alwaysUse.filter((effectId) => effectId !== row.effectId) })} />
             ))}
           </View>
         </SettingChoice>

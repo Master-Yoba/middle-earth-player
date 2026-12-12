@@ -265,7 +265,7 @@ export function CardPoolBody({
       />
       <View className="mt-1 flex-row items-center justify-between">
         <Text testID="pool-shown" className="text-label text-muted">{motkOn ? w.plBrowseOnly(cardsWord(visible.length, w)) : poolCountLine(visible.length, applied.owned && !held, collectionSet, unownedShown, w)}</Text>
-        <Segmented options={["Grid", "List"] as const} value={view} onChange={viewSetting.set} testIDPrefix="pool-view" compact accessibilityLabel="Card view" words={{ Grid: w.plViewGrid, List: w.dlViewList }} />
+        <Segmented options={["Grid", "List"] as const} value={view} onChange={viewSetting.set} testIDPrefix="pool-view" compact accessibilityLabel={w.a11yCardView} words={{ Grid: w.plViewGrid, List: w.dlViewList }} />
       </View>
     </>
   );
@@ -275,16 +275,16 @@ export function CardPoolBody({
       {adding ? (
         <View className="mt-3 flex-row items-center gap-2">
           <View className="flex-1">
-            <Segmented options={PILE_WORDS} value={pileWord(target)} onChange={(word) => setDraftTarget(word === "Side deck" ? "side" : "deck")} testIDPrefix="pool-pile" stretch accessibilityLabel="Add cards to" words={{ Deck: w.plPileDeck, "Side deck": w.plPileSide }} />
+            <Segmented options={PILE_WORDS} value={pileWord(target)} onChange={(word) => setDraftTarget(word === "Side deck" ? "side" : "deck")} testIDPrefix="pool-pile" stretch accessibilityLabel={w.a11yAddCardsTo} words={{ Deck: w.plPileDeck, "Side deck": w.plPileSide }} />
           </View>
           <ToggleChip testID="pool-in-deck" label={w.plInDeck} selected={inDeck} onPress={() => {
               setInDeck(!inDeck);
               setListed(null);
-            }} asSwitch accessibilityLabel={target === "side" ? "Show only the side deck's cards" : "Show only the deck's cards"} />
+            }} asSwitch accessibilityLabel={target === "side" ? w.a11yOnlySideCards : w.a11yOnlyDeckCards} />
         </View>
       ) : null}
       <View className="mt-3 flex-row items-center gap-2">
-        <SearchField testID="pool-search" value={search} onChangeText={setSearch} placeholder={w.plSearchCards} accessibilityLabel="Search cards" accessibilityHint="Searches card name, traits, type, sphere and text" />
+        <SearchField testID="pool-search" value={search} onChangeText={setSearch} placeholder={w.plSearchCards} accessibilityLabel={w.plSearchCards} accessibilityHint={w.a11yPoolSearchHint} />
         <SortButton sort={sort} onPress={() => setSorting(true)} />
         <FilterButton testID="pool-filter" count={filters} onPress={openSheet} />
       </View>

@@ -25,6 +25,8 @@ import { dock } from "./dock.ts";
 import { featsScreens } from "./feats-screens.ts";
 import { featsShare } from "./feats-share.ts";
 import { featsTexts } from "./feats-texts.ts";
+import { spoken1 } from "./spoken-1.ts";
+import { spoken2 } from "./spoken-2.ts";
 
-export const AREAS = { settings, settingsPages, settingsStorage, sheets, browser, update, account, home, campaign, briefing, log, resolution, history, deck, deckList, collection, cards, rules, table, stale, shortcuts, pauses, dock, featsScreens, featsShare, featsTexts } as const;
-export const en = { ...settings, ...settingsPages, ...settingsStorage, ...sheets, ...browser, ...update, ...account, ...home, ...campaign, ...briefing, ...log, ...resolution, ...history, ...deck, ...deckList, ...collection, ...cards, ...rules, ...table, ...stale, ...shortcuts, ...pauses, ...dock, ...featsScreens, ...featsShare, ...featsTexts };
+export const AREAS = { settings, settingsPages, settingsStorage, sheets, browser, update, account, home, campaign, briefing, log, resolution, history, deck, deckList, collection, cards, rules, table, stale, shortcuts, pauses, dock, featsScreens, featsShare, featsTexts, spoken1, spoken2 } as const;
+export const en = { ...settings, ...settingsPages, ...settingsStorage, ...sheets, ...browser, ...update, ...account, ...home, ...campaign, ...briefing, ...log, ...resolution, ...history, ...deck, ...deckList, ...collection, ...cards, ...rules, ...table, ...stale, ...shortcuts, ...pauses, ...dock, ...featsScreens, ...featsShare, ...featsTexts, ...spoken1, ...spoken2 };

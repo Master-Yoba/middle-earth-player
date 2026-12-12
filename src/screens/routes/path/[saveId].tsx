@@ -140,10 +140,10 @@ export default function CampaignPath() {
     <NavBar
       onBack={() => goBack(router, "/")}
       backTestID="path-back"
-      backLabel="Campaigns"
+      backLabel={w.tabCampaigns}
       title={campaign.name}
       subtitle={`${seatWord(save.seatCount)} · ${done} of ${nodes.length} completed`}
-      right={<IconButton icon="lore" label="Open the booklet" testID="booklet-open" onPress={() => router.push({ pathname: "/booklet/[id]", params: bookletParams(save.campaignId, nodes[currentIndex]?.id ?? soon?.id) })} />}
+      right={<IconButton icon="lore" label={w.a11yOpenBooklet} testID="booklet-open" onPress={() => router.push({ pathname: "/booklet/[id]", params: bookletParams(save.campaignId, nodes[currentIndex]?.id ?? soon?.id) })} />}
     />
   );
   const noticeRow = notice ? (

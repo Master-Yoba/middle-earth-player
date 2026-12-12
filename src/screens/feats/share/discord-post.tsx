@@ -14,7 +14,7 @@ import { useTheme } from "../../../ui/theme";
 import { useWords } from "../../../ui/words";
 import { usePosting } from "../../account/feat-post-use";
 import { SecondaryButton, TextButton } from "../../kit/chrome";
-import { INVITE_URL, OPEN_POST_SPOKEN, SETTINGS_HINT, nameWords, postedSaid, removeSaid } from "./discord-words";
+import { CHANNEL, INVITE_URL, nameWords, postedSaid, removeSaid } from "./discord-words";
 import { PostConfirm } from "./post-confirm";
 import { postPreview } from "./post-preview";
 import type { Sharing } from "./share-fields";
@@ -98,13 +98,13 @@ export function useDiscordPost({ fields, rows, look, size, drawn, say, onLeave, 
       paper={!night}
       tone={night ? "accent" : "bone"}
       disabled={busy !== null}
-      {...(toSettings ? { accessibilityHint: SETTINGS_HINT } : {})}
+      {...(toSettings ? { accessibilityHint: w.a11yOpensSettingsSaves } : {})}
       onPress={toSettings ? leave : posting.confirmed ? send : () => setAsking(true)}
     />
   );
   const extras = (
     <>
-      {link !== null && posting.live ? <TextButton testID="share-discord-open" label={w.ftOpenPostLabel} accessibilityLabel={OPEN_POST_SPOKEN} tone={night ? "accent" : "ink"} onPress={() => openLink(link)} /> : null}
+      {link !== null && posting.live ? <TextButton testID="share-discord-open" label={w.ftOpenPostLabel} accessibilityLabel={w.a11ySeePost(CHANNEL)} tone={night ? "accent" : "ink"} onPress={() => openLink(link)} /> : null}
       {posting.live ? <TextButton testID="share-remove-post" label={busy === "removing" ? w.ftRemovingLabel : w.ftRemoveLabel} tone={night ? "accent" : "ink"} disabled={busy !== null} onPress={remove} /> : null}
       {refused === "not-member" ? <TextButton testID="share-discord-invite" label={w.ftInviteLabel} tone={night ? "accent" : "ink"} onPress={openInvite} /> : null}
     </>
@@ -132,7 +132,7 @@ export function RemovePost({ id, night }: { id: string; night: boolean }): React
   };
   return (
     <View className="items-center">
-      {posting.live ? <TextButton testID="feat-remove-post" label={busy ? w.ftRemovingLabel : w.ftRemoveLabel} accessibilityLabel="Remove the post from the Discord server" tone={night ? "accent" : "ink"} disabled={busy} onPress={remove} /> : null}
+      {posting.live ? <TextButton testID="feat-remove-post" label={busy ? w.ftRemovingLabel : w.ftRemoveLabel} accessibilityLabel={w.a11yRemovePost} tone={night ? "accent" : "ink"} disabled={busy} onPress={remove} /> : null}
       {said === "" ? null : (
         <Text testID="feat-remove-said" className={`text-center text-label ${night ? "text-muted" : "text-inkMuted"}`}>
           {said}

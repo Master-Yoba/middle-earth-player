@@ -58,10 +58,10 @@ function SetupRow({ setup, settings, onChange }: { setup: QuickSetup; settings: 
           label={w.presetUse}
           tone="accent"
           testID={`app-settings-setup-${setup.id}-use`}
-          accessibilityLabel={`Use ${setup.title}`}
+          accessibilityLabel={w.a11yUseSetup(setup.title)}
           onPress={() => {
             onChange(setup.change);
-            announce(`${setup.title} is in use. You can still change each setting.`);
+            announce(w.a11ySetupInUse(setup.title));
           }}
         />
       )}

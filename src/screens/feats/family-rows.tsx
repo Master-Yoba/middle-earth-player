@@ -34,8 +34,8 @@ function FamilyRow({ tile, selected, onPress }: { tile: FamilyTile; selected: bo
       collapsable={false}
       accessibilityRole="button"
       accessibilityState={selected == null ? undefined : { selected }}
-      accessibilityLabel={tileLabel(tile.tier, tile.earned, tile.total)}
-      accessibilityHint="Shows the family"
+      accessibilityLabel={tileLabel(tile.tier, tile.earned, tile.total, w)}
+      accessibilityHint={w.a11yShowsFamily}
       onPress={onPress}
     >
       {/* The surface is on a view inside: NativeWind drops a style function on a Pressable that also has a className. */}

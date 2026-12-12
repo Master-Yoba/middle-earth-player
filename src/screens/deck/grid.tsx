@@ -10,8 +10,6 @@ import { CountStepper } from "../kit/count-stepper";
 import { MARK_HEIGHT, MoveMark } from "./move-mark";
 import { announceDraftChange, changeDraftCount, draftAddRefused, draftMoveRefused, targetPicks, type DraftAdd, type DraftPicks, type DraftPile, type TitleLookup } from "./draft";
 import type { DeckSectionRow } from "./status";
-import { NOT_OWNED } from "../collection/view";
-import { FAN_MADE, SET_OFF } from "../data/fan-made";
 import { CardThumb, useCardPreview } from "../images/picture";
 import { usePalette } from "../kit/palette-hook";
 import { SectionHeading } from "../../ui/section-heading";
@@ -51,9 +49,6 @@ export type EditorRow =
 
 /** A heading the jump chips lead to, with how many cards it holds and the row it starts at. */
 export type Jump = { key: string; title: string; count: number; index: number };
-
-// The nouns an Add button's spoken label uses (accessibility labels are the last area's).
-export const TYPE_NOUN: Readonly<Record<string, string>> = { hero: "heroes", ally: "allies", attachment: "attachments", event: "events", side: "side deck cards" };
 
 /** What a type's group holds, for "No allies yet.": the plural noun in the table's language. */
 export function typeNoun(type: string, w: Words): string | null {
@@ -212,9 +207,9 @@ export const DeckCardCell = memo(function DeckCardCell({ card, width, full, look
         testID={side ? `deck-side-card-${card.code}` : `deck-card-${card.code}`}
         collapsable={false}
         accessibilityRole="button"
-        accessibilityLabel={`${card.name}, ${card.count} in the ${side ? "side deck" : "deck"}${loss ? `, ${loss}` : ""}${unowned ? `, ${(card.fanMade ? SET_OFF : NOT_OWNED).toLowerCase()}` : ""}${card.fanMade ? `, ${FAN_MADE.toLowerCase()}` : ""}`}
-        {...longPressA11y("Show card", () => onPreview(card.code, card.name, picture))}
-        accessibilityHint="Opens the card. Hold to show it large"
+        accessibilityLabel={`${w.a11yCardLine(card.name, card.count, side)}${loss ? `, ${loss}` : ""}${unowned ? `, ${(card.fanMade ? w.coSetOff : w.coNotOwned).toLowerCase()}` : ""}${card.fanMade ? `, ${w.groupFanMade.toLowerCase()}` : ""}`}
+        {...longPressA11y(w.a11yShowCard, () => onPreview(card.code, card.name, picture), w)}
+        accessibilityHint={w.a11yOpensCardHold}
         onPress={() => router.push({ pathname: "/card/[code]", params: { code: card.code } })}
         onLongPress={() => onPreview(card.code, card.name, picture)}
         delayLongPress={350}
@@ -269,9 +264,9 @@ export function DeckSectionHeader({ type, title, count, heroLimit, onAdd }: { ty
           <Text testID={`deck-section-count-${type}`} className="text-label text-faint">
             {heroSection ? w.dkOfLimit(count, heroLimit ?? 3) : String(count)}
           </Text>
-          {!heroSection && TYPE_NOUN[type] ? (
+          {!heroSection && typeNoun(type, w) ? (
             <View className="-mr-3">
-              <TextButton testID={`deck-add-${type}`} label={w.dkAdd} tone="accent" accessibilityLabel={`Add ${TYPE_NOUN[type]}`} onPress={() => onAdd(type)} />
+              <TextButton testID={`deck-add-${type}`} label={w.dkAdd} tone="accent" accessibilityLabel={w.a11yAddNoun(typeNoun(type, w) ?? "")} onPress={() => onAdd(type)} />
             </View>
           ) : null}
         </>
@@ -282,10 +277,11 @@ export function DeckSectionHeader({ type, title, count, heroLimit, onAdd }: { ty
 
 /** The chips that jump the deck's list to a heading. Each chip carries its number of cards (Heroes 3, Allies 21). */
 export function JumpChips({ jumps, onJump }: { jumps: readonly Jump[]; onJump: (jump: Jump) => void }) {
+  const w = useWords();
   return (
     <>
       {jumps.map((jump) => (
-        <ToggleChip key={jump.key} testID={`deck-jump-${jump.key}`} label={`${jump.title} ${jump.count}`} accessibilityLabel={`Go to ${jump.title}, ${jump.count}`} onPress={() => onJump(jump)} />
+        <ToggleChip key={jump.key} testID={`deck-jump-${jump.key}`} label={`${jump.title} ${jump.count}`} accessibilityLabel={w.a11yGoTo(jump.title, jump.count)} onPress={() => onJump(jump)} />
       ))}
     </>
   );

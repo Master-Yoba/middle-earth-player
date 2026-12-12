@@ -26,11 +26,11 @@ import type { ReduceContext } from "../../rules/engine/reduce.ts";
 import { ruleTitle } from "../cards/ledger.ts";
 import { phaseWords } from "../phases/carousel.ts";
 import { PAUSE_ROWS, stepNow, stepSaid, type PauseRow, type PauseStep } from "../phases/pause-rows.ts";
-import { pausesAt, PRESET_NOTES, PRESET_WORDS, presetChange, presetOf, presetWords, stepChange, STOP_PRESETS, type PresetChoice } from "../phases/stop-presets.ts";
+import { pausesAt, presetChange, presetNotes, presetOf, presetWords, stepChange, STOP_PRESETS, type PresetChoice } from "../phases/stop-presets.ts";
 import type { TableStore } from "../store/store.ts";
 import { CLOSE_CLEAR, PanelClose } from "./reading-panels.tsx";
 import { usePanelFocus } from "./use-panel-focus.ts";
-import { useWords } from "../../ui/words/index.ts";
+import { useWords, type Words } from "../../ui/words/index.ts";
 
 // Where the frame is short the panel is this wide at most (table-layers.tsx), so the phases flow three lines deep.
 export const PAUSES_FLOW_MAX = 800;
@@ -64,7 +64,7 @@ function spaceTaps(event: { nativeEvent: { key: string }; preventDefault: () => 
 }
 
 // What a screen reader hears for each preset: its word, then its one-line result.
-const PRESET_SAID = Object.fromEntries(STOP_PRESETS.map((preset) => [preset, `${PRESET_WORDS[preset]}. ${PRESET_NOTES[preset]}`])) as Record<(typeof STOP_PRESETS)[number], string>;
+const presetSaid = (w: Words) => Object.fromEntries(STOP_PRESETS.map((preset) => [preset, `${presetWords(w)[preset]}. ${presetNotes(w)[preset]}`])) as Record<(typeof STOP_PRESETS)[number], string>;
 
 // One step: its round mark in a 44 pt target and its one-word label. A locked step is not a control.
 function Step({ row, step, pauses, now }: { row: PauseRow; step: PauseStep; pauses: boolean; now: boolean }) {
@@ -83,7 +83,7 @@ function Step({ row, step, pauses, now }: { row: PauseRow; step: PauseStep; paus
     </View>
   );
   const box = { width: touch(s, 44), height: touch(s, 44), alignItems: "center", justifyContent: "center" } as const;
-  const said = `${stepSaid(row, step)}${now ? ". Now" : ""}`;
+  const said = `${stepSaid(row, step, w)}${now ? `. ${w.a11yNowMark}` : ""}`;
   return (
     <View testID={`stops-step-${step.id}`} className="items-center" style={{ width: touch(s, 44) }}>
       {step.locked ? (
@@ -174,8 +174,8 @@ function Phase({ row, now, here, open, flow, onOpen, children }: { row: PauseRow
           {...ring.props}
           testID={`stops-phase-${row.phase.toLowerCase()}`}
           accessibilityRole="button"
-          accessibilityLabel={row.phase}
-          accessibilityHint="Shows what happens in this phase"
+          accessibilityLabel={w.phaseName(row.phase)}
+          accessibilityHint={w.a11yShowsPhase}
           accessibilityState={{ expanded: open }}
           aria-expanded={open}
           onPress={onOpen}
@@ -221,7 +221,7 @@ export function PausesPanel({ store, ctx, flow, height, onClose }: { store: Tabl
   }, []);
   const presets = (
     <View testID="stops-presets" style={flow ? { flex: 1 } : { paddingTop: 6 * s }}>
-      <Segmented options={STOP_PRESETS} value={choice} onChange={choose} testIDPrefix="stops-preset" accessibilityLabel="How often the table pauses" stretch words={presetWords(w)} labels={PRESET_SAID} />
+      <Segmented options={STOP_PRESETS} value={choice} onChange={choose} testIDPrefix="stops-preset" accessibilityLabel={w.a11yHowOften} stretch words={presetWords(w)} labels={presetSaid(w)} />
     </View>
   );
   return (

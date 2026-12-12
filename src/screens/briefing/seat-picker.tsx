@@ -138,7 +138,7 @@ export function SeatPicker({
       <View testID={`seat-body-${index}`} style={folded ? { display: "none" } : undefined} accessibilityElementsHidden={folded} importantForAccessibility={folded ? "no-hide-descendants" : "auto"}>
         {pickedDeck && changing ? (
           <View className="items-end">
-            <TextButton label={w.doneButton} testID={`deck-choose-done-${index}`} tone="muted" accessibilityLabel={`Keep ${pickedDeck.name}`} onPress={() => setChanging(false)} />
+            <TextButton label={w.doneButton} testID={`deck-choose-done-${index}`} tone="muted" accessibilityLabel={w.a11yKeepNamed(pickedDeck.name)} onPress={() => setChanging(false)} />
           </View>
         ) : null}
         {seeded === "pending" ? (
@@ -156,7 +156,7 @@ export function SeatPicker({
           </View>
         ) : choosing ? (
           // The list folds on its own, so a long one never keeps the player from what is under it: the seat itself stays open while it needs a deck.
-          <FoldSection id={decksFoldId} title={w.tabDecks} folded={decksFolded} onFold={(next) => folds.setFolded(decksFoldId, next)} count={listed.length} unit="deck">
+          <FoldSection id={decksFoldId} title={w.tabDecks} folded={decksFolded} onFold={(next) => folds.setFolded(decksFoldId, next)} count={listed.length} unit={w.unitDeck}>
             {pickedDeck ? <Label>{w.seatPickAnother}</Label> : null}
 
             <DeckListBar filter={filter} onFilter={setFilter} spheres={spheres} threats={threats} traits={traits} shown={shown.length} total={savedDecks.length} fanMade={fanMade} testIDPrefix={`briefing-decks-${index}`} />
@@ -191,7 +191,7 @@ export function SeatPicker({
                         label={w.seatOpenInDecks}
                         testID={`deck-open-${index}-${deck.id}`}
                         tone="accent"
-                        accessibilityLabel={`Open ${deck.name} in Decks to finish it`}
+                        accessibilityLabel={w.a11yOpenInDecks(deck.name)}
                         onPress={() => {
                           editSavedDeck(deck);
                           router.push({ pathname: "/deck/[id]", params: { id: deck.id } });
@@ -233,7 +233,7 @@ export function SeatPicker({
               <Text accessibilityLabel={`${pickedDeck.name}, ${deckCountLine(pickedDeck, faces, pickedMinimum ?? undefined, w)}`} className="min-w-0 flex-1 font-display text-title text-bone">
                 {pickedDeck.name}
               </Text>
-              <TextButton label={w.briefingChange} testID={`deck-change-${index}`} tone="accent" accessibilityLabel={`Change the deck of ${title.toLowerCase()}, now ${pickedDeck.name}`} onPress={() => setChanging(true)} />
+              <TextButton label={w.briefingChange} testID={`deck-change-${index}`} tone="accent" accessibilityLabel={w.a11yChangeDeck(title, pickedDeck.name)} onPress={() => setChanging(true)} />
             </View>
             {short ? <Label>{short}</Label> : null}
             <PartyHeroes
@@ -274,7 +274,7 @@ export function SeatPicker({
                   testID={`ringbearer-${candidate.code}`}
                   detail={candidate.packName}
                   reason={null}
-                  spoken={`Choose ${candidate.name}${candidate.packName ? `, ${candidate.packName}` : ""}`}
+                  spoken={w.a11yChooseHero(candidate.name, candidate.packName ? candidate.packName : null)}
                   onPress={() => onRingBearer(candidate.code)}
                   onShow={() => openCard(candidate.code)}
                 />

@@ -34,13 +34,13 @@ export function SignedOutRow({ state, said, busy, onSignIn, onCancel, onCode }: 
         {/* The desktop's page stays where it is: the player types the code the browser's page shows. The web app and the phone are brought back with the code in the address. */}
         {state.returnKind === "poll" ? (
           <>
-            <SearchField search={false} value={code} onChangeText={setCode} placeholder={w.acctCodePlaceholder} testID="app-settings-online-code" accessibilityLabel={w.acctCodeLabel} accessibilityHint="Type the code the browser shows" minWidth={160} onSubmit={finish} />
+            <SearchField search={false} value={code} onChangeText={setCode} placeholder={w.acctCodePlaceholder} testID="app-settings-online-code" accessibilityLabel={w.acctCodeLabel} accessibilityHint={w.a11yTypeCode} minWidth={160} onSubmit={finish} />
             {/* A wrong code is said right under the field it concerns, in body size. */}
             <Said said={said} body />
-            <PrimaryButton label={w.acctCodeButton} testID="app-settings-online-code-go" accessibilityHint="Finishes the sign-in with the code" disabled={busy || code.trim() === ""} onPress={finish} />
+            <PrimaryButton label={w.acctCodeButton} testID="app-settings-online-code-go" accessibilityHint={w.a11yFinishSignIn} disabled={busy || code.trim() === ""} onPress={finish} />
           </>
         ) : null}
-        <SecondaryButton label={w.acctCancel} tone="bone" testID="app-settings-online-cancel" accessibilityHint="Stops the sign-in" disabled={busy} onPress={onCancel} />
+        <SecondaryButton label={w.acctCancel} tone="bone" testID="app-settings-online-cancel" accessibilityHint={w.a11yStopsSignIn} disabled={busy} onPress={onCancel} />
         {state.returnKind === "poll" ? null : <Said said={said} />}
       </TitledSection>
     );
@@ -52,7 +52,7 @@ export function SignedOutRow({ state, said, busy, onSignIn, onCancel, onCode }: 
       {/* Google is the lit button and Discord the secondary one: the file backup is a section of its own, so no button here has to be the quiet one. */}
       <View style={{ gap: 8 * s }}>
         {PROVIDERS.map((provider, at) => {
-          const props = { label: signInLabel(provider, w), testID: `app-settings-online-sign-in-${provider}`, accessibilityHint: "Opens the sign-in in your browser", disabled: busy, onPress: () => onSignIn(provider) };
+          const props = { label: signInLabel(provider, w), testID: `app-settings-online-sign-in-${provider}`, accessibilityHint: w.a11ySignInHint, disabled: busy, onPress: () => onSignIn(provider) };
           return at === 0 ? <PrimaryButton key={provider} {...props} /> : <SecondaryButton key={provider} {...props} tone="bone" />;
         })}
       </View>

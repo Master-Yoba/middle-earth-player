@@ -95,7 +95,7 @@ export function HeroChoice({
     const reason = bar ?? (replaced ? null : w.heroPickTradeFirst);
     return (
       <View className="px-6 pb-2" style={pad}>
-        <HeroRow face={hero} testID={`hero-choice-${hero.code}`} detail={detailOf(hero.code)} reason={reason} spoken={`Choose ${hero.name}, ${detailOf(hero.code)}`} onPress={() => choose(hero.code)} onShow={() => openCard(hero.code)} />
+        <HeroRow face={hero} testID={`hero-choice-${hero.code}`} detail={detailOf(hero.code)} reason={reason} spoken={w.a11yChooseHero(hero.name, detailOf(hero.code))} onPress={() => choose(hero.code)} onShow={() => openCard(hero.code)} />
       </View>
     );
   }
@@ -134,7 +134,7 @@ export function HeroChoice({
         </View>
       )}
       <View className="mt-4 flex-row flex-wrap items-center gap-2">
-        <SearchField value={search} onChangeText={setSearch} placeholder={w.heroSearch} testID="hero-choice-search" accessibilityLabel={w.heroSearch} accessibilityHint="Name, trait or sphere" minWidth={200} />
+        <SearchField value={search} onChangeText={setSearch} placeholder={w.heroSearch} testID="hero-choice-search" accessibilityLabel={w.heroSearch} accessibilityHint={w.a11yHeroSearchHint} minWidth={200} />
         {collectionSet ? <ToggleChip label={w.heroMyCollection} selected={owned} asSwitch testID="hero-choice-owned" onPress={() => setOwned(!owned)} /> : null}
       </View>
       {shown.length === 0 ? (

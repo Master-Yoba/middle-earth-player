@@ -19,7 +19,7 @@ import { useTableTokens } from "../../ui/use-table-tokens";
 import { useWords } from "../../ui/words";
 import { badgeAt, enlargedSide, NAME_BLOCK, notifiesClose, seatRadius, startOf, type Place } from "./enlarge-model";
 import { FeatPicture, readsBare } from "./picture";
-import { CLOSE_ENLARGED_LABEL, featName, sheetEyebrow, sheetTitleLabel } from "./words";
+import { featName, sheetEyebrow, sheetTitleLabel } from "./words";
 
 /** The scrim's strength: a little over the card preview's 0.82, since the sheet's own badge stands right under the name. */
 const SCRIM = 0.9;
@@ -98,10 +98,10 @@ export function EnlargedBadge({ feat, earned, from, closeRef, onClose }: { feat:
     <View testID="feat-enlarged" accessibilityViewIsModal aria-modal onAccessibilityEscape={close} style={StyleSheet.absoluteFill}>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: t.night }, scrimStyle]} />
       {/* The scrim is a button of its own under the picture, so no control sits inside another; the wrapper over it takes a tap on no control and closes too. */}
-      <Pressable testID="feat-enlarged-scrim" accessibilityRole="button" accessibilityLabel={CLOSE_ENLARGED_LABEL} onPress={close} style={StyleSheet.absoluteFill} />
+      <Pressable testID="feat-enlarged-scrim" accessibilityRole="button" accessibilityLabel={w.a11yCloseEnlarged} onPress={close} style={StyleSheet.absoluteFill} />
       <Pressable accessible={false} tabIndex={-1} onPress={close} style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center", paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }]}>
         <View onLayout={place} className="items-center" style={{ gap: 14 * s, maxWidth: screen.width - 32 * s }}>
-          <View ref={pictureRef} testID="feat-enlarged-picture" accessible accessibilityRole="image" accessibilityLabel={sheetTitleLabel(feat, earned)}>
+          <View ref={pictureRef} testID="feat-enlarged-picture" accessible accessibilityRole="image" accessibilityLabel={sheetTitleLabel(feat, earned, w)}>
             <Animated.View style={pictureStyle}>
               <FeatPicture id={feat.id} tier={feat.tier} size={side / s} locked={!earned} bare={bare} radius={seatRadius(side / s)} />
             </Animated.View>

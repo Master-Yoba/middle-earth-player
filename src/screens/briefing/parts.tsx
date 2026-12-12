@@ -179,6 +179,7 @@ export function BriefingScreen({
   campaignSetup?: CampaignSetupCardsProps;
 }) {
   const insets = useSafeAreaInsets();
+  const w = useWords();
   const top = useTopInset();
   const preview = useListPreview();
   const setupCards = campaignSetup ? <CampaignSetupCards campaign={campaignSetup} onOpen={preview.openSides} /> : null;
@@ -223,7 +224,7 @@ export function BriefingScreen({
   );
   const navBar = (
     <View pointerEvents="box-none" className="absolute left-0 right-0" style={{ top, paddingLeft: 16 * s + insets.left, paddingRight: expanded ? 16 * s : 16 * s + insets.right }}>
-      <NavBar onBack={onBack} backTestID={backTestID} backLabel={backLabel} right={onBooklet ? <IconButton icon="lore" label="Open the booklet" testID="booklet-open" onPress={onBooklet} /> : undefined} />
+      <NavBar onBack={onBack} backTestID={backTestID} backLabel={backLabel} right={onBooklet ? <IconButton icon="lore" label={w.a11yOpenBooklet} testID="booklet-open" onPress={onBooklet} /> : undefined} />
     </View>
   );
 

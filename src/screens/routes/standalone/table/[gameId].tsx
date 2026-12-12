@@ -39,7 +39,7 @@ export default function StandaloneTableScreen() {
 
   if (gameId && (!session || choice.running)) {
     // The replay has not run yet (a miss in the session cache): the table's own frame, so the table replaces it without a jump.
-    return <TableLoading onBack={() => goBack(router, "/scenarios")} backLabel="Scenarios" />;
+    return <TableLoading onBack={() => goBack(router, "/scenarios")} backLabel={w.tabScenarios} />;
   }
   if (!gameId || !session || !session.ok || !table) {
     const stale = session?.ok === false && session.reason === "stale";
@@ -47,7 +47,7 @@ export default function StandaloneTableScreen() {
     const leave = () => goBack(router, "/scenarios");
     return (
       <Screen testID="table" scene="calm">
-        <NavBar onBack={leave} backTestID="table-back" backLabel="Scenarios" />
+        <NavBar onBack={leave} backTestID="table-back" backLabel={w.tabScenarios} />
         <BodyText tone="muted" testID="table-closed">
           {sentence}
         </BodyText>
@@ -69,8 +69,8 @@ export default function StandaloneTableScreen() {
     );
   }
   const nav: TableNav = {
-    backLabel: "Scenarios",
-    backAccessibilityLabel: "Back to the scenarios",
+    backLabel: w.tabScenarios,
+    backAccessibilityLabel: w.a11yBackToScenarios,
     back: "/scenarios",
     outcome: { pathname: "/standalone/outcome/[gameId]", params: { gameId } },
     booklet: bookletOf(session.stored.campaignId, session.stored.scenarioId),

@@ -27,7 +27,7 @@ export function CardSideSwitch({ side, onSide }: { side: CardSide; onSide: (next
   const w = useWords();
   return (
     <View className="mb-5 flex-row justify-center">
-      <Segmented options={CARD_SIDES} value={side} onChange={onSide} words={{ A: w.plSideA, B: w.plSideB }} testIDPrefix="card-side" accessibilityLabel="Card side" />
+      <Segmented options={CARD_SIDES} value={side} onChange={onSide} words={{ A: w.plSideA, B: w.plSideB }} testIDPrefix="card-side" accessibilityLabel={w.a11yCardSide} />
     </View>
   );
 }

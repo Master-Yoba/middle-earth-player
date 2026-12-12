@@ -95,14 +95,14 @@ export function AboutPage({ settings, onChange, scrollRef }: { settings: TableSe
           confirm={{
             label: w.aboutResetConfirm,
             testID: "app-settings-restore-confirm",
-            accessibilityLabel: "Reset every setting to its default",
+            accessibilityLabel: w.a11yResetSettings,
             onPress: () => {
               // The interface size goes back to the one this screen starts at (device-scale.ts): Small on a phone.
               tableSettings.getState().hydrate({ ...restoreDefaults(tableSettings.getState().settings), uiScale: deviceUiScale() });
               setConfirming(false);
             },
           }}
-          keep={{ testID: "app-settings-restore-keep", accessibilityLabel: "Keep my settings", onPress: () => setConfirming(false) }}
+          keep={{ testID: "app-settings-restore-keep", accessibilityLabel: w.a11yKeepSettings, onPress: () => setConfirming(false) }}
         />
       ) : (
         <View className="-mx-3 items-start">

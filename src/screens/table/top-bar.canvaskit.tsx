@@ -25,6 +25,7 @@ import { withAlphaHex } from "../../ui/tokens";
 import { BAR_PAD, chipCompact, dialZones, DIAL_GAP, keepWidest, dialBoxOf, dialScale, EDGE_FADE, HEADING_BADGE_OVER, headingCompact, headingOffset, railWide, scrollCue, seatDialId, TOP_BAR, warnedDialId } from "../../play/chrome/top-bar-layout";
 import { UiScaleContext, useUiScale } from "../../ui/ui-scale";
 import { useFitFactor } from "../../ui/web/fit-factor";
+import { useWords } from "../../ui/words";
 
 export { TOP_BAR };
 // The scroll fade: this many bands of this width (EDGE_FADE in all), rising to nearly the felt.
@@ -95,6 +96,7 @@ export function TableTopBar({ threats, acting, viewed, life, burdenDeck, tokens 
   // The cap on the seat dials is on the Text size; the fit factor multiplies what is left.
   const fitFactor = useFitFactor();
   const screen = useWindowDimensions();
+  const w = useWords();
   // The bar's width and its left edge on the screen: the table lays it out from the screen's left edge, after the left inset.
   const [bar, setBar] = useState({ width: 0, x: 0 });
   const [dials, setDials] = useState(0);
@@ -252,8 +254,8 @@ export function TableTopBar({ threats, acting, viewed, life, burdenDeck, tokens 
               <Pressable
                 testID="nightmare-card"
                 accessibilityRole="button"
-                accessibilityLabel="Nightmare setup card"
-                accessibilityHint="Shows the Nightmare setup card"
+                accessibilityLabel={w.a11yNightmareCard}
+                accessibilityHint={w.a11yNightmareCardHint}
                 onPress={onNightmare}
                 style={({ pressed }) => ({ minHeight: 44 * s, flexDirection: "row", alignItems: "center", gap: 6 * s, paddingHorizontal: 4 * s, borderRadius: 999, backgroundColor: pressed ? withAlphaHex(t.bone, 0.12) : "transparent" })}
               >

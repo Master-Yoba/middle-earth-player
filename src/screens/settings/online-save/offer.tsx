@@ -35,7 +35,7 @@ export function Offer({ words, asking, later, place, busy, gap, ask, stop, onUpl
       stop();
       onGet({ asked: true, seen });
     };
-    const confirm = { label: w.acctReplace, testID: "app-settings-online-confirm", accessibilityLabel: `Replace everything on ${place} with the online save`, onPress: replaceHere };
+    const confirm = { label: w.acctReplace, testID: "app-settings-online-confirm", accessibilityLabel: w.a11yReplaceHere(place), onPress: replaceHere };
     return <AskInPlace testID="app-settings-online-ask" sentence={sentence} confirm={confirm} keep={keep(`Keep what is on ${place}`)} />;
   }
   if (asking?.what === "device") {
@@ -44,7 +44,7 @@ export function Offer({ words, asking, later, place, busy, gap, ask, stop, onUpl
       stop();
       onUpload({ asked: true, seen });
     };
-    const confirm = { label: w.acctReplace, testID: "app-settings-online-confirm", accessibilityLabel: `Replace the online save with the saves on ${place}`, onPress: replaceOnline };
+    const confirm = { label: w.acctReplace, testID: "app-settings-online-confirm", accessibilityLabel: w.a11yReplaceOnline(place), onPress: replaceOnline };
     return <AskInPlace testID="app-settings-online-ask" sentence={choiceAsk("device", later ?? "device", place, w)} confirm={confirm} keep={keep("Keep the online save")} />;
   }
   if (words?.button) {
@@ -57,7 +57,7 @@ export function Offer({ words, asking, later, place, busy, gap, ask, stop, onUpl
     return (
       <View style={{ gap }}>
         {words.choices.map((choice) => {
-          const props = { label: choice.label, testID: `app-settings-online-keep-${choice.side}`, accessibilityHint: "Asks before it replaces anything", disabled: busy, onPress: () => ask(choice.side) };
+          const props = { label: choice.label, testID: `app-settings-online-keep-${choice.side}`, accessibilityHint: w.a11yAsksBeforeReplace, disabled: busy, onPress: () => ask(choice.side) };
           return choice.latest ? <PrimaryButton key={choice.side} {...props} /> : <SecondaryButton key={choice.side} {...props} tone="bone" />;
         })}
       </View>

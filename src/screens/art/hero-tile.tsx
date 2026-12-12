@@ -5,7 +5,6 @@ import { CroppedArt } from "./art";
 import { COVER, PAINTING, type Region } from "./crop";
 import { Chevron, FanMadeMark, markedSphere, RingMark, sphereWord, SphereMark, usePressedNight } from "../kit/chrome";
 import { shortToShow } from "../deck/status";
-import { FAN_MADE } from "../data/fan-made";
 import { FavouriteButton } from "../deck/favourite";
 import { HeroTrio } from "./hero-trio";
 import { CardThumb, useCardPreview } from "../images/picture";
@@ -18,7 +17,7 @@ import { usePalette } from "../kit/palette-hook";
 import { useUiScale } from "../../ui/ui-scale";
 import { withSound } from "../../ui/sound/sound";
 import { Text } from "../../ui/text";
-import { useWords } from "../../ui/words";
+import { useWords, wordsNow, type Words } from "../../ui/words";
 
 export type HeroFace = {
   code: string;
@@ -83,10 +82,11 @@ export function HeroTile({
   const t = useTableTokens();
   const s = useUiScale();
   const preview = useCardPreview(hero.code, hero.imagesrc);
+  const w = useWords();
   const sphere = sphereWord(hero.sphereName);
   const mark = markedSphere(hero.sphereCode);
   // The long press is also an action in the reader's menu (docs/design-system.md, Screen reader); its hint joins the tap's.
-  const longPress = onLongPress ? longPressA11y("Show card", () => onLongPress(preview)) : null;
+  const longPress = onLongPress ? longPressA11y(w.a11yShowCard, () => onLongPress(preview), w) : null;
   // The tile's face: the whole card (the deck editor) or the painting with its name band.
   const face =
     card != null ? (
@@ -170,8 +170,8 @@ export function HeroTile({
           testID={`hero-${hero.code}`}
           collapsable={false}
           accessibilityRole="button"
-          accessibilityLabel={`${hero.name}, ${sphere}${loss ? `, ${loss}` : ""}${fanMade ? `, ${FAN_MADE.toLowerCase()}` : ""}`}
-          accessibilityHint={["Opens the card", longPress?.accessibilityHint].filter(Boolean).join(". ")}
+          accessibilityLabel={`${hero.name}, ${sphere}${loss ? `, ${loss}` : ""}${fanMade ? `, ${w.groupFanMade.toLowerCase()}` : ""}`}
+          accessibilityHint={[w.a11yOpensCard, longPress?.accessibilityHint].filter(Boolean).join(". ")}
           {...(longPress ? { accessibilityActions: longPress.accessibilityActions, onAccessibilityAction: longPress.onAccessibilityAction } : {})}
           onPress={onPress}
           onLongPress={onLongPress ? () => onLongPress(preview) : undefined}
@@ -219,7 +219,7 @@ export function EmptyHeroSlot({ height, label = "Hero", onPress, testID, lead, a
       testID={testID}
       collapsable={false}
       accessibilityRole="button"
-      accessibilityLabel={spoken ?? `Add ${label.toLowerCase()}`}
+      accessibilityLabel={spoken ?? (label === "Hero" ? w.dkAddHero : `Add ${label.toLowerCase()}`)}
       onPress={onPress}
       className="w-full overflow-hidden rounded-item"
       style={frame}
@@ -269,9 +269,9 @@ type DeckSummary = {
 };
 
 // The press props of a deck in the list (a button) or in the briefing's picker (a radio).
-function pressProps({ name, heroes, detail, status, note, onPress, onLongPress, onMove, canMove, testID, selected, disabled }: DeckSummary) {
+function pressProps({ name, heroes, detail, status, note, onPress, onLongPress, onMove, canMove, testID, selected, disabled }: DeckSummary, w: Words = wordsNow()) {
   const picker = selected !== undefined;
-  const moves = onMove && canMove ? [...(canMove.up ? [{ name: "moveUp", label: "Move up" }] : []), ...(canMove.down ? [{ name: "moveDown", label: "Move down" }] : [])] : [];
+  const moves = onMove && canMove ? [...(canMove.up ? [{ name: "moveUp", label: w.a11yActionMoveUp }] : []), ...(canMove.down ? [{ name: "moveDown", label: w.a11yActionMoveDown }] : [])] : [];
   const said = status.ready ? "" : `, ${status.text}`;
   const moveActions: Partial<A11yActions> | null =
     moves.length > 0
@@ -284,14 +284,14 @@ function pressProps({ name, heroes, detail, status, note, onPress, onLongPress, 
         }
       : null;
   // The long press (Manage) is also an action, beside Move up and Move down.
-  const actions = onLongPress ? mergeA11yActions(moveActions, longPressA11y("Manage decks", onLongPress)) : moveActions;
+  const actions = onLongPress ? mergeA11yActions(moveActions, longPressA11y(w.a11yManageDecks, onLongPress, w)) : moveActions;
   return {
     testID,
     collapsable: false,
     accessibilityRole: picker ? ("radio" as const) : ("button" as const),
     accessibilityState: picker ? { selected, disabled: disabled ?? false } : undefined,
     accessibilityLabel: `${name}, ${heroNames(heroes)}, ${detail}${said}${note ? `, ${note}` : ""}`,
-    accessibilityHint: picker ? undefined : "Opens the deck",
+    accessibilityHint: picker ? undefined : w.a11yOpensDeck,
     accessibilityActions: actions && actions.accessibilityActions && actions.accessibilityActions.length > 0 ? actions.accessibilityActions : undefined,
     onAccessibilityAction: actions?.onAccessibilityAction,
     disabled: disabled ?? false,

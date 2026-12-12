@@ -299,7 +299,7 @@ export default function Briefing() {
             <BodyText>{answer.label}</BodyText>
           </View>
           {/* Changing an answer asks again from it: a later seat's options can depend on it (a boon one seat took is not offered to the next). */}
-          <TextButton label={w.briefingChange} testID={`choice-change-${index}`} tone="accent" accessibilityLabel={`Change seat ${answer.seat + 1}'s choice, now ${answer.label}`} onPress={() => setMade((current) => current.slice(0, index))} />
+          <TextButton label={w.briefingChange} testID={`choice-change-${index}`} tone="accent" accessibilityLabel={w.a11yChangeChoice(answer.seat + 1, answer.label)} onPress={() => setMade((current) => current.slice(0, index))} />
         </View>
       ))}
 

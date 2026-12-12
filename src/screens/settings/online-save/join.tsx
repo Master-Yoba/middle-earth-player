@@ -35,23 +35,23 @@ export function JoinRow({ state, now, said, busy, onChoose, onCancel }: Props) {
           confirm={{
             label: w.acctJoinConfirm,
             testID: "app-settings-online-join-confirm",
-            accessibilityLabel: "Delete the other online save and join the accounts",
+            accessibilityLabel: w.a11yJoinDelete,
             onPress: () => {
               setChoosing(null);
               onChoose(chosen.side);
             },
           }}
-          keep={{ testID: "app-settings-online-join-keep", accessibilityLabel: "Keep both accounts as they are", onPress: () => setChoosing(null) }}
+          keep={{ testID: "app-settings-online-join-keep", accessibilityLabel: w.a11yKeepsBothAccounts, onPress: () => setChoosing(null) }}
         />
       ) : (
         <View style={{ gap: 8 * s }}>
           {plan.map((choice) => {
-            const keep = { label: keepSave(choice.kept, w), testID: `app-settings-online-join-${choice.side}`, accessibilityLabel: `${keepSave(choice.kept, w)}. ${choice.text}`, accessibilityHint: "Asks before it deletes the other online save", disabled: busy, onPress: () => setChoosing(choice.side) };
+            const keep = { label: keepSave(choice.kept, w), testID: `app-settings-online-join-${choice.side}`, accessibilityLabel: `${keepSave(choice.kept, w)}. ${choice.text}`, accessibilityHint: w.a11yAsksBeforeDeleteOther, disabled: busy, onPress: () => setChoosing(choice.side) };
             return choice.latest ? <PrimaryButton key={choice.side} {...keep} /> : <SecondaryButton key={choice.side} {...keep} tone="bone" />;
           })}
         </View>
       )}
-      <SecondaryButton label={w.acctCancel} tone="bone" testID="app-settings-online-cancel" accessibilityHint="Keeps both accounts as they are" disabled={busy} onPress={onCancel} />
+      <SecondaryButton label={w.acctCancel} tone="bone" testID="app-settings-online-cancel" accessibilityHint={w.a11yKeepsBothAccounts} disabled={busy} onPress={onCancel} />
       <Said said={said} />
     </TitledSection>
   );

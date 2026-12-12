@@ -44,7 +44,7 @@ export function ResolutionChoiceTile({ tile, selected, imagesrc, onPress, onPrev
         aria-checked={selected}
         accessibilityLabel={`${label}${tile.tag ? `, ${tile.tag}` : ""}`}
         onPress={onPress}
-        {...(onPreview ? { onLongPress: onPreview, delayLongPress: 350, ...longPressA11y("Show card", onPreview) } : {})}
+        {...(onPreview ? { onLongPress: onPreview, delayLongPress: 350, ...longPressA11y(w.a11yShowCard, onPreview, w) } : {})}
       >
         {({ pressed }) => (
           <View
@@ -62,7 +62,7 @@ export function ResolutionChoiceTile({ tile, selected, imagesrc, onPress, onPrev
           </View>
         )}
       </Pressable>
-      {onPreview ? <PreviewMark label={`Show ${label}`} testID={`resolution-preview-${tile.optionId}`} onPress={onPreview} /> : null}
+      {onPreview ? <PreviewMark label={w.a11yShowNamed(label)} testID={`resolution-preview-${tile.optionId}`} onPress={onPreview} /> : null}
     </View>
   );
 }

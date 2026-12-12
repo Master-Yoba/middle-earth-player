@@ -9,6 +9,7 @@ import { pickSentence, xpView, type XpRowView } from "../../../campaign/xp-view"
 import { rowSurface } from "../../../ui/surfaces";
 import { useTableTokens } from "../../../ui/use-table-tokens";
 import { ActionBar, BodyText, IconButton, Label, NavBar, PrimaryButton, Screen, ScreenScroll, Section, StatTile, TextButton } from "../../kit/chrome";
+import { useWords } from "../../../ui/words";
 import { campaignOf, scenarioNames } from "../../data/campaign-data";
 import { goBack } from "../../nav/go-back";
 import { usePalette } from "../../kit/palette-hook";
@@ -124,10 +125,11 @@ export default function SpendXp() {
   const [picks, setPicks] = useState<Picks>({});
   const [refused, setRefused] = useState<string | null>(null);
   const s = useUiScale();
+  const w = useWords();
 
   const campaign = save ? campaignOf(save.campaignId) : null;
   const back = () => goBack(router, saveId ? { pathname: "/path/[saveId]", params: { saveId } } : "/");
-  const bar = <NavBar onBack={back} backTestID="xp-back" backLabel="Path" title="Spend XP" {...(campaign ? { subtitle: campaign.name } : {})} />;
+  const bar = <NavBar onBack={back} backTestID="xp-back" backLabel={w.navPath} title="Spend XP" {...(campaign ? { subtitle: campaign.name } : {})} />;
   if (!loaded) {
     return (
       <Screen testID="xp" scene="path">

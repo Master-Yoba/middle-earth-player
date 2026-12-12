@@ -4,10 +4,6 @@ import type { Look, ShareCard, SizeName } from "../../../campaign/feats/share/la
 import { wordsNow, type Words } from "../../../ui/words";
 import { en } from "../../../ui/words/en/index.ts";
 
-/** The accessibility label of the Share button of a game that just ended (its visible word is Share). */
-export const GAME_SHARE_LABEL = "Share this game";
-/** The accessibility label of the Share button on a family's page. */
-export const FAMILY_SHARE_LABEL = (word: string): string => `Share the ${word} family`;
 /** The sheet's title by what is shared. */
 export const shareTitle = (fields: ShareCard, w: Words = wordsNow()): string => ({ feat: w.ftShareTitleFeat, printed: w.ftShareTitlePrinted, game: w.ftShareTitleGame, family: w.ftShareTitleFamily })[fields.kind];
 /** The words of the two choices, in the player's language; the options keep their English words (Post, Story, Light, Dark), which are the controls' keys and test ids. */

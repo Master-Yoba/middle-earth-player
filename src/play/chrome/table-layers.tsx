@@ -297,7 +297,7 @@ export function TableLayers({
           <Pressable testID="tray-outside-column" accessible={false} importantForAccessibility="no" onPress={choice.foldOutside} style={{ position: "absolute", top: barBottom + columnClear, right: insets.right, width: commandWidth, height: Math.max(0, anchor - barBottom - columnClear) }} />
         </>
       ) : null}
-      {reading ? <Pressable testID="reading-scrim" accessibilityRole="button" accessibilityLabel="Close the panel" onPress={close} style={{ position: "absolute", top: barBottom, left: 0, right: 0, bottom: 0 }} /> : null}
+      {reading ? <Pressable testID="reading-scrim" accessibilityRole="button" accessibilityLabel={w.a11yClosePanel} onPress={close} style={{ position: "absolute", top: barBottom, left: 0, right: 0, bottom: 0 }} /> : null}
       <TrayFrame open={reading != null} surface={surface} testID="reading" onClose={close} place={{ right: insets.right, width: shown, bottom: foot, maxHeight: room }}>
         {held?.kind === "pile" ? (
           <PileReading

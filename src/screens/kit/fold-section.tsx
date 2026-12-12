@@ -14,7 +14,6 @@ import { useTableTokens } from "../../ui/use-table-tokens";
 import { Chevron } from "./chrome-marks";
 import { useDatabases } from "../data/databases";
 import { foldWords, isFolded, withAllFolded, type Sections } from "./fold-state";
-import { plural } from "../history/words";
 import { useWords } from "../../ui/words";
 import { usePalette } from "./palette-hook";
 import { readSections, writeSection, writeSections } from "../data/section-store";
@@ -80,7 +79,7 @@ export type FoldHeaderProps = {
   // What the section holds, said beside the title while folded ("3 scenarios" with a unit, else the bare number).
   count?: number;
   // A noun the count takes an s after (English only), or a function that says count and noun in the language of the table.
-  unit?: string | ((count: number) => string);
+  unit?: (count: number) => string;
   // Words beside the title while folded, in place of the count (a seat's state): they never truncate, and `attention` sets them in danger.
   // `lead` goes before them and shrinks to one line (the seat's deck name).
   summary?: string;
@@ -100,7 +99,7 @@ export function FoldHeader({ id, title, folded, onFold, count, unit, summary, le
   const s = useUiScale();
   const plain = usePlainTitles();
   const w = useWords();
-  const counted = summary != null ? (lead ? `${lead}, ${summary}` : summary) : count == null ? null : typeof unit === "function" ? unit(count) : unit ? plural(count, unit) : String(count);
+  const counted = summary != null ? (lead ? `${lead}, ${summary}` : summary) : count == null ? null : unit ? unit(count) : String(count);
   const summaryTone = attention ? "text-danger" : "text-muted";
   // The title size (19) is a step over a section title in both title faces (15 and 17).
   const titleTone = major ? "text-title text-bone" : "text-moon";

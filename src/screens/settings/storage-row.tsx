@@ -18,7 +18,7 @@ const STATE_TONE: Record<RowState, "bone" | "muted"> = { ready: "bone", download
 /** The Remove question in place, for a row or for Remove all. */
 export function RemoveAsk({ id, what, freed, stops, also, onConfirm, onKeep }: { id: string; what: Removed; freed: Freed; stops: boolean; also?: string; onConfirm: () => void; onKeep: () => void }) {
   const w = useWords();
-  const labels = removeLabels(what);
+  const labels = removeLabels(what, w);
   return (
     <AskInPlace
       testID={`pictures-ask-${id}`}
@@ -105,11 +105,11 @@ export function StorageRow({
         {sizes ? <Label testID={`pictures-size-${row.id}`}>{sizes}</Label> : <View />}
         <View className="flex-row items-center">
           {/* Download and Resume share the id `start`: both start the row's download. */}
-          {action ? <SecondaryButton label={actionWords(w)[action.label]} testID={`pictures-${action.does === "stop" ? "stop" : "start"}-${row.id}`} accessibilityLabel={actionLabel(action.label, what)} onPress={press} /> : null}
+          {action ? <SecondaryButton label={actionWords(w)[action.label]} testID={`pictures-${action.does === "stop" ? "stop" : "start"}-${row.id}`} accessibilityLabel={actionLabel(action.label, what, w)} onPress={press} /> : null}
           {/* Remove's word lines up with the row's right edge: a text button pads its own target. */}
           {removable ? (
             <View className="-mr-3">
-              <TextButton label={w.actionRemove} tone="muted" testID={`pictures-remove-${row.id}`} accessibilityLabel={removeLabels(what).confirm} onPress={onAsk} />
+              <TextButton label={w.actionRemove} tone="muted" testID={`pictures-remove-${row.id}`} accessibilityLabel={removeLabels(what, w).confirm} onPress={onAsk} />
             </View>
           ) : null}
         </View>
@@ -117,7 +117,7 @@ export function StorageRow({
       {reason ? <Label testID={`pictures-reason-${row.id}`}>{reason}</Label> : null}
       {onOpenCollection ? (
         <View className="-ml-3 flex-row">
-          <TextButton label={w.actionOpenCollection} tone="accent" testID={`pictures-open-collection-${row.id}`} accessibilityLabel="Open the Collection to turn on a fan-made set" onPress={onOpenCollection} />
+          <TextButton label={w.actionOpenCollection} tone="accent" testID={`pictures-open-collection-${row.id}`} accessibilityLabel={w.a11yOpenCollectionFan} onPress={onOpenCollection} />
         </View>
       ) : null}
       {asking === null ? null : <RemoveAsk id={row.id} what={what} freed={asking} stops={everything} also={also} onConfirm={onConfirm} onKeep={onKeep} />}

@@ -3,7 +3,7 @@ import { causeWords, runEnded, type RunRecord } from "../../campaign/runs";
 import { isOpenStatus, standaloneStatus, unsettledOutcome, type ListedStandalone, type StandaloneStatus } from "../../campaign/standalone";
 import { BOXES, boxOf, publisherOfCampaign, scenarioName, scenarioOf } from "../data/campaign-data";
 import type { LibrarySave } from "./read";
-import { heroesWords, playthroughWords, plural, runDate, runDetail, runLabel } from "./words";
+import { heroesWords, playthroughWords, runDate, runDetail, runLabel } from "./words";
 import { describe, nextSummary, partySeats } from "./save-line";
 import { wordsNow, type Words } from "../../ui/words";
 import { difficultyWord } from "../data/difficulty-words";
@@ -76,7 +76,7 @@ function runLines(run: RunRecord | null, nameOf: NameOf, w: Words): CardLine[] {
 function runsSpoken(runs: readonly RunRecord[], nameOf: NameOf, w: Words): string {
   const [latest] = runs;
   if (!latest) return w.histNoRuns;
-  return `${plural(runs.length, "run")}, latest: ${runLabel(latest, scenarioName(latest.scenarioId), nameOf, w)}`;
+  return w.spokenLatest(w.spokenRuns(runs.length), runLabel(latest, scenarioName(latest.scenarioId), nameOf, w));
 }
 
 // What is next is the accent's only while the playthrough or game is not put away.

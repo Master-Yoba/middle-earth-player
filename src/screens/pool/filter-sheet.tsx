@@ -196,7 +196,7 @@ function FilterBody({
           <Text accessibilityRole="header" className="mb-2 text-label text-inkLabel">
             {w.sourceLabel}
           </Text>
-          <View className="mb-3 flex-row flex-wrap" accessibilityRole="radiogroup" accessibilityLabel="Source">
+          <View className="mb-3 flex-row flex-wrap" accessibilityRole="radiogroup" accessibilityLabel={w.sourceLabel}>
             {POOL_SOURCES.map((source) => (
               <PaperChip key={source} testID={`pool-source-${source.toLowerCase()}`} label={source === "Official" ? w.groupOfficial : source === "Fan-made" ? w.groupFanMade : w.plSourceBoth} selected={filter.source === source} onPress={() => onChange({ ...filter, source })} />
             ))}
@@ -206,7 +206,7 @@ function FilterBody({
       <Text accessibilityRole="header" className="mb-2 text-label text-inkLabel">
         {w.plSphere}
       </Text>
-      <View className="flex-row flex-wrap" accessibilityRole="radiogroup" accessibilityLabel="Sphere">
+      <View className="flex-row flex-wrap" accessibilityRole="radiogroup" accessibilityLabel={w.plSphere}>
         {spheres.map((sphere) => (
           <PaperChip
             key={sphere.code}
@@ -295,7 +295,7 @@ function StatChooser({
             <Text accessibilityRole="header" className="mb-2 text-label text-inkLabel">
               {title}
             </Text>
-            <View className="flex-row flex-wrap" accessibilityRole="radiogroup" accessibilityLabel={`${label}, ${title.toLowerCase()}`}>
+            <View className="flex-row flex-wrap" accessibilityRole="radiogroup" accessibilityLabel={w.a11yRangeOf(label, title)}>
               {[null, ...values].map((value) => (
                 <PaperChip
                   key={value ?? "any"}

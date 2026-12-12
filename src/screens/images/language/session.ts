@@ -12,14 +12,14 @@ import { languagePictures } from "./available";
 import { languageBackend } from "./backend";
 import { ITALIAN, italianKey, queueFiles } from "./files";
 import { ITALIAN_LISTED } from "./source";
-import { DONE_LINE, failureLine, passedLine } from "./words";
+import { doneLine, failureLine, passedLine } from "./words";
 
 /** The rows as the queue reads them, made once: the Storage row counts over the same array. */
 export const ITALIAN_QUEUE_FILES = queueFiles(ITALIAN_LISTED);
 
 // A run that ended by itself is said aloud once: that every picture is here, how many were passed over, or the failure that stopped it.
 function say(_group: string, failure: Failure | null, passed: number): void {
-  if (failure === null) announce(DONE_LINE);
+  if (failure === null) announce(doneLine());
   else if (failure === "missing" && passed > 0) announce(passedLine(passed));
   else announce(failureLine(failure));
 }

@@ -84,9 +84,10 @@ export function SphereToggles({ value, onChange }: { value: string | null; onCha
   const palette = usePalette();
   const t = useTableTokens();
   const s = useUiScale();
+  const w = useWords();
   const box = touch(s, 44);
   return (
-    <View className="mt-2 flex-row" style={{ gap: 6 * s }} accessibilityRole="radiogroup" accessibilityLabel="Sphere">
+    <View className="mt-2 flex-row" style={{ gap: 6 * s }} accessibilityRole="radiogroup" accessibilityLabel={w.plSphere}>
       {SPHERES.map((sphere) => {
         const on = value === sphere;
         const tint = SPHERE_TINT[sphere] ?? "faint";

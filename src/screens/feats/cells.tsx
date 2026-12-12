@@ -31,7 +31,7 @@ function BadgeCell({ cell, progress, fit, onPress }: { cell: FamilyCell; progres
   const line = cellLine(earnedAt, progress, w);
   const lineHeight = fit.name + 4;
   return (
-    <Pressable testID={`feat-cell-${feat.id}`} collapsable={false} accessibilityRole="button" accessibilityLabel={cellSpoken(feat, earnedAt, progress)} accessibilityHint="Opens the feat" onPress={withSound(onPress, "ui.pick")} className="min-w-0 flex-1 items-center" style={{ minHeight: 44 * s, paddingVertical: 4 * s }}>
+    <Pressable testID={`feat-cell-${feat.id}`} collapsable={false} accessibilityRole="button" accessibilityLabel={cellSpoken(feat, earnedAt, progress, w)} accessibilityHint={w.a11yOpensFeat} onPress={withSound(onPress, "ui.pick")} className="min-w-0 flex-1 items-center" style={{ minHeight: 44 * s, paddingVertical: 4 * s }}>
       <FeatSeat id={feat.id} tier={feat.tier} seat={fit.seat} earned={earned} />
       <Text numberOfLines={capLines(2, fontScale)} className={`text-center font-display ${nameTone(earned)}`} style={{ marginTop: 8 * s, fontSize: fit.name * s, lineHeight: lineHeight * s, minHeight: 2 * lineHeight * s }}>
         {featName(feat, w)}

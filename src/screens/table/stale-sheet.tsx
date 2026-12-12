@@ -53,7 +53,7 @@ export function StaleSheet({
   }, [error]);
   const ask = () => {
     setAsking(true);
-    announce(`${sentence} Tap Restart to confirm.`);
+    announce(w.a11yTapRestart(sentence));
   };
   const continueButton = <PrimaryButton testID="stale-continue" label={w.staleContinue} surface="paper" onPress={onContinue} />;
   const footer = asking ? (
@@ -61,8 +61,8 @@ export function StaleSheet({
       testID="stale-restart-ask"
       className="mt-4"
       sentence={sentence}
-      confirm={{ label: w.staleRestart, testID: "stale-restart-yes", accessibilityLabel: "Restart, throwing away this game's moves", onPress: onRestart }}
-      keep={{ testID: "stale-restart-no", accessibilityLabel: "Keep this game and its moves", onPress: () => setAsking(false) }}
+      confirm={{ label: w.staleRestart, testID: "stale-restart-yes", accessibilityLabel: w.a11yRestartDiscard, onPress: onRestart }}
+      keep={{ testID: "stale-restart-no", accessibilityLabel: w.a11yKeepGame, onPress: () => setAsking(false) }}
     />
   ) : short ? (
     // A phone on its side: Continue and the two words side by side, so the footer stays one row high.
@@ -81,7 +81,7 @@ export function StaleSheet({
     </View>
   );
   return (
-    <SheetModal visible onRequestClose={onLeave} scrimLabel="Leave without choosing">
+    <SheetModal visible onRequestClose={onLeave} scrimLabel={w.a11yLeaveWithout}>
       <PaperSheet step={staleStep(w)} title={title} maxHeight={height * SHEET_SHARE} footer={footer}>
         <Text testID="stale-sentence" className="text-body text-ink">
           {staleSentence(w)}

@@ -39,7 +39,7 @@ export default function TableScreen() {
 
   if (saveId && (!session || choice.running)) {
     // The replay has not run yet (a miss in the session cache): the table's own frame, so the table replaces it without a jump.
-    return <TableLoading onBack={() => goBack(router, { pathname: "/path/[saveId]", params: { saveId } })} backLabel="Path" />;
+    return <TableLoading onBack={() => goBack(router, { pathname: "/path/[saveId]", params: { saveId } })} backLabel={w.navPath} />;
   }
   if (!saveId || !session || !session.ok || !table) {
     const stale = session?.ok === false && session.reason === "stale";
@@ -47,7 +47,7 @@ export default function TableScreen() {
     const leave = () => goBack(router, saveId ? { pathname: "/path/[saveId]", params: { saveId } } : "/");
     return (
       <Screen testID="table" scene="calm">
-        <NavBar onBack={leave} backTestID="table-back" backLabel="Path" />
+        <NavBar onBack={leave} backTestID="table-back" backLabel={w.navPath} />
         <BodyText tone="muted" testID="table-closed">
           {sentence}
         </BodyText>
@@ -69,8 +69,8 @@ export default function TableScreen() {
     );
   }
   const nav: TableNav = {
-    backLabel: "Path",
-    backAccessibilityLabel: "Back to the path",
+    backLabel: w.navPath,
+    backAccessibilityLabel: w.a11yBackToPath,
     back: { pathname: "/path/[saveId]", params: { saveId } },
     outcome: { pathname: "/resolution/[saveId]", params: { saveId } },
     booklet: bookletParams(session.save.campaignId, session.save.loadout?.scenarioId),

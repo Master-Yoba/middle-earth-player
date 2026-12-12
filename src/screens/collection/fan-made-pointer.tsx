@@ -11,6 +11,7 @@ import { downloadPointerLabel } from "../images/fan-made/words";
 import { sizeWords } from "../images/storage/plan";
 import { TextButton } from "../kit/chrome";
 import { collectionStore } from "./store";
+import { useWords } from "../../ui/words";
 
 export function FanMadePointer({ onOpen, pad }: { onOpen: () => void; pad?: { paddingHorizontal: number } | undefined }) {
   if (!fanMadeQueue) return null;
@@ -20,6 +21,7 @@ export function FanMadePointer({ onOpen, pad }: { onOpen: () => void; pad?: { pa
 function Pointer({ queue, onOpen, pad }: { queue: FanMade; onOpen: () => void; pad?: { paddingHorizontal: number } | undefined }) {
   const scanned = useStore(queue.store, (state) => state.scanned);
   const held = useStore(queue.store, (state) => state.held);
+  const w = useWords();
   const on = useStore(collectionStore, (state) => state.publishersOn);
   const bytes = scanned ? offerBytes(FAN_MADE_FILES, on, held) : 0;
   if (bytes === 0) return null;
@@ -27,7 +29,7 @@ function Pointer({ queue, onOpen, pad }: { queue: FanMade; onOpen: () => void; p
   return (
     <View className="px-6 pt-2" style={pad}>
       <View className="-ml-3 flex-row">
-        <TextButton label={label} tone="accent" testID="collection-download-pictures" accessibilityLabel={`${label}. Opens Settings, Storage.`} onPress={onOpen} />
+        <TextButton label={label} tone="accent" testID="collection-download-pictures" accessibilityLabel={w.a11yOpensStorage(label)} onPress={onOpen} />
       </View>
     </View>
   );

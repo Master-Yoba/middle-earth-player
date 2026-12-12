@@ -45,11 +45,9 @@ const ALEP = FAN_MADE_PUBLISHERS.alep;
 export const fanMadeCredits = (w: Words): string => w.fanMadeCredits(ALEP.name, ALEP.shortName);
 export const fanMadeSupportLabel = (w: Words): string => w.fanMadeSupportLabel(ALEP.shortName);
 export const fanMadeSiteLabel = (w: Words): string => w.fanMadeSiteLabel(ALEP.shortName);
-// What a screen reader hears for the links (accessibility hints, which the accessibility pass moves to the table).
-export const PRIVACY_HINT = "Opens the privacy policy of this app in your browser";
-export const SUPPORT_APP_HINT = "Opens how to support this app in your browser";
-export const FAN_MADE_SITE_HINT = `Opens the ${ALEP.shortName} website in your browser`;
-export const FAN_MADE_SUPPORT_HINT = `Opens the ${ALEP.shortName} support page in your browser`;
+// What a screen reader hears for the fan-made links.
+export const fanMadeSiteHint = (w: Words): string => w.setPublisherSiteHint(ALEP.shortName);
+export const fanMadeSupportHint = (w: Words): string => w.setPublisherSupportHint(ALEP.shortName);
 
 export type AlwaysRow = { effectId: string; label: string };
 

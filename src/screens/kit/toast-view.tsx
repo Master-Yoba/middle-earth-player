@@ -55,7 +55,7 @@ export function ToastView() {
           {undo ? (
             <TextButton
               testID="toast-undo"
-              label="Undo"
+              label={w.toastUndo}
               tone="accent"
               accessibilityLabel={w.a11yUndoToast(toast.text)}
               onPress={() => {
@@ -64,7 +64,7 @@ export function ToastView() {
               }}
             />
           ) : (
-            <TextButton testID="toast-close" label="OK" accessibilityLabel={w.a11yDismiss} onPress={() => dismissToast(toast.id)} />
+            <TextButton testID="toast-close" label={w.toastOk} accessibilityLabel={w.a11yDismiss} onPress={() => dismissToast(toast.id)} />
           )}
         </View>
       </Animated.View>

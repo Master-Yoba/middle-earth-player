@@ -18,6 +18,8 @@
 // Feats screens: achievement (a booklet's printed line) = traguardo (pl. traguardi; "done" = fatto / fatti); a feat family: Stone = Pietra, Silver = Argento, Gold = Oro, Slayer = Caccia, Kindred = Stirpi; Earned / Not earned (a feat) = Ottenuta / Da ottenere;
 // Share = Condividi; Post (the card size) and Story stay English; Look (the card's) = Aspetto, Size = Formato; the traits on a feat (Orc, Dwarf, Rohan, Nazgûl) and the names of cards stay English inside the sentence.
 // Pass = Passa; Done = Fatto; Confirm = Conferma; Skip to = Salta a; Victory display = Area vittoria; Not applied = Non applicato; Side A / B = Lato A / B.
+// Spend XP and the path: box (an XP box on the campaign sheet) = casella (pl. caselle); scalable / upgradable = scalabile / potenziabile; Replay = Rigioca; Spend = Spendi; tokens = segnalini ("Resource tokens" = segnalini risorsa);
+// the sheet's own headings (Pool, XP, Treasures, Beldis, Burden) and the printed dials Life and Pursuit stay English; booklet reader: Previous / Next = Indietro / Avanti, Zoom out / in = Zoom − / Zoom +; Island Map = Mappa dell'isola.
 // Spoken lines (accessibility labels and hints): Back to X = Torna a X; Show card = Mostra la carta; Hold to ... = Tieni premuto: ...; Tap again = Tocca di nuovo; Opens ... = Apre ...; Closes ... = Chiudi ...; a run (a played game) = partita; Resign (spoken) = Arrenditi.
 import type { en } from "../en/index.ts";
 import type { WordsOf } from "../types.ts";
@@ -49,6 +51,9 @@ import { featsShare } from "./feats-share.ts";
 import { featsTexts } from "./feats-texts.ts";
 import { spoken1 } from "./spoken-1.ts";
 import { spoken2 } from "./spoken-2.ts";
+import { xpPath } from "./xp-path.ts";
+import { reader } from "./reader.ts";
+import { tableMore } from "./table-more.ts";
 
-export const AREAS = { settings, settingsPages, settingsStorage, sheets, browser, update, account, home, campaign, briefing, log, resolution, history, deck, deckList, collection, cards, rules, table, stale, shortcuts, pauses, dock, featsScreens, featsShare, featsTexts, spoken1, spoken2 } as const;
-export const it: WordsOf<typeof en> = { ...settings, ...settingsPages, ...settingsStorage, ...sheets, ...browser, ...update, ...account, ...home, ...campaign, ...briefing, ...log, ...resolution, ...history, ...deck, ...deckList, ...collection, ...cards, ...rules, ...table, ...stale, ...shortcuts, ...pauses, ...dock, ...featsScreens, ...featsShare, ...featsTexts, ...spoken1, ...spoken2 };
+export const AREAS = { settings, settingsPages, settingsStorage, sheets, browser, update, account, home, campaign, briefing, log, resolution, history, deck, deckList, collection, cards, rules, table, stale, shortcuts, pauses, dock, featsScreens, featsShare, featsTexts, spoken1, spoken2, xpPath, reader, tableMore } as const;
+export const it: WordsOf<typeof en> = { ...settings, ...settingsPages, ...settingsStorage, ...sheets, ...browser, ...update, ...account, ...home, ...campaign, ...briefing, ...log, ...resolution, ...history, ...deck, ...deckList, ...collection, ...cards, ...rules, ...table, ...stale, ...shortcuts, ...pauses, ...dock, ...featsScreens, ...featsShare, ...featsTexts, ...spoken1, ...spoken2, ...xpPath, ...reader, ...tableMore };

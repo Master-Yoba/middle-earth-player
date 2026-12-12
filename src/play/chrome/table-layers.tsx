@@ -162,9 +162,10 @@ function LogReading({ store, logNames, latest, onClose }: { store: TableStore; l
 // The Island Map: the map as the game lays it out, fitted to the room the panel has (island-table.ts); a tile shows its card large.
 function IslandReading({ store, ctx, width, maxHeight, onRead, onClose }: { store: TableStore; ctx: ReduceContext; width: number; maxHeight: number; onRead: (cardId: string) => void; onClose: () => void }) {
   const s = useUiScale();
+  const w = useWords();
   const game = useStore(store, (state) => state.game);
   const readout = useMemo(() => islandReadout(game, ctx.cards), [game, ctx]);
-  const fit = useMemo(() => islandFit(width, maxHeight, s, readout ? standingWords(readout) : "", readout?.cols), [width, maxHeight, s, readout]);
+  const fit = useMemo(() => islandFit(width, maxHeight, s, readout ? standingWords(readout, w) : "", readout?.cols), [width, maxHeight, s, readout, w]);
   return readout ? <IslandPanel readout={readout} fit={fit} onRead={onRead} onClose={onClose} /> : null;
 }
 

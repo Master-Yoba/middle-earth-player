@@ -68,7 +68,7 @@ function CardRow({ card, playable, testID, onPress, onLongPress }: { card: ListC
   const words = useWords();
   const detail = playable ? words.playableNow : (card.detail ?? null);
   // The tap is in the hint ("Plays it"), so the label says only that the card can be played.
-  const said = playable ? "Playable now" : (card.said ?? detail);
+  const said = playable ? words.tbPlayableSaid : (card.said ?? detail);
   return (
     <Pressable
       {...ring.props}
@@ -395,7 +395,7 @@ export function ThreatPanel({
             key={row.id}
             testID={`threat-row-${row.id}`}
             accessible
-            accessibilityLabel={`${row.name}, engagement cost ${row.cost}, ${row.verdict.word}`}
+            accessibilityLabel={w.tbEngagementRow(row.name, row.cost, row.verdict.word)}
             className="flex-row items-center justify-between py-2"
           >
             <Text className="shrink text-body text-ink">{row.name}</Text>

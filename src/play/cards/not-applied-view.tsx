@@ -10,7 +10,7 @@ export function NotAppliedView({ notApplied, tone = "night", testID = "card-not-
   const w = useWords();
   const paper = tone === "paper";
   return (
-    <View testID={testID} accessible accessibilityLabel={`Not applied. ${lossSentence(notApplied.loss)} ${notApplied.lines.map((line) => line.text).join(" ")}`} className="gap-1.5">
+    <View testID={testID} accessible accessibilityLabel={`${w.notAppliedEyebrow}. ${lossSentence(notApplied.loss, w)} ${notApplied.lines.map((line) => line.text).join(" ")}`} className="gap-1.5">
       <Text className={`font-display text-eyebrow uppercase ${paper ? "text-inkLabel" : "text-muted"}`}>{w.notAppliedEyebrow}</Text>
       <Text className={`text-label ${paper ? "text-inkMuted" : "text-muted"}`}>{lossSentence(notApplied.loss, w)}</Text>
       {notApplied.lines.map((line, index) => (

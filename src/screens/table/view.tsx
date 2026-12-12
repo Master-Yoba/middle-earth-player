@@ -311,7 +311,7 @@ export function TableView({ session, store, clock, nav, intents }: { session: Op
       <Screen testID="table-portrait" scene="table">
         <NavBar onBack={() => goBack(router, nav.back)} backTestID="table-back" backLabel={nav.backLabel} />
         <View className="flex-1 items-center justify-center px-6">
-          <BodyText tone="muted">Make this window wider, or turn the screen to landscape, to play. The game is saved.</BodyText>
+          <BodyText tone="muted">{w.tbPortrait}</BodyText>
         </View>
       </Screen>
     );

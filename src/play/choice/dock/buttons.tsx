@@ -9,7 +9,7 @@ import { useWindowDimensions, View } from "react-native";
 import { useStore } from "zustand";
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
-import { armedRoom, armedSaid, armMs, BAR_DENSE_PX, BAR_PX, dockArmedLines, LINE_PX, ONLY } from "./armed-room.ts";
+import { armedRoom, armedSaid, armMs, BAR_DENSE_PX, BAR_PX, dockArmedLines, LINE_PX } from "./armed-room.ts";
 import { MORE_ID } from "./extras.ts";
 import { pausedFor } from "./phase-pause.ts";
 import { RING_OFFSET, RING_WIDTH } from "../../../ui/focus-ring-style.ts";
@@ -32,9 +32,6 @@ import { announce } from "../../../ui/announce.ts";
 // reader speaks, and No limit waits for another button, a new pick or a new moment, the bar drawn full and still. That is a timer, not a
 // motion token: the bar only shows it running out, on the linear curve of src/ui/motion-tokens.ts, and does not run under reduced motion
 // (the line says it). Quick does not shorten it: the second tap's window stays the same.
-const HINT = "Tap twice to confirm";
-// A moment with one legal answer: the line above the buttons says the one tap sends it (ONLY, armed-room.ts).
-const ONLY_HINT = "Sends at once";
 
 // The mark of the run to the next pause, before its word and in its colour (ui/pauses/marks.tsx).
 const skipMark = (color: string) => <SkipMark color={color} />;
@@ -131,10 +128,10 @@ export function DockButtons({
   };
   const bar = useAnimatedStyle(() => ({ width: `${Math.round(left.get() * 100)}%` }));
   const primary = dock.primary;
-  const hints = [picked ? `Picked: ${picked}` : null, primary?.arm ? HINT : dock.single ? ONLY_HINT : null].filter(Boolean).join(". ");
+  const hints = [picked ? w.dockPickedHint(picked) : null, primary?.arm ? w.dockTapTwice : dock.single ? w.dockSendsAtOnce : null].filter(Boolean).join(". ");
   const primaryHint = hints === "" ? undefined : hints;
   const armedButton = [primary, ...dock.secondary].find((button) => button?.testID === armed) ?? null;
-  const line = armedButton ? armedSaid(armedButton, dense, chars) : (dock.why ?? (dock.single ? ONLY : null));
+  const line = armedButton ? armedSaid(armedButton, dense, chars) : (dock.why ?? (dock.single ? w.dockOnlyChoice : null));
   // An armed answer that ends the phase says so in gold, its line and its bar alike. The run to the next pause is lit while it is armed, and the
   // primary beside it dims, so the line above reads as that button's (docs/design-system-table.md, Two taps).
   const armedGold = armedButton?.reach === "phase";
@@ -196,7 +193,7 @@ export function DockButtons({
       {dock.secondary.length > 0 || inline ? (
         <View className="flex-row flex-wrap items-center justify-center gap-2" style={{ marginTop: (dense ? 4 : 6) * s }}>
           {dock.secondary.map((button) => (
-            <SecondaryButton key={button.testID} label={button.label} testID={button.testID} edged={button.reach === "run"} lit={button.reach === "run" && armed === button.testID} leading={button.reach === "run" && !dense ? skipMark : undefined} tight={dense} accessibilityHint={button.arm ? HINT : undefined} onPress={() => press(button)} />
+            <SecondaryButton key={button.testID} label={button.label} testID={button.testID} edged={button.reach === "run"} lit={button.reach === "run" && armed === button.testID} leading={button.reach === "run" && !dense ? skipMark : undefined} tight={dense} accessibilityHint={button.arm ? w.dockTapTwice : undefined} onPress={() => press(button)} />
           ))}
           {inline ? moreButton : null}
         </View>

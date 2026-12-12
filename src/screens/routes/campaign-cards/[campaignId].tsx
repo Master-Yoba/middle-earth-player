@@ -24,17 +24,17 @@ export default function CampaignCardsScreen() {
   const back = () => goBack(router, "/");
   const open = (id: string) => router.push({ pathname: "/card-group/[kind]/[id]", params: { kind: "scenario", id, from: "campaign" } });
   const last = data?.scenarios.length ?? 0;
-  const subtitle = after === 0 ? "Every card of the campaign" : after + 1 === last ? `Scenario ${last}` : `Scenarios ${after + 1} to ${last}`;
+  const subtitle = after === 0 ? w.ccEvery : after + 1 === last ? w.scnNumber(last) : w.ccScenarioFrom(after + 1, last);
   return (
     <Screen scene="calm" testID="campaign-cards">
       <NavBar backLabel={w.plBack} backTestID="campaign-cards-back" onBack={back} title={data?.name} subtitle={data ? subtitle : undefined} wrap />
       <ScreenScroll top={4} max="readable">
         {!data ? (
           <BodyText tone="muted" className="mt-6">
-            That campaign is not in the app.
+            {w.ccMissing}
           </BodyText>
         ) : null}
-        {scenarios.length > 0 ? <Section title="Scenarios" className="mt-2" /> : null}
+        {scenarios.length > 0 ? <Section title={w.tabScenarios} className="mt-2" /> : null}
         {scenarios.map((scenario) => (
           <ListRow key={scenario.id} testID={`campaign-cards-scenario-${scenario.id}`} label={scenario.name} detail={scenario.detail} onPress={() => open(scenario.id)} />
         ))}

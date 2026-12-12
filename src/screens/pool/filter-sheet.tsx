@@ -143,11 +143,12 @@ export function PoolFilterSheet({
 
 // `opens` is a row that opens a list of choices (its hint says so); the rows in that list pick one.
 function OptionRow({ label, detail, onPress, stat, opens = false, testID }: { label: string; detail: string; onPress: () => void; stat?: PoolStat; opens?: boolean; testID?: string }) {
+  const w = useWords();
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityHint={opens ? "Opens a choice" : undefined}
+      accessibilityHint={opens ? w.a11yOpensChoice : undefined}
       onPress={withSound(onPress, "ui.confirm")}
       className="min-h-14 flex-row items-center justify-between"
     >

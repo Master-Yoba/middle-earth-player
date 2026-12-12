@@ -20,6 +20,7 @@ import { badgeFoot, CAPTION_LINE, CAPTION_OVER, CAPTION_PAD, captionOf, DIAL_PAD
 import { touch, useUiScale } from "../../ui/ui-scale.ts";
 import { useTableTokens } from "../../ui/use-table-tokens.ts";
 import { Text } from "../../ui/text.tsx";
+import { useWords } from "../../ui/words/index.ts";
 
 // How long the change badge stays beside the dial; the banner and the log say it too.
 export const DELTA_MS = 3000;
@@ -113,6 +114,7 @@ export function ThreatDial({
   const speed = useMotionScale();
   const t = useTableTokens();
   const s = useUiScale();
+  const w = useWords();
   const focus = useFocusRing();
   const badge = useMemo(() => ({ in: layoutAnim(FadeIn, MOTION.threatBadgeIn, speed), out: layoutAnim(FadeOut, MOTION.threatBadgeOut, speed) }), [speed]);
   const { own, level, look, tint } = dialLook(t, { threat: filled ?? threat.threat, eliminated: threat.eliminated, elimination, goal: goal === true, limit, warn });
@@ -150,7 +152,7 @@ export function ThreatDial({
   }, [change]);
   const pop = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   // A seat that left the game wears the word "Out" on its dimmed dial, where a sighted player reads its number (the spoken label says "eliminated").
-  const said = word ?? (threat.eliminated ? "Out" : undefined);
+  const said = word ?? (threat.eliminated ? w.tbOut : undefined);
   // A dial whose one word is a plain number (the Time dial's "4") is a numeral like the threat's: it keeps the numeral's size and weight, not the word's.
   const shown = said != null && /^\d+$/.test(said) ? undefined : said;
   const numeral = shown == null ? (said ?? String(threat.threat)) : shown;
@@ -184,7 +186,7 @@ export function ThreatDial({
       accessible
       accessibilityRole={onPress ? "button" : undefined}
       accessibilityLabel={dialWords}
-      accessibilityHint={onPress ? (hint ?? "Shows each enemy's engagement cost against your threat") : undefined}
+      accessibilityHint={onPress ? (hint ?? w.tbEngagementHint) : undefined}
       style={({ pressed }) => ({ minHeight: touch(s, 44), flexDirection: "row", alignItems: "center", gap: 6 * s, paddingHorizontal: 4 * s, borderRadius: 999, backgroundColor: pressed ? withAlphaHex(t.bone, 0.12) : "transparent", ...focus.style })}
     >
       <Animated.View style={pop}>

@@ -128,7 +128,7 @@ export function FeatsView() {
           onChangeText={setQuery}
           placeholder={lists ? w.ftSearchLists : w.ftSearchFeats}
           accessibilityLabel={lists ? w.ftSearchLists : w.ftSearchFeats}
-          accessibilityHint={lists ? "Finds an achievement by its printed name or text" : "Finds a feat by its name or what it asks"}
+          accessibilityHint={lists ? w.ftSearchHintLists : w.ftSearchHintFeats}
         />
       </View>
     </View>

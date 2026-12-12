@@ -116,7 +116,7 @@ export function CardGroupBody({ group, onDecline, onPreview }: { group: CardGrou
   if (!group) {
     return (
       <BodyText testID="group-missing" tone="muted" className="mt-6">
-        That group is not in the catalog.
+        {w.groupMissing}
       </BodyText>
     );
   }

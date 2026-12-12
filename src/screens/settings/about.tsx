@@ -9,7 +9,7 @@ import { BodyText, Label, Section, TextButton } from "../kit/chrome";
 import { AskInPlace } from "../kit/ask-in-place";
 import { CATALOG_VERSION } from "../../catalog/version";
 import { SettingRow } from "../../play/chrome/setting-row";
-import { fanMadeCredits, fanMadeSiteLabel, fanMadeSupportLabel, FAN_MADE_SITE_HINT, FAN_MADE_SUPPORT_HINT, PRIVACY_HINT, SUPPORT_APP_HINT } from "../../play/chrome/settings-words";
+import { fanMadeCredits, fanMadeSiteLabel, fanMadeSupportLabel, fanMadeSiteHint, fanMadeSupportHint } from "../../play/chrome/settings-words";
 import { deviceUiScale } from "./device-scale";
 import { restoreDefaults, tableSettings, type TableSettings } from "../../ui/table-settings";
 import { useUiScale } from "../../ui/ui-scale";
@@ -78,14 +78,14 @@ export function AboutPage({ settings, onChange, scrollRef }: { settings: TableSe
       <Section title={w.fanMadeCreditsTitle} testID="app-settings-credits-fan-made-title" className="pt-3" />
       <Label testID="app-settings-credits-fan-made">{fanMadeCredits(w)}</Label>
       <View className="-mx-3 items-start pb-2">
-        <TextButton label={fanMadeSiteLabel(w)} tone="accent" testID="app-settings-alep-site" accessibilityHint={FAN_MADE_SITE_HINT} onPress={() => openPublisherSite("alep")} />
-        <TextButton label={fanMadeSupportLabel(w)} tone="accent" testID="app-settings-alep-support" accessibilityHint={FAN_MADE_SUPPORT_HINT} onPress={() => openPublisherSupport("alep")} />
+        <TextButton label={fanMadeSiteLabel(w)} tone="accent" testID="app-settings-alep-site" accessibilityHint={fanMadeSiteHint(w)} onPress={() => openPublisherSite("alep")} />
+        <TextButton label={fanMadeSupportLabel(w)} tone="accent" testID="app-settings-alep-support" accessibilityHint={fanMadeSupportHint(w)} onPress={() => openPublisherSupport("alep")} />
       </View>
       <Section title={w.thisAppTitle} testID="app-settings-this-app-title" className="pt-3" />
       <Label testID="app-settings-unofficial">{w.unofficialNotice}</Label>
       <View className="-mx-3 items-start pb-2">
-        <TextButton label={w.aboutPrivacy} tone="accent" testID="app-settings-privacy" accessibilityHint={PRIVACY_HINT} onPress={openPrivacyPolicy} />
-        <TextButton label={w.supportAppLabel} tone="accent" testID="app-settings-support" accessibilityHint={SUPPORT_APP_HINT} onPress={openSupport} />
+        <TextButton label={w.aboutPrivacy} tone="accent" testID="app-settings-privacy" accessibilityHint={w.setPrivacyHint} onPress={openPrivacyPolicy} />
+        <TextButton label={w.supportAppLabel} tone="accent" testID="app-settings-support" accessibilityHint={w.setSupportAppHint} onPress={openSupport} />
       </View>
       <Section title={w.aboutResetTitle} testID="app-settings-reset-title" className="pt-3" />
       {confirming ? (

@@ -3,6 +3,7 @@
 // before and after any of them is armed: arming moves nothing. Pure: a character-per-line estimate of the dock's text width.
 
 import type { ConfirmTimeOption } from "../../../ui/table-settings.ts";
+import { wordsNow } from "../../../ui/words/index.ts";
 import type { Dock, DockButton } from "../table-choice.ts";
 
 // Label type is about 6.6 pt a character; the narrowest dock text (the 210 pt column) is 168 pt wide, so about 25 a line. 24 keeps a
@@ -48,9 +49,6 @@ export function armedRoom(lines: number, dense = false, scale = 1, text = 1): nu
   return (lines * LINE_PX * text + (dense ? BAR_DENSE_PX : BAR_PX)) * scale;
 }
 
-// The line above the buttons in a moment with one legal answer.
-export const ONLY = "The only choice now: one tap sends it";
-
 /**
  * The dock with each button that is not the primary naming itself in its armed line when the primary sends on its first press ("Tap Pass again: pass without it"),
  * so a player who reads "again" does not press the filled button that is not armed (a lone Response picked: Use). The room (`dockArmedLines`) then holds the longer words.
@@ -74,7 +72,7 @@ export function armedSaid(button: DockButton, dense: boolean, chars: number = CH
 /** The lines the dock's armed room holds for this moment: the longest thing its buttons can say when armed, the why line or the only-choice line. */
 export function dockArmedLines(dock: Dock, dense: boolean, chars: number = CHARS_PER_LINE): number {
   const armed = [dock.primary, ...dock.secondary].map((button) => (button?.arm ? armedSaid(button, dense, chars) : null));
-  return armedLines([...armed, dock.why, dock.single ? ONLY : null], chars);
+  return armedLines([...armed, dock.why, dock.single ? wordsNow().dockOnlyChoice : null], chars);
 }
 
 // A consequence clause: it says what the second tap costs (a card that falls or is destroyed, the game lost), not just which button.

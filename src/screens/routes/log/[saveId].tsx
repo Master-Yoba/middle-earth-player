@@ -14,6 +14,7 @@ import { markedRows, markedSpeech, xpWords } from "../../../campaign/xp-view";
 import { cards } from "../../../catalog/schema";
 import { inArray } from "drizzle-orm";
 import { BodyText, Column, Eyebrow, IconButton, NavBar, PrimaryButton, Screen } from "../../kit/chrome";
+import { xpSay } from "../../data/xp-say";
 import { bookletParams, campaignOf, scenarioNames } from "../../data/campaign-data";
 import { CardLines } from "../../campaign/card-lines";
 import { carryLine, cardSegment, namesLine, poolCardLine, type Line } from "../../campaign/log-facts";
@@ -179,9 +180,9 @@ export default function Log() {
           <Row label={w.logFallen} lines={bySeat(log.fallenHeroesBySeat)} onCard={card} testID="log-fallen" />
           <Row label={w.logThreat} value={threatWords(log, save.seatCount)} testID="log-threat" icon="threat" />
           {/* Dream-chaser: the XP the Resolutions gave and what is unspent, and the boxes marked beside the scalable and upgradable cards (MEC111 p31). */}
-          {campaign.xp ? <Row label="XP" value={xpWords(log)} testID="log-xp" /> : null}
-          {campaign.xp ? <Row label="Scalable Cards" lines={marked("scalable")} onCard={card} speech={markedSpeech(log, "scalable")} testID="log-scalable" /> : null}
-          {campaign.xp ? <Row label="Upgradable Cards" lines={marked("upgradable")} onCard={card} speech={markedSpeech(log, "upgradable")} testID="log-upgradable" /> : null}
+          {campaign.xp ? <Row label="XP" value={xpWords(log, xpSay(w))} testID="log-xp" /> : null}
+          {campaign.xp ? <Row label="Scalable Cards" lines={marked("scalable")} onCard={card} speech={markedSpeech(log, "scalable", xpSay(w))} testID="log-scalable" /> : null}
+          {campaign.xp ? <Row label="Upgradable Cards" lines={marked("upgradable")} onCard={card} speech={markedSpeech(log, "upgradable", xpSay(w))} testID="log-upgradable" /> : null}
           <Row label="Boons" lines={pool("boon")} onCard={card} testID="log-boons" />
           <Row label="Burdens" lines={pool("burden")} onCard={card} testID="log-burdens" />
           {angmar.map((row) => ("value" in row ? <Row key={row.id} label={row.label} value={row.value} testID={row.id} /> : <Row key={row.id} label={row.label} lines={row.lines.map(angmarLine)} onCard={card} testID={row.id} />))}

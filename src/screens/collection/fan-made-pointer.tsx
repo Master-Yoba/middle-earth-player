@@ -25,7 +25,7 @@ function Pointer({ queue, onOpen, pad }: { queue: FanMade; onOpen: () => void; p
   const on = useStore(collectionStore, (state) => state.publishersOn);
   const bytes = scanned ? offerBytes(FAN_MADE_FILES, on, held) : 0;
   if (bytes === 0) return null;
-  const label = downloadPointerLabel(sizeWords(bytes));
+  const label = downloadPointerLabel(sizeWords(bytes), w);
   return (
     <View className="px-6 pt-2" style={pad}>
       <View className="-ml-3 flex-row">

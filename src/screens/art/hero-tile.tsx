@@ -95,7 +95,7 @@ export function HeroTile({
         {hero.sphereCode === "fellowship" ? (
           <View className="absolute left-1 rounded-control px-1.5 py-0.5" style={{ top: 4 * s, backgroundColor: withAlphaHex(palette.night, 0.82) }}>
             <Text testID={`saga-only-${hero.code}`} className="text-micro font-semibold text-accentHigh" numberOfLines={1}>
-              Saga only
+              {w.heroSagaOnly}
             </Text>
           </View>
         ) : null}
@@ -138,7 +138,7 @@ export function HeroTile({
                   </Text>
                   {hero.sphereCode === "fellowship" ? (
                     <Text testID={`saga-only-${hero.code}`} className="text-label text-accent" numberOfLines={1}>
-                      Saga only
+                      {w.heroSagaOnly}
                     </Text>
                   ) : null}
                 </View>
@@ -290,7 +290,7 @@ function pressProps({ name, heroes, detail, status, note, onPress, onLongPress, 
     collapsable: false,
     accessibilityRole: picker ? ("radio" as const) : ("button" as const),
     accessibilityState: picker ? { selected, disabled: disabled ?? false } : undefined,
-    accessibilityLabel: `${name}, ${heroNames(heroes)}, ${detail}${said}${note ? `, ${note}` : ""}`,
+    accessibilityLabel: `${name}, ${heroNames(heroes, w)}, ${detail}${said}${note ? `, ${note}` : ""}`,
     accessibilityHint: picker ? undefined : w.a11yOpensDeck,
     accessibilityActions: actions && actions.accessibilityActions && actions.accessibilityActions.length > 0 ? actions.accessibilityActions : undefined,
     onAccessibilityAction: actions?.onAccessibilityAction,
@@ -313,8 +313,8 @@ function SelectedMark({ selected }: { selected: boolean | undefined }) {
   );
 }
 
-function heroNames(heroes: readonly HeroFace[]): string {
-  return heroes.length > 0 ? heroes.map((hero) => hero.name).join(", ") : "No heroes yet";
+function heroNames(heroes: readonly HeroFace[], w: Words): string {
+  return heroes.length > 0 ? heroes.map((hero) => hero.name).join(", ") : w.heroNoneYet;
 }
 
 function StatusLine({ testID, short, status, note }: { testID: string; short?: string | null; status: DeckSummary["status"]; note?: string | null }) {
@@ -360,7 +360,7 @@ export function DeckCover(props: DeckSummary & { height: number }) {
                 heroes.map((hero) => <HeroTile key={hero.code} hero={hero} height={height} flush bare />)
               ) : (
                 <View className="flex-1 items-center justify-center bg-dusk">
-                  <Text className="text-label text-faint">No heroes yet</Text>
+                  <Text className="text-label text-faint">{w.heroNoneYet}</Text>
                 </View>
               )}
               <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: height * 0.5, ...nightFade(0, 1, foot, t) }} />
@@ -375,7 +375,7 @@ export function DeckCover(props: DeckSummary & { height: number }) {
                 </View>
               </View>
               <Text className="mt-0.5 min-w-0 text-label text-muted" numberOfLines={1}>
-                {heroNames(heroes)}
+                {heroNames(heroes, w)}
               </Text>
               <Readiness testID={`${testID}-status`} status={status} lines={2} />
               {count ? <Text className="text-label text-faint">{count}</Text> : null}

@@ -16,6 +16,7 @@ import { CONTROL_RADIUS } from "../../ui/radius.ts";
 import { usePlainTitles } from "../../ui/display-prefs.ts";
 import { touch, useUiScale } from "../../ui/ui-scale.ts";
 import { useTableTokens } from "../../ui/use-table-tokens.ts";
+import { useWords } from "../../ui/words/index.ts";
 import { ROUND_PHASES, type Rail } from "./rail.ts";
 import { NEIGHBOR_GAP, STOP_MARK, TICK, TICK_GAP } from "../chrome/top-bar-layout.ts";
 import { Text } from "../../ui/text.tsx";
@@ -73,6 +74,7 @@ export function PhaseRail({
   const glow = useAnimatedStyle(() => ({ opacity: 0.55 + 0.45 * flash.get() }));
   const round = rail.round > 0 ? `round ${rail.round}` : "";
   // The headline is the phase; Setup and the mulligan have none, so their step takes its place.
+  const w = useWords();
   const head = rail.phase || rail.current;
   const at = ROUND_PHASES.findIndex((phase) => phase.toLowerCase() === rail.phase.toLowerCase());
   // Label in Name: the spoken label starts with the visible phase ("Planning, round 1"), names the step only when it is not the phase itself,
@@ -107,7 +109,7 @@ export function PhaseRail({
         <View style={{ alignSelf: "stretch", flexDirection: "row", alignItems: "center", justifyContent: "center" }}>
           {wide && rail.phase ? (
             <View style={{ flex: 1, alignItems: "flex-end" }}>
-              <Neighbor side="previous" name={rail.previousPhase} s={s} />
+              <Neighbor side="previous" name={w.phaseName(rail.previousPhase)} s={s} />
             </View>
           ) : null}
           {head ? (
@@ -130,7 +132,7 @@ export function PhaseRail({
                   ...(t.depth === "light" ? {} : { textShadowColor: withAlphaHex(t.glow, 0.8), textShadowRadius: 10 * s, textShadowOffset: { width: 0, height: 0 } }),
                 }}
               >
-                {head}
+                {rail.phase ? w.phaseName(head) : head}
               </Text>
               {/* The S stands after the phase, in the room the floor keeps. */}
               {stopAhead ? (
@@ -142,7 +144,7 @@ export function PhaseRail({
           ) : null}
           {wide && rail.phase ? (
             <View style={{ flex: 1, alignItems: "flex-start" }}>
-              <Neighbor side="next" name={rail.nextPhase} s={s} />
+              <Neighbor side="next" name={w.phaseName(rail.nextPhase)} s={s} />
             </View>
           ) : null}
         </View>

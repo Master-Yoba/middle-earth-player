@@ -25,6 +25,7 @@ import { option, statOf, step } from "./sheet-parts.ts";
 import { questStatNow, questStatWord } from "../phases/quest-stat.ts";
 import { triggerOptions } from "./sheets.ts";
 import { currentSideQuest } from "../../rules/families/wilderland/night-quest.ts";
+import { wordsNow } from "../../ui/words/index.ts";
 
 // The commit names the quest it is to: the side quest a player made the current quest until the end of the phase (emce.side-quests-in-play), else the main quest.
 function commitTitle(game: ScenarioState, names: SheetNames): string {
@@ -109,7 +110,7 @@ export function windowSheet(game: ScenarioState, ctx: ReduceContext, legal: read
     const owed = mustCommitWords(game, names, commit, legal);
     if (owed != null) return { ...base, title: commitTitle(game, names), note: `${owed}. Tap a character to commit.`, mustCommit: owed, pass: null, passNote: null, armed: null };
     return some
-      ? { ...base, title: commitTitle(game, names), note: "Tap more characters to quest, or end the commit.", pass: "Done", passNote: "Done ends the commit.", armed: "Tap again: no one else quests" }
+      ? { ...base, title: commitTitle(game, names), note: "Tap more characters to quest, or end the commit.", pass: wordsNow().dockDone, passNote: "Done ends the commit.", armed: "Tap again: no one else quests" }
       : {
           ...base,
           title: commitTitle(game, names),
@@ -143,9 +144,9 @@ export function windowSheet(game: ScenarioState, ctx: ReduceContext, legal: read
     title: point?.title ?? "Action window",
     note: [travelActionsNote(game, triggers), point?.note, noFight, usable ? "Tap a glowing card to use it." : null, pileNote].filter((part) => part != null).join(" ") || null,
     readerNote: [travelActionsNote(game, triggers), point?.note, noFight, [readerPlays, readerUses].filter((part) => part != null).join(" ") || null, pileNote].filter((part) => part != null).join(" ") || null,
-    pass: "Pass",
+    pass: wordsNow().dockPass,
     passNote: game.seatCount > 1 ? "The game moves on once both players pass." : "Pass moves the game on.",
-    armed: "Tap again to pass",
+    armed: wordsNow().dockPassArmed,
   };
 }
 
@@ -343,7 +344,7 @@ export function responseSheet(game: ScenarioState, ctx: ReduceContext, options: 
     note: responseNote(game, names, responses?.offers ?? [], options, ctx, responses?.event ?? null),
     hide: null,
     options: [...options],
-    pass: "Pass",
+    pass: wordsNow().dockPass,
     ...(passCaution ? { passCaution } : {}),
     ...lonePreselect(options, responses?.offers ?? [], seat),
   };

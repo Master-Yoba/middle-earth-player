@@ -26,10 +26,11 @@ import type { ReduceContext } from "../../rules/engine/reduce.ts";
 import { ruleTitle } from "../cards/ledger.ts";
 import { phaseWords } from "../phases/carousel.ts";
 import { PAUSE_ROWS, stepNow, stepSaid, type PauseRow, type PauseStep } from "../phases/pause-rows.ts";
-import { pausesAt, PRESET_NOTES, PRESET_WORDS, presetChange, presetOf, stepChange, STOP_PRESETS, type PresetChoice } from "../phases/stop-presets.ts";
+import { pausesAt, PRESET_NOTES, PRESET_WORDS, presetChange, presetOf, presetWords, stepChange, STOP_PRESETS, type PresetChoice } from "../phases/stop-presets.ts";
 import type { TableStore } from "../store/store.ts";
 import { CLOSE_CLEAR, PanelClose } from "./reading-panels.tsx";
 import { usePanelFocus } from "./use-panel-focus.ts";
+import { useWords } from "../../ui/words/index.ts";
 
 // Where the frame is short the panel is this wide at most (table-layers.tsx), so the phases flow three lines deep.
 export const PAUSES_FLOW_MAX = 800;
@@ -40,7 +41,6 @@ export const PAUSES_COLUMN_WIDTH = 410;
 // The column of the phases' names, and a step's mark inside its 44 pt target.
 const NAME = 92;
 const MARK = 34;
-const LEGEND = ["Pauses", "Passes", "Always asks"] as const;
 
 const choose = (preset: PresetChoice) => {
   if (preset !== "custom") tableSettings.getState().update(presetChange(preset));
@@ -71,6 +71,7 @@ function Step({ row, step, pauses, now }: { row: PauseRow; step: PauseStep; paus
   const t = useTableTokens();
   const s = useUiScale();
   const ring = useFocusRing();
+  const w = useWords();
   const on = step.locked || pauses;
   // A pause wears the settings' own highlight, the lit silver of a switch that is on (setting-switch.tsx), never the dock's gold; a locked step is the quieter silver line.
   const fill = step.locked ? { backgroundColor: t.accentLine } : pauses ? onFill(t) : { backgroundColor: "transparent" };
@@ -95,7 +96,7 @@ function Step({ row, step, pauses, now }: { row: PauseRow; step: PauseStep; paus
         </Pressable>
       )}
       <Text importantForAccessibility="no" aria-hidden className={now ? "text-label font-semibold underline" : "text-label"} numberOfLines={1} style={{ color: on || now ? t.bone : t.muted }}>
-        {step.short}
+        {w.pauseShort(step.id)}
       </Text>
     </View>
   );
@@ -105,6 +106,8 @@ function Step({ row, step, pauses, now }: { row: PauseRow; step: PauseStep; paus
 function Legend() {
   const t = useTableTokens();
   const s = useUiScale();
+  const w = useWords();
+  const legend = [w.pausesLegendPauses, w.pausesLegendPasses, w.pausesLegendAsks];
   const dot = { width: 18 * s, height: 18 * s, borderRadius: 9 * s, alignItems: "center", justifyContent: "center" } as const;
   const marks = [
     <View key="pauses" style={{ ...dot, ...onFill(t) }}>
@@ -117,7 +120,7 @@ function Legend() {
   ];
   return (
     <View testID="stops-legend" className="flex-row flex-wrap" style={{ gap: 16 * s, marginTop: 8 * s, paddingLeft: 4 * s }}>
-      {LEGEND.map((word, at) => (
+      {legend.map((word, at) => (
         <View key={word} className="flex-row items-center" style={{ gap: 6 * s }}>
           {marks[at]}
           <Text className="text-label" style={{ color: t.muted }}>
@@ -132,9 +135,10 @@ function Legend() {
 // The steps of one phase in words, as the turn reference has them: each step's rule titles, then what the player decides there. The step the game is in is bone.
 function PhaseSteps({ store, ctx, phase }: { store: TableStore; ctx: ReduceContext; phase: string }) {
   const s = useUiScale();
+  const w = useWords();
   // The same list for the same game (phaseWords keeps it), so a change elsewhere in the store draws nothing here.
   const steps = useStore(store, (state) => phaseWords(state.game, ctx, phase, ruleTitle));
-  const marks = (PAUSE_ROWS.find((row) => row.phase === phase)?.steps ?? []).map((step) => `${step.short}: ${step.title.charAt(0).toLowerCase()}${step.title.slice(1)}`).join(" \u00B7 ");
+  const marks = (PAUSE_ROWS.find((row) => row.phase === phase)?.steps ?? []).map((step) => `${w.pauseShort(step.id)}: ${step.title.charAt(0).toLowerCase()}${step.title.slice(1)}`).join(" \u00B7 ");
   return (
     <View testID={`stops-steps-${phase.toLowerCase()}`} style={{ paddingHorizontal: 10 * s, paddingBottom: 8 * s, gap: 6 * s }}>
       {steps.map((step) => (
@@ -160,6 +164,7 @@ function Phase({ row, now, here, open, flow, onOpen, children }: { row: PauseRow
   const t = useTableTokens();
   const s = useUiScale();
   const ring = useFocusRing();
+  const w = useWords();
   const stopsOn = useStore(tableSettings, (state) => state.settings.stopsOn);
   const stops = useStore(tableSettings, (state) => state.settings.stops);
   return (
@@ -175,10 +180,10 @@ function Phase({ row, now, here, open, flow, onOpen, children }: { row: PauseRow
           aria-expanded={open}
           onPress={onOpen}
           className="flex-row items-center"
-          style={{ width: NAME * s, minHeight: touch(s, 44), gap: 6 * s, ...ring.style }}
+          style={{ width: Number(w.pausesNameColumn(NAME)) * s, minHeight: touch(s, 44), gap: 6 * s, ...ring.style }}
         >
           <Text className="text-body font-semibold" numberOfLines={1} style={{ color: here || open ? t.bone : t.muted }}>
-            {row.phase}
+            {w.phaseName(row.phase)}
           </Text>
           <Chevron open={open} color={t.muted} />
         </Pressable>
@@ -200,6 +205,7 @@ function Phase({ row, now, here, open, flow, onOpen, children }: { row: PauseRow
 export function PausesPanel({ store, ctx, flow, height, onClose }: { store: TableStore; ctx: ReduceContext; flow: boolean; height: number | null; onClose: () => void }) {
   const s = useUiScale();
   const focus = usePanelFocus();
+  const w = useWords();
   const choice = useStore(tableSettings, (state) => presetOf(state.settings));
   // Read here so only an open panel looks at the game.
   const now = useStore(store, (state) => stepNow(state.game));
@@ -215,7 +221,7 @@ export function PausesPanel({ store, ctx, flow, height, onClose }: { store: Tabl
   }, []);
   const presets = (
     <View testID="stops-presets" style={flow ? { flex: 1 } : { paddingTop: 6 * s }}>
-      <Segmented options={STOP_PRESETS} value={choice} onChange={choose} testIDPrefix="stops-preset" accessibilityLabel="How often the table pauses" stretch words={PRESET_WORDS} labels={PRESET_SAID} />
+      <Segmented options={STOP_PRESETS} value={choice} onChange={choose} testIDPrefix="stops-preset" accessibilityLabel="How often the table pauses" stretch words={presetWords(w)} labels={PRESET_SAID} />
     </View>
   );
   return (
@@ -224,7 +230,7 @@ export function PausesPanel({ store, ctx, flow, height, onClose }: { store: Tabl
       <View className="flex-row items-center" style={{ paddingRight: (CLOSE_CLEAR + (flow ? 8 : 0)) * s, minHeight: 32 * s, gap: 12 * s, marginBottom: flow ? 6 * s : 0 }}>
         <View ref={head} tabIndex={-1} style={{ outlineWidth: 0 }}>
           <Text ref={focus} accessibilityRole="header" className="font-display text-title text-bone">
-            Pauses
+            {w.pausesTitle}
           </Text>
         </View>
         {flow ? presets : null}
@@ -232,7 +238,7 @@ export function PausesPanel({ store, ctx, flow, height, onClose }: { store: Tabl
       <PanelClose testID="stops-close" onPress={onClose} paper={false} />
       <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} showsVerticalScrollIndicator persistentScrollbar>
         {flow ? null : presets}
-        {flow ? null : <SectionHeading title={`Round ${round}`} testID="stops-round" />}
+        {flow ? null : <SectionHeading title={w.pausesRound(round)} testID="stops-round" />}
         <View className="flex-row flex-wrap" style={{ gap: 4 * s }}>
           {/* Where the phases flow, an opened phase stands alone with its steps in words, so they have the room; a tap on its name brings the seven back. */}
           {PAUSE_ROWS.filter((row) => !flow || opened == null || row.phase === opened).map((row) => (

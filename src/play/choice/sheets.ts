@@ -80,6 +80,7 @@ import { mordorRow } from "./mordor-sheets.ts";
 import { crownRow } from "./crown-sheets.ts";
 import { fordsTimeCount, withCount } from "./ring-maker-sheets.ts";
 import { TIMING_WORDS, type SheetStat, type PickOption, type Sheet, type SheetNames, type TriggerOption } from "./sheet-types.ts";
+import { wordsNow } from "../../ui/words/index.ts";
 
 function lineOf(effect: Effect | undefined, names: SheetNames): string | null {
   const id = effect?.lines[0];
@@ -318,7 +319,7 @@ export function sheetFor(game: ScenarioState, ctx: ReduceContext, legal: readonl
           printed: chosen?.bare ? null : lineOf(asker ?? effect, names),
           ...(chosen?.bare ? { bare: true as const } : {}),
           verb: "Choose",
-          confirm: "Confirm",
+          confirm: wordsNow().dockConfirm,
           // The Embassy's pair: the Read button opens the player card and the encounter card it is paired with.
           ...(embassyPairCards(game).length > 0 ? { about: embassyPairCards(game) } : {}),
           alternative: stop ? { label: stop.label, intent: { type: "Choose", optionId: stop.optionId }, caution: stop.caution } : null,
@@ -398,7 +399,7 @@ export function sheetFor(game: ScenarioState, ctx: ReduceContext, legal: readonl
         note: heathLookNote(game, window.cardIds) ?? lookNote(game, window.cardIds, window.seat, window.side),
         verb: "",
         options: [],
-        primary: { label: "Done", intent: { type: "Pass" } },
+        primary: { label: wordsNow().dockDone, intent: { type: "Pass" } },
         alternative: null,
         about: window.cardIds,
       };

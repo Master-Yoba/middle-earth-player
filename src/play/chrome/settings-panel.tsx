@@ -47,11 +47,11 @@ export function SettingsPanel({
     <View ref={panel} testID="settings-panel" collapsable={false} style={{ flexShrink: 1 }} onLayout={onPanelLayout}>
       <View className="flex-row flex-wrap items-center justify-between" style={{ paddingRight: CLOSE_CLEAR * s, columnGap: 8 * s }}>
         <Text ref={focus} accessibilityRole="header" className="font-display text-title text-bone">
-          Table settings
+          {w.menuSettings}
         </Text>
         {/* The word lines up with the title's left edge when it wraps under it: a text button pads its own target, and its right pad keeps the word clear of the ✕. */}
         <View className="-ml-3">
-          <TextButton tone="accent" label="All settings" accessibilityLabel="All settings. Opens Settings and leaves the table" testID="settings-all" onPress={onAllSettings} />
+          <TextButton tone="accent" label={w.panelAllSettings} accessibilityLabel={`${w.panelAllSettings}. Opens Settings and leaves the table`} testID="settings-all" onPress={onAllSettings} />
         </View>
       </View>
       <PanelClose testID="settings-close" onPress={onClose} paper={false} />

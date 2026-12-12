@@ -2,8 +2,9 @@
 // reads the order and the words. The testIDs are the ones the controls had in the bar, so a test taps `table-menu`
 // and then the same id.
 import type { IconName } from "../../ui/icon-map.ts";
-import { setAsideLabel, setAsideSaid } from "../words/list.ts";
+import { setAsideSaid } from "../words/list.ts";
 import { offerLinkHint, offerLinkLabel, offerTitle } from "../../ui/update/offer.ts";
+import { wordsNow, type Words } from "../../ui/words/index.ts";
 
 /** What the menu needs of the table's navigation: the word the table's back control names the screen it leads to. */
 export type MenuNav = { backLabel: string; backAccessibilityLabel: string };
@@ -30,15 +31,15 @@ export type MenuItem = {
  * `without` leaves out the rows a game has nothing behind: Set aside while its list holds no card (`setAside` 0, src/play/store/set-aside.ts), Booklet for a cycle's scenario, the Setup card where there is none, Copy game state while Bug report tools is off. `update` is the version
  * on offer (src/ui/update/offer.ts): its row heads the menu, since the table shows no update ribbon (docs/design-system-table.md, Table menu).
  */
-export function menuItems(nav: MenuNav, without?: readonly MenuItemId[], update?: string | null, setAside = 0, pauses?: string): readonly MenuItem[] {
+export function menuItems(nav: MenuNav, without?: readonly MenuItemId[], update?: string | null, setAside = 0, pauses?: string, w: Words = wordsNow()): readonly MenuItem[] {
   const offer: MenuItem[] = update
     ? [
         {
           id: "update",
           testID: "update-open",
-          label: offerTitle(update),
-          accessibilityLabel: offerLinkLabel(update),
-          accessibilityHint: `${offerLinkHint()}. The game is saved`,
+          label: offerTitle(update, w),
+          accessibilityLabel: offerLinkLabel(update, w),
+          accessibilityHint: `${offerLinkHint(w)}. The game is saved`,
           icon: "oneRing",
           tone: "accent",
         },
@@ -46,25 +47,25 @@ export function menuItems(nav: MenuNav, without?: readonly MenuItemId[], update?
     : [];
   const rows: MenuItem[] = [
     ...offer,
-    { id: "log", testID: "log-open", label: "Log", accessibilityLabel: "This round's log", icon: null },
+    { id: "log", testID: "log-open", label: w.menuLog, accessibilityLabel: "This round's log", icon: null },
     // The set-aside cards the players may read, and how many lie facedown (reading-panels.tsx, SetAsideList). The count is the list's, so a hidden card adds one and no name.
-    { id: "setAside", testID: "set-aside-open", label: setAsideLabel(setAside), accessibilityLabel: setAsideSaid(setAside), accessibilityHint: "Lists the cards that are set aside", icon: null },
-    { id: "rules", testID: "rules-open", label: "Rules", accessibilityLabel: "Look up a rule", icon: null },
-    { id: "booklet", testID: "booklet-open", label: "Booklet", accessibilityLabel: "Open the booklet", icon: null },
+    { id: "setAside", testID: "set-aside-open", label: w.menuSetAside(setAside), accessibilityLabel: setAsideSaid(setAside), accessibilityHint: "Lists the cards that are set aside", icon: null },
+    { id: "rules", testID: "rules-open", label: w.menuRules, accessibilityLabel: "Look up a rule", icon: null },
+    { id: "booklet", testID: "booklet-open", label: w.menuBooklet, accessibilityLabel: "Open the booklet", icon: null },
     // The scenario's campaign card, its Setup side, shown large (user request, 2026-11-01).
-    { id: "setup", testID: "setup-card-open", label: "Setup card", accessibilityLabel: "Show the scenario's setup card", icon: null },
+    { id: "setup", testID: "setup-card-open", label: w.menuSetup, accessibilityLabel: "Show the scenario's setup card", icon: null },
     // The Pauses panel (pauses-panel.tsx): where the table pauses for the player in a round.
-    { id: "stops", testID: "stops-open", label: pauses ? `Pauses \u00B7 ${pauses}` : "Pauses", accessibilityLabel: pauses ? `Pauses: ${pauses}` : "Pauses", accessibilityHint: "Opens the panel to pick where the table pauses", icon: null },
-    { id: "settings", testID: "settings-open", label: "Table settings", accessibilityLabel: "Table settings", accessibilityHint: "Opens the table settings", icon: null },
+    { id: "stops", testID: "stops-open", label: pauses ? w.menuPausesWith(pauses) : w.menuPauses, accessibilityLabel: pauses ? `Pauses: ${pauses}` : "Pauses", accessibilityHint: "Opens the panel to pick where the table pauses", icon: null },
+    { id: "settings", testID: "settings-open", label: w.menuSettings, accessibilityLabel: w.menuSettings, accessibilityHint: "Opens the table settings", icon: null },
     // Bug report tools (docs/design-system.md, Settings): the whole game as JSON on the clipboard, for a bug report. The table leaves the row out while the setting is off.
-    { id: "debug", testID: "debug-copy", label: "Copy game state", accessibilityLabel: "Copy the game state", accessibilityHint: "Copies the whole game as text, hidden cards included", icon: null },
+    { id: "debug", testID: "debug-copy", label: w.menuDebug, accessibilityLabel: "Copy the game state", accessibilityHint: "Copies the whole game as text, hidden cards included", icon: null },
     // Gives the scenario up: the game is lost and its outcome opens (the table asks first). Danger, like Leave the table.
-    { id: "resign", testID: "resign-open", label: "Resign", accessibilityLabel: "Resign the scenario", accessibilityHint: "Ends the scenario as lost, after you confirm", icon: null, tone: "danger" },
+    { id: "resign", testID: "resign-open", label: w.menuResign, accessibilityLabel: "Resign the scenario", accessibilityHint: "Ends the scenario as lost, after you confirm", icon: null, tone: "danger" },
     {
       id: "leave",
       testID: "table-back",
-      label: "Leave the table",
-      accessibilityLabel: `Leave the table. ${nav.backAccessibilityLabel}`,
+      label: w.menuLeave,
+      accessibilityLabel: `${w.menuLeave}. ${nav.backAccessibilityLabel}`,
       accessibilityHint: "The game is saved",
       icon: null,
       glyph: "leave",

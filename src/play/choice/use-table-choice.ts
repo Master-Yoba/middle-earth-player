@@ -31,6 +31,7 @@ import { readerDock } from "./reader-moment.ts";
 import { useReaderChoice } from "./use-reader-choice.ts";
 import type { Sheet, SheetNames, Unavailable } from "./sheet-types.ts";
 import { dockExtras } from "./dock/extras.ts";
+import { useWords } from "../../ui/words/index.ts";
 import { withConfirmTime } from "./dock/one-press.ts";
 import { usePeeking } from "../store/use-peek.ts";
 import { useStable } from "../../ui/use-stable.ts";
@@ -126,6 +127,7 @@ export function useTableChoice({
   // A screen over the table holds the moment (the quest advance screen): the table answers nothing for the player meanwhile, and the options sit on that screen, so the dock's waiting words say "above" (dockFor, surface panel).
   hold?: boolean;
 }): TableChoice {
+  const w = useWords();
   const game = useStore(store, (state) => state.game);
   const legal = useStore(store, (state) => state.legal);
   const moment = useStore(store, (state) => state.moment);
@@ -183,7 +185,7 @@ export function useTableChoice({
   const single = only != null;
   const choice = useMemo(() => choiceFor(sheet, held, only), [sheet, held, only]);
   // The pass to the next pause, on a step window the table could pass, named by the pause it runs to (stops.ts). It is offered while stops are on, naming where the run ends at the latest (a choice on the way ends it sooner).
-  const run = useMemo(() => runWords(game, settings, pointTitle), [game, settings]);
+  const run = useMemo(() => runWords(game, settings, pointTitle, w), [game, settings, w]);
   const stopPass = run.button != null && !live && !single && passableWindow(game, sheet, legal) ? `Tap again: skip to ${run.end}` : null;
   const stopWord = run.button;
   // The top bar's Next (pause-trail.ts) while the game is at a window.
@@ -192,9 +194,9 @@ export function useTableChoice({
   }, [run.top]);
   // At one of the player's pauses the dock says so, with the control that turns it off or puts it back (phases/pause-reason.ts).
   const off = useStore(pauseTrail, (state) => state.off);
-  const reason = useMemo(() => (live ? null : reasonFor(pauseReason({ game, sheet, legal, settings, off }))), [live, game, sheet, legal, settings, off]);
+  const reason = useMemo(() => (live ? null : reasonFor(pauseReason({ game, sheet, legal, settings, off, w }), w)), [live, game, sheet, legal, settings, off, w]);
   const free = useMemo(() => new Set(sheet.kind === "trigger" && game.window?.kind === "response" ? sheet.options.filter((item) => isFreeResponse(effectById(ctx, item.effectId))).map((item) => item.effectId) : []), [sheet, game, ctx]);
-  const plainDock = dockFor(sheet, choice, table, { overlay: live != null, passLegal, surface: panelOpen || hold ? "panel" : "table", single, stopPass, stopWord, free });
+  const plainDock = dockFor(sheet, choice, table, { overlay: live != null, passLegal, surface: panelOpen || hold ? "panel" : "table", single, stopPass, stopWord, free, w });
   // No card glows on a reader's table: the sentence under a waiting primary names the list instead (reader-moment.ts, readerDock).
   const dock = withReason(readerDock(withConfirmTime(plainDock, confirmTime), sheet, readerMode), reason);
   const readout = useMemo(() => readoutFor(game, ctx, sheet, choice, names.card), [game, ctx, sheet, choice, names]);
@@ -416,7 +418,7 @@ export function useTableChoice({
   const dropOnTable = useStable(onDrop);
 
   // The dock's extra buttons (dock/extras.ts).
-  const undoButton: DockExtra | null = !live && (canUndo || picking) ? { label: "Undo", testID: "table-undo", accessibilityHint: picking ? "Puts back this pick" : "Takes back your last choice", onPress: undo } : null;
+  const undoButton: DockExtra | null = !live && (canUndo || picking) ? { label: w.dockUndo, testID: "table-undo", accessibilityHint: picking ? "Puts back this pick" : "Takes back your last choice", onPress: undo } : null;
   const extras = dockExtras({
     sheet,
     undoButton,
@@ -426,6 +428,7 @@ export function useTableChoice({
     onList: () => setListed(sheet.key),
     onCommit: () => open(commitSheet(game, ctx, names), true),
     onActions: () => open(actionsSheet(game, ctx, legal, names), true),
+    w,
     onChoose: () => setFolded(null),
   });
 

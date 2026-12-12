@@ -256,7 +256,7 @@ export function SeatPicker({
                 <Label tone="muted">{w.seatNotApplied}</Label>
                 <Label tone="muted" className="mt-0.5">
                   {notAppliedCards(pickedDeck, inactive)
-                    .map((card) => `${nameOf(card.code)}: ${notAppliedWords(card.code, typeOf(card.code)).toLowerCase()}`)
+                    .map((card) => `${nameOf(card.code)}: ${notAppliedWords(card.code, typeOf(card.code), undefined, w).toLowerCase()}`)
                     .join(" · ")}
                 </Label>
               </View>

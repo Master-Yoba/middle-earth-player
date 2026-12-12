@@ -2,6 +2,7 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 
+import { useWords } from "../../../ui/words";
 import { BodyText, NavBar, Screen } from "../../kit/chrome";
 import { bookletParams, scenarioName } from "../../data/campaign-data";
 import { useDatabases } from "../../data/databases";
@@ -11,20 +12,21 @@ import { TableLoading } from "../../table/loading";
 import { TableView, type TableNav } from "../../table/view";
 import { TableMusic } from "../../../play/chrome/table-music";
 import { continueTable, restartTable, sessionStore, useTableSessionAfterPaint } from "../../session/table-session";
-import { DROPPED_SAVE, MISSING_GAME, STALE_CLOSED } from "../../session/stale-words";
+import { droppedSave, missingGame, staleClosed } from "../../session/stale-words";
 import { useStaleChoice } from "../../session/use-stale-choice";
 import { StaleSheet } from "../../table/stale-sheet";
 
 // What a choice answers when the route has no save id: nothing to continue.
-const MISSING = { ok: false, message: MISSING_GAME } as const;
+const missing = () => ({ ok: false, message: missingGame() }) as const;
 
 export default function TableScreen() {
   const router = useRouter();
+  const w = useWords();
   const params = useLocalSearchParams<{ saveId: string; landing?: string }>();
   const saveId = routeCode(params.saveId);
   const { catalog, user } = useDatabases();
   // Each choice of the stale sheet runs once after a paint and opens the save again; a refusal stays on the sheet with its sentence (use-stale-choice.ts).
-  const choice = useStaleChoice({ continue: () => (saveId ? continueTable(catalog, user, saveId) : MISSING), restart: () => (saveId ? restartTable(catalog, user, saveId) : MISSING) });
+  const choice = useStaleChoice({ continue: () => (saveId ? continueTable(catalog, user, saveId) : missing()), restart: () => (saveId ? restartTable(catalog, user, saveId) : missing()) });
   // Opened once per save, after the first paint (null until then): the store holds the game from here on, and each accepted intent is
   // written to user.db.
   const session = useTableSessionAfterPaint(saveId, choice.attempt);
@@ -41,7 +43,7 @@ export default function TableScreen() {
   }
   if (!saveId || !session || !session.ok || !table) {
     const stale = session?.ok === false && session.reason === "stale";
-    const sentence = stale ? STALE_CLOSED : session?.ok === false && session.reason === "dropped" ? DROPPED_SAVE : "No scenario is open.";
+    const sentence = stale ? staleClosed(w) : session?.ok === false && session.reason === "dropped" ? droppedSave(w) : w.tableNoScenario;
     const leave = () => goBack(router, saveId ? { pathname: "/path/[saveId]", params: { saveId } } : "/");
     return (
       <Screen testID="table" scene="calm">

@@ -13,6 +13,7 @@ import { printedOf } from "../../rules/core/printed.ts";
 import { damageOutcome } from "../store/foresight.ts";
 import { option, step } from "./sheet-parts.ts";
 import type { LookRow, MultiSheet, PickSheet, Sheet, SheetNames } from "./sheet-types.ts";
+import { wordsNow } from "../../ui/words/index.ts";
 
 /** The success symbols a card prints: the engine's own count (families/sea/sailing.ts), which the table's marks, rows and total all read. */
 export const successOf = successSymbols;
@@ -97,7 +98,7 @@ export function sailingLookSheet(game: ScenarioState, ctx: ReduceContext, names:
     verb: "",
     options: [],
     look: lookRows(game, ctx, names),
-    primary: { label: "Done", intent: { type: "Choose", optionId: "done" } },
+    primary: { label: wordsNow().dockDone, intent: { type: "Choose", optionId: "done" } },
     alternative: null,
     selectionMade: true,
   };

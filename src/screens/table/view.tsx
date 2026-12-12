@@ -28,6 +28,7 @@ import { TableLayers } from "../../play/chrome/table-layers";
 import { openReading, type Reading } from "../../play/chrome/reading";
 import { stopAheadOf } from "../../play/phases/carousel";
 import { useLook } from "../../ui/display-prefs";
+import { useWords } from "../../ui/words";
 import { tableSettings } from "../../ui/table-settings";
 import { useKeepAwake } from "../../play/chrome/use-keep-awake";
 import { UpdateTableMenu, type TableMenuRow } from "./update-menu";
@@ -215,12 +216,12 @@ export function TableView({ session, store, clock, nav, intents }: { session: Op
   // The printed facts, the preview opener, the pile taps, the Heading dial and the Island Map chip (use-table-wiring.ts).
   const { facts, success, onPreview, onPile, headingDial, island } = useTableWiring({ store, ctx, game, setReading, setPreview });
   // The stage the quest just advanced to, shown large until Progress (src/play/readouts/quest-advance.ts); the table answers nothing meanwhile.
-  const advance = useQuestAdvance(store);
+  const w = useWords(), advance = useQuestAdvance(store);
   const choice = useTableChoice({ store, ctx, names, beats, onPreview, onPile, onOutcome, hold: advance.held });
   // A card shown large reads its picture from the cache, so it is described again when a file lands (pictureAt) while it is up.
   const revision = useImageRevision(preview != null || advance.shown != null);
   // The quiet pills: Undo and up to two others, or Undo and More, or every one behind More at a larger text size when the room is short (dock/extras.ts); More opens a popover (dock/more.tsx).
-  const aidsFolded = foldAids({ height: screen.height, s, text: screen.fontScale, insets, width: dockTextWidth(commandWidthOf(screen.width, s), s), trayOpen: choice.panelOpen, dock: choice.dock, readout: choice.readout, refusal, extras: choice.extras });
+  const aidsFolded = foldAids({ height: screen.height, s, text: screen.fontScale, insets, width: dockTextWidth(commandWidthOf(screen.width, s), s), trayOpen: choice.panelOpen, dock: choice.dock, readout: choice.readout, refusal, extras: choice.extras, w });
   const pills = dockPills(choice.extras, aidsFolded);
   const scale = useMemo(() => questScaleOf(game, ctx, choice.readout), [game, ctx, choice.readout]);
   const more = useMorePopover(pills.more.length, choice.resetKey);
@@ -278,7 +279,7 @@ export function TableView({ session, store, clock, nav, intents }: { session: Op
     landscape: session.world.cards.get(code)?.type === "quest",
     // A revealed quest stage reads its B side.
     text: (key !== code ? sideText(code, "B") : null) ?? session.facts.get(code)?.text ?? standInText(session.world.cards, code, (base) => session.facts.get(base)?.text ?? null),
-    notApplied: lostIsland(key) ? null : notApplied(code, session.world.cards.get(code)?.type, session.facts.get(code)?.text ?? null),
+    notApplied: lostIsland(key) ? null : notApplied(code, session.world.cards.get(code)?.type, session.facts.get(code)?.text ?? null, undefined, w),
   });
   const advancedCard = advance.shown ? game.cards[advance.shown.stageId] : undefined;
   // The stage's side A, when the advance screen offers it, and the side it opens on (quest-advance.ts advanceSides).
@@ -452,7 +453,7 @@ export function TableView({ session, store, clock, nav, intents }: { session: Op
           opensOn={sides?.opensOn ?? "B"}
           revealed={advance.shown.revealed ? revealLines(advance.shown.revealed, (id) => nameOfCard(game.cards, id, nameOf)) : []}
           words={advanceWords(game, ctx, advance.shown.stageId, nameOf(advancedCard.code), ledgerLine, advance.shown.also, nameOf, advance.shown.back)}
-          button={advanceButton(game, ctx, advance.shown, ledgerLine, resumed)}
+          button={advanceButton(game, ctx, advance.shown, ledgerLine, resumed, w)}
           asks={advance.asks} grid={advance.asks ? advanceGrid(game, ctx, nameOf) : null}
           choice={choice}
           picture={pictureOf}

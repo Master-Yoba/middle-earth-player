@@ -246,7 +246,7 @@ function FanMadeLines({ fanMade }: { fanMade: NonNullable<CardRow["fanMade"]> })
  */
 export function CardFacts({ row, noteUnapplied = true }: { row: CardRow; noteUnapplied?: boolean }) {
   const w = useWords();
-  const unapplied: NotApplied | null = noteUnapplied ? notApplied(row.code, row.typeCode, row.errata ?? row.text) : null;
+  const unapplied: NotApplied | null = noteUnapplied ? notApplied(row.code, row.typeCode, row.errata ?? row.text, undefined, w) : null;
   const cost = costOrThreat(row);
   const stats: { label: string; value: string; icon: IconName }[] = [
     ...(cost ? [{ label: cost.stat === "cost" ? w.plStatCost : w.plStatThreat, value: cost.value, icon: cost.stat }] : []),

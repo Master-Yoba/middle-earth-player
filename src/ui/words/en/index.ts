@@ -17,6 +17,11 @@ import { deckList } from "./deck-list.ts";
 import { collection } from "./collection.ts";
 import { cards } from "./cards.ts";
 import { rules } from "./rules.ts";
+import { table } from "./table.ts";
+import { stale } from "./stale.ts";
+import { shortcuts } from "./shortcuts.ts";
+import { pauses } from "./pauses.ts";
+import { dock } from "./dock.ts";
 
-export const AREAS = { settings, settingsPages, settingsStorage, sheets, browser, update, account, home, campaign, briefing, log, resolution, history, deck, deckList, collection, cards, rules } as const;
-export const en = { ...settings, ...settingsPages, ...settingsStorage, ...sheets, ...browser, ...update, ...account, ...home, ...campaign, ...briefing, ...log, ...resolution, ...history, ...deck, ...deckList, ...collection, ...cards, ...rules };
+export const AREAS = { settings, settingsPages, settingsStorage, sheets, browser, update, account, home, campaign, briefing, log, resolution, history, deck, deckList, collection, cards, rules, table, stale, shortcuts, pauses, dock } as const;
+export const en = { ...settings, ...settingsPages, ...settingsStorage, ...sheets, ...browser, ...update, ...account, ...home, ...campaign, ...briefing, ...log, ...resolution, ...history, ...deck, ...deckList, ...collection, ...cards, ...rules, ...table, ...stale, ...shortcuts, ...pauses, ...dock };

@@ -31,6 +31,7 @@ import { backDetail, backEyebrow, backFrom } from "./quest-reset.ts";
 import { flagWords } from "../words/table-flags.ts";
 import { listAnd } from "../words/list.ts";
 import type { EngineStep } from "../../rules/core/intents.ts";
+import { wordsNow, type Words } from "../../ui/words/index.ts";
 import { effectById } from "../../rules/windows/listen.ts";
 
 /**
@@ -182,11 +183,12 @@ export function advanceButton(
   advance: QuestAdvance,
   line: (id: string) => string | null,
   resumed?: boolean,
+  w: Words = wordsNow(),
 ): { label: string; hint: string } {
-  if (isOpening(advance)) return game.round <= 1 && !resumed ? { label: "Begin", hint: "Begins the game at the table" } : { label: "Continue", hint: "Back to the table" };
+  if (isOpening(advance)) return game.round <= 1 && !resumed ? { label: w.advanceBegin, hint: "Begins the game at the table" } : { label: w.advanceContinue, hint: "Back to the table" };
   // The stage is read as the seat that holds it sees it, as its words are (advanceWords): a hold on another seat's stage does not hold this one. A stage a player is trapped at only goes back to the table.
-  if (isTrapStage(game, advance.stageId) || advanceHold(viewOf(game, stageSeat(game, advance.stageId) ?? undefined), ctx, line)) return { label: "Continue", hint: "Back to the table" };
-  return { label: "Progress", hint: "Back to the table" };
+  if (isTrapStage(game, advance.stageId) || advanceHold(viewOf(game, stageSeat(game, advance.stageId) ?? undefined), ctx, line)) return { label: w.advanceContinue, hint: "Back to the table" };
+  return { label: w.advanceProgress, hint: "Back to the table" };
 }
 
 /**

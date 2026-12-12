@@ -14,6 +14,8 @@
 // Seat (a player's place) = giocatore; Deal (a scenario) = distribuisci; Path (the campaign path) = percorso; Table = tavolo; Standalone (a game outside a campaign) = indipendente; the traits Adaptation, Ring-bearer and the words boon / burden / Campaign Pool stay English.
 // True solo = Solitario; Two-handed = A due mani; fold / unfold (a section) = chiudi / apri; Source (Official / Fan-made) = Fonte (Ufficiali / Fan-made, as the Storage rows say it).
 // Side deck = mazzo di scorta (the mark on a card: Scorta); pool = pool; stats = Costo, Minaccia, Volontà, Attacco, Difesa, Punti ferita, Ingaggio, Punti missione; MotK heroes = Eroi MotK; loot = bottino; pack = pacchetto; cycle = ciclo.
+// Table chrome: Log (this round's) = Registro; Pauses = Pause; Set aside = Messe da parte; Setup card = Carta di preparazione; Resign = Arrenditi; the phases = Risorse, Pianificazione, Missione, Viaggio, Incontri, Combattimento, Ripristino;
+// Pass = Passa; Done = Fatto; Confirm = Conferma; Skip to = Salta a; Victory display = Area vittoria; Not applied = Non applicato; Side A / B = Lato A / B.
 import type { en } from "../en/index.ts";
 import type { WordsOf } from "../types.ts";
 import { settings } from "./settings.ts";
@@ -34,6 +36,11 @@ import { deckList } from "./deck-list.ts";
 import { collection } from "./collection.ts";
 import { cards } from "./cards.ts";
 import { rules } from "./rules.ts";
+import { table } from "./table.ts";
+import { stale } from "./stale.ts";
+import { shortcuts } from "./shortcuts.ts";
+import { pauses } from "./pauses.ts";
+import { dock } from "./dock.ts";
 
-export const AREAS = { settings, settingsPages, settingsStorage, sheets, browser, update, account, home, campaign, briefing, log, resolution, history, deck, deckList, collection, cards, rules } as const;
-export const it: WordsOf<typeof en> = { ...settings, ...settingsPages, ...settingsStorage, ...sheets, ...browser, ...update, ...account, ...home, ...campaign, ...briefing, ...log, ...resolution, ...history, ...deck, ...deckList, ...collection, ...cards, ...rules };
+export const AREAS = { settings, settingsPages, settingsStorage, sheets, browser, update, account, home, campaign, briefing, log, resolution, history, deck, deckList, collection, cards, rules, table, stale, shortcuts, pauses, dock } as const;
+export const it: WordsOf<typeof en> = { ...settings, ...settingsPages, ...settingsStorage, ...sheets, ...browser, ...update, ...account, ...home, ...campaign, ...briefing, ...log, ...resolution, ...history, ...deck, ...deckList, ...collection, ...cards, ...rules, ...table, ...stale, ...shortcuts, ...pauses, ...dock };

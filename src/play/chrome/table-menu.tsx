@@ -10,6 +10,7 @@ import { GlassIconButton } from "../../ui/buttons.tsx";
 import { PopoverFrame, PopoverRow, type PressableRef } from "../../ui/popover-frame.tsx";
 import { tableSettings } from "../../ui/table-settings.ts";
 import { useUiScale } from "../../ui/ui-scale.ts";
+import { useWords } from "../../ui/words/index.ts";
 import { presetOf, presetWord } from "../phases/stop-presets.ts";
 import { menuItems, type MenuItemId, type MenuNav } from "./table-menu-items.ts";
 
@@ -41,9 +42,10 @@ export function TableMenu({ open, nav, without, update, setAside, top, right, bo
   // Focus moves to the first row when the menu opens, so a screen reader starts inside it.
   const first = useRef<PressableRef>(null);
   const s = useUiScale();
+  const w = useWords();
   const { height } = useWindowDimensions();
   // The Pauses row names the preset in use, so a phone, which has no Pauses button, shows it too.
-  const pauses = useStore(tableSettings, (state) => presetWord(presetOf(state.settings)));
+  const pauses = useStore(tableSettings, (state) => presetWord(presetOf(state.settings), w));
   return (
     <PopoverFrame
       open={open}
@@ -57,7 +59,7 @@ export function TableMenu({ open, nav, without, update, setAside, top, right, bo
       maxHeight={height - top - bottom}
       onClose={onClose}
     >
-      {menuItems(nav, without, update, setAside ?? 0, pauses).map((item, index) => (
+      {menuItems(nav, without, update, setAside ?? 0, pauses, w).map((item, index) => (
         // Leaving stands apart from the rows that open something over the table: 8 pt of space, and its word in danger.
         <View key={item.id} style={item.id === "leave" ? { marginTop: 8 * s } : undefined}>
           <PopoverRow item={item} rowRef={index === 0 ? first : undefined} onPress={() => onSelect(item.id)} />

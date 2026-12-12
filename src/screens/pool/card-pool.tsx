@@ -203,7 +203,7 @@ export function CardPoolBody({
   const renderItem = useCallback(
     ({ item, index }: { item: PoolRowCard | undefined; index: number }) => {
       if (!item) return null;
-      const loss = allyNotes ? (allyNotes.get(item.code) ?? null) : inactiveCodes.has(item.code) ? notAppliedWords(item.code, item.typeCode) : null;
+      const loss = allyNotes ? (allyNotes.get(item.code) ?? null) : inactiveCodes.has(item.code) ? notAppliedWords(item.code, item.typeCode, undefined, w) : null;
       const out = marked.has(item.code);
       const count = draftCopyCount(draft, item.code, item.typeCode);
       const full = draftAddRefused(draft, item, lookup, target);
@@ -236,7 +236,7 @@ export function CardPoolBody({
         />
       );
     },
-    [grid, cellWidth, columns, scale, adding, allyNotes, inactiveCodes, marked, draft, target, lookup, openCard, previewCard, selected, sort],
+    [grid, cellWidth, columns, scale, adding, allyNotes, inactiveCodes, marked, draft, target, lookup, openCard, previewCard, selected, sort, w],
   );
 
   function openSheet(): void {

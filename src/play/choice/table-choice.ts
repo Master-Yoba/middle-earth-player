@@ -21,6 +21,7 @@ import type { LegalIntent } from "../store/store.ts";
 import type { Sheet, SheetNames, SheetStat } from "./sheet-types.ts";
 import { fortitudeCommitCaution } from "../readouts/fortitude.ts";
 import { commitTap, stillOffered } from "./commit-limit.ts";
+import { wordsNow, type Words } from "../../ui/words/index.ts";
 
 /** What the player has picked for the open sheet. `key` is the sheet's: a new sheet starts a new choice. */
 export type Choice = { key: string; ids: readonly string[]; shares: readonly Share[] };
@@ -306,8 +307,11 @@ export function dockFor(
     stopWord?: string | null;
     // The free Responses the player may set to Always (stops.ts, isFreeResponse).
     free?: ReadonlySet<string>;
+    // The words table for the dock's fixed buttons; the table of the moment when absent.
+    w?: Words;
   },
 ): Dock {
+  const w = options.w ?? wordsNow();
   const secondary: DockButton[] = [];
   let primary: DockButton | null = null;
   let why: string | null = null;
@@ -389,15 +393,15 @@ export function dockFor(
         const pass: DockButton = { ...PASS(sheet.pass, "table-pass", sheet.armed), plain: true };
         primary = sheet.passReach ? { ...pass, reach: sheet.passReach } : pass;
       }
-      if (options.stopPass && count === 0) secondary.push({ label: `Skip to ${options.stopWord ?? "the next pause"}`, action: { kind: "passToStop" }, arm: true, armed: options.stopPass, testID: "table-pass-to-stop", reach: "run", plain: true });
+      if (options.stopPass && count === 0) secondary.push({ label: options.stopWord ? w.dockSkipTo(options.stopWord) : w.dockSkipNext, action: { kind: "passToStop" }, arm: true, armed: options.stopPass, testID: "table-pass-to-stop", reach: "run", plain: true });
       break;
     }
     case "outcome":
       primary = { label: sheet.action, action: { kind: "outcome" }, arm: false, testID: "sheet-outcome" };
       break;
   }
-  if (options.passLegal && !sheetSendsPass(sheet) && !options.overlay) secondary.push(PASS("Pass", "sheet-pass-window", "Tap again to pass"));
-  if (options.overlay) secondary.push({ label: "Cancel", action: { kind: "close" }, arm: false, testID: "sheet-cancel" });
+  if (options.passLegal && !sheetSendsPass(sheet) && !options.overlay) secondary.push(PASS(w.dockPass, "sheet-pass-window", w.dockPassArmed));
+  if (options.overlay) secondary.push({ label: w.dockCancel, action: { kind: "close" }, arm: false, testID: "sheet-cancel" });
   const single = options.single ?? false;
   if (!single) return { primary, why, secondary, single };
   const once = (button: DockButton): DockButton => ({ ...button, arm: false });

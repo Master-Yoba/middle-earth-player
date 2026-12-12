@@ -31,7 +31,7 @@ import { seatWord } from "../../data/seats";
 import { goBack } from "../../nav/go-back";
 import { useBottomInset } from "../../nav/use-bottom-inset";
 import { droppedSentence, useSave } from "../../data/use-save";
-import { STALE_STEP } from "../../session/stale-words";
+import { staleStep } from "../../session/stale-words";
 import { useUiScale } from "../../../ui/ui-scale";
 import { useSizeClass } from "../../../ui/use-size-class";
 import { Text } from "../../../ui/text";
@@ -279,7 +279,7 @@ export default function CampaignPath() {
                 <Panel padded={false}>
                   <SceneArt scenarioId={goNode.id} height={200 * s} fade={0.45} fadeTo={palette.dusk} />
                   <View className="px-4 pb-4" style={{ marginTop: -44 * s, gap: 10 * s }}>
-                    <Eyebrow>{`Scenario ${goNode.number} · ${open ? (asksChoice ? STALE_STEP : "On the table") : "Next"}`}</Eyebrow>
+                    <Eyebrow>{`Scenario ${goNode.number} · ${open ? (asksChoice ? staleStep(w) : "On the table") : "Next"}`}</Eyebrow>
                     <Text className="font-display text-bone" style={{ fontSize: 26 * s, lineHeight: 30 * s }}>
                       {goNode.name}
                     </Text>

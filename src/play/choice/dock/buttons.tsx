@@ -25,6 +25,7 @@ import { primaryReady, type Dock, type DockButton } from "../table-choice.ts";
 import { useUiScale } from "../../../ui/ui-scale.ts";
 import { useTableTokens } from "../../../ui/use-table-tokens.ts";
 import { Text } from "../../../ui/text.tsx";
+import { useWords } from "../../../ui/words/index.ts";
 import { announce } from "../../../ui/announce.ts";
 
 // How long an armed button waits for its second tap is the Confirming choices setting (armed-room.ts, armMs): Standard is longer while a screen
@@ -72,6 +73,7 @@ export function DockButtons({
 }) {
   const t = useTableTokens();
   const s = useUiScale();
+  const w = useWords();
   const text = useWindowDimensions().fontScale;
   const moreRef = useRef<ComponentRef<typeof View>>(null);
   const [armed, setArmed] = useState<string | null>(null);
@@ -145,7 +147,7 @@ export function DockButtons({
     more.length > 0 ? (
       <View ref={moreRef} collapsable={false}>
         <TextButton
-          label="More"
+          label={w.dockMore}
           testID={MORE_ID}
           small
           tight={dense}

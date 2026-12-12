@@ -229,7 +229,7 @@ export default function DeckEditor() {
             onPress={() => router.push({ pathname: "/card/[code]", params: { code: hero.code } })}
             onLongPress={(source) => preview.open(hero.code, hero.name, source)}
             onRemove={() => announceDraftChange(removeDraftHero(hero.code, hero.name))}
-            loss={unowned.has(hero.code) ? (fanMadeHero(hero.code) ? w.coSetOff : w.coNotOwned) : inactive.has(hero.code) ? notAppliedWords(hero.code, "hero") : null}
+            loss={unowned.has(hero.code) ? (fanMadeHero(hero.code) ? w.coSetOff : w.coNotOwned) : inactive.has(hero.code) ? notAppliedWords(hero.code, "hero", undefined, w) : null}
             fanMade={fanMadeHero(hero.code)}
           />
         </View>
@@ -311,7 +311,7 @@ export default function DeckEditor() {
             moveFull={moveRefused.has(refusedKey(card))}
             lookup={lookup}
             onPreview={preview.open}
-            loss={inactive.has(card.code) ? notAppliedWords(card.code, card.typeCode) : null}
+            loss={inactive.has(card.code) ? notAppliedWords(card.code, card.typeCode, undefined, w) : null}
             unowned={unowned.has(card.code)}
           />
         ))}

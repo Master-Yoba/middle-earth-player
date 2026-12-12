@@ -23,5 +23,5 @@ export function ResultUndo({ store, testID, onUndone, picking, onPutBack }: { st
     if (undoWithFeedback(store)) onUndone();
   };
   // The sound is Undo's own (undoWithFeedback plays it with the tick), not the button's click.
-  return <TextButton label={w.resUndo} testID={testID} tone="muted" sound={null} accessibilityHint={putting ? "Puts back this pick" : "Takes back your last choice"} onPress={undo} />;
+  return <TextButton label={w.resUndo} testID={testID} tone="muted" sound={null} accessibilityHint={putting ? w.resUndoPickHint : w.resUndoChoiceHint} onPress={undo} />;
 }

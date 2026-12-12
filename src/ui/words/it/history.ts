@@ -49,4 +49,8 @@ export const history: WordsOf<typeof english> = {
   histRebased: "continuata dopo un aggiornamento",
   histStarted: (date: string) => `iniziata il ${date}`,
   histProgress: (done: number, total: number) => `${done} di ${total} completati`,
+  histHintOpens: "Apre la campagna",
+  histDoneManaging: "Gestione finita",
+  histManagePlaythroughs: "Gestisci le partite",
+  histManageGames: "Gestisci le partite",
 };

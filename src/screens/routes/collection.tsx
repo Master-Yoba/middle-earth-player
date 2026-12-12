@@ -124,8 +124,8 @@ export default function Collection() {
           {fan ? fanMadeTally(fanOnCount, fanMade.packs.length, w) : collectionTally(ownedCards, pool.length, w)}
         </Text>
         <View className="flex-row">
-          <TextButton testID="collection-all" label={w.coAll} tone="accent" small accessibilityLabel={fan ? "Turn on every fan-made set" : "Own everything"} onPress={() => (fan ? switchSets(every, true) : collectionStore.getState().ownAll())} />
-          <TextButton testID="collection-none" label={w.coNone} tone="accent" small accessibilityLabel={fan ? "Turn off every fan-made set" : "Own nothing"} onPress={() => (fan ? switchSets(every, false) : collectionStore.getState().ownNone(every))} />
+          <TextButton testID="collection-all" label={w.coAll} tone="accent" small accessibilityLabel={fan ? w.coAllSets : w.coOwnAll} onPress={() => (fan ? switchSets(every, true) : collectionStore.getState().ownAll())} />
+          <TextButton testID="collection-none" label={w.coNone} tone="accent" small accessibilityLabel={fan ? w.coNoSets : w.coOwnNone} onPress={() => (fan ? switchSets(every, false) : collectionStore.getState().ownNone(every))} />
         </View>
       </View>
       {/* The share of the pool owned, drawn; the tally says it in words. */}

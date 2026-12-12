@@ -28,4 +28,8 @@ export const collection = {
   coTheSetOn: "The fan-made set is on",
   coEverySetOn: "Every fan-made set is on",
   coSetsOn: (on: number, sets: number) => `${on} of ${sets} sets on`,
+  coAllSets: "Turn on every fan-made set",
+  coOwnAll: "Own everything",
+  coNoSets: "Turn off every fan-made set",
+  coOwnNone: "Own nothing",
 } satisfies Record<string, Word>;

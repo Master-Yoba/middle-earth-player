@@ -296,7 +296,7 @@ export function HistoryView({ initial, reveal = null }: { initial: RunKind; reve
         return (
           <View className="pb-3">
             <Marked on={marked === item.save.id}>
-            {card(`entry-${item.save.id}`, item.archived ? "archived" : "live", saveWords(item.save, item.runs, item.started, item.archived, nameOf, w), item.runs, { onPress: go(pathHref(item.save.id)), verb: "", hint: "Opens the campaign" }, actions(entry, item.archived))}
+            {card(`entry-${item.save.id}`, item.archived ? "archived" : "live", saveWords(item.save, item.runs, item.started, item.archived, nameOf, w), item.runs, { onPress: go(pathHref(item.save.id)), verb: "", hint: w.histHintOpens }, actions(entry, item.archived))}
             </Marked>
           </View>
         );
@@ -325,7 +325,7 @@ export function HistoryView({ initial, reveal = null }: { initial: RunKind; reve
   };
 
   const manage = anyRef ? (
-    <PillButton testID="history-manage" label={managing ? w.doneButton : w.histManage} accessibilityLabel={managing ? "Done managing" : kind === "campaign" ? "Manage playthroughs" : "Manage games"} onPress={managing ? () => setManaging(false) : startManaging} />
+    <PillButton testID="history-manage" label={managing ? w.doneButton : w.histManage} accessibilityLabel={managing ? w.histDoneManaging : kind === "campaign" ? w.histManagePlaythroughs : w.histManageGames} onPress={managing ? () => setManaging(false) : startManaging} />
   ) : undefined;
 
   return (

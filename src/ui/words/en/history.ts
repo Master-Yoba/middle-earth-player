@@ -51,4 +51,8 @@ export const history = {
   histRebased: "continued after an update",
   histStarted: (date: string) => `started ${date}`,
   histProgress: (done: number, total: number) => `${done} of ${total} completed`,
+  histHintOpens: "Opens the campaign",
+  histDoneManaging: "Done managing",
+  histManagePlaythroughs: "Manage playthroughs",
+  histManageGames: "Manage games",
 } satisfies Record<string, Word>;

@@ -58,4 +58,6 @@ export const resolution = {
   carryPenalties: (words: string) => `threat penalties (${words})`,
   carryEmptyLog: "an empty log",
   carryWaits: (names: string, many: boolean) => `${names} ${many ? "wait" : "waits"} for your next campaign.`,
+  resUndoPickHint: "Puts back this pick",
+  resUndoChoiceHint: "Takes back your last choice",
 } satisfies Record<string, Word>;

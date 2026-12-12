@@ -413,6 +413,8 @@ How a tap answers the open moment is `src/play/choice/table-choice.ts`: the shee
 
 The first screen paints from SQLite. It does not scan the image directory, query `cards`, or count the catalog before drawing.
 
+### Opening a screen
+
 Opening a screen does as little as it can before the first paint:
 
 - **The table's replay** runs in an effect two frames after the screen mounts (`useTableSessionAfterPaint`, `useStandaloneSessionAfterPaint`, `src/screens/nav/after-paint.ts`; React Native 0.88 has no `InteractionManager`), and the route shows the table's own frame (`table/loading.tsx`: the table's scene and insets, Back at the menu button's place; testID `table-loading`, so a flow waiting for `table` waits for the real table) until it is done. A session already in the cache is held from the first render, with no loading frame, and a key already open is never opened again (a screen hidden by `Activity` and shown again keeps its store). The Resolution and the standalone outcome open their session during the render, from the cache.
@@ -424,6 +426,10 @@ Opening a screen does as little as it can before the first paint:
 - **The deck editor** subscribes to the draft by part (`useDeckDraft(select)`): the pool and the grid read the heroes and the cards, not the name, and the refused-card set is worked out once per change of the deck. A cell of the grid (`DeckCardCell`) is drawn again only when its card, width, refusal, loss or lookup changed. The toast keeps its own room below the list (in the pool and in the deck editor), so it never covers a row or sits on a row's +.
 - **The briefing's world** is rebuilt only when the scenario or the set of codes it is built from changes, not each time the deck list is read again.
 - **The backdrop** draws each fog texture once into a tile and only slides the tiles after (`docs/design-system.md`, Performance).
+
+### Menu words
+
+Menu words live in `src/ui/words`, one file per area, in English (`en/`) and Italian (`it/`); `it/` is typed against `en/`, so a missing key fails `pnpm typecheck`, and the glossary at the top of `it/index.ts` fixes the terms. A new string is a key with both languages, never a literal in a label, title, hint, placeholder, accessibility text or JSX. A render reads `useWords()`; code that speaks outside a render (an announcement, a sheet built in a handler) reads `wordsNow()` at that moment. A card, scenario or campaign name stays English inside an Italian sentence. Game sentences (`src/play/words`, the asks files), card and scenario data, printed terms and the engine's step titles stay English. `scripts/checks/menu-words.test.ts` fails on an English literal in the moved folders unless its allow list names it with a reason; `scripts/checks/menu-glyphs.test.ts` checks that every face carries à è é ì ò ù.
 
 ## Accounts
 

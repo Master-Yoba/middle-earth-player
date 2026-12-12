@@ -51,4 +51,6 @@ export const resolution: WordsOf<typeof english> = {
   carryPenalties: (words: string) => `penalità di minaccia (${words})`,
   carryEmptyLog: "un diario vuoto",
   carryWaits: (names: string, many: boolean) => `${names} ${many ? "aspettano" : "aspetta"} la tua prossima campagna.`,
+  resUndoPickHint: "Rimette questa scelta",
+  resUndoChoiceHint: "Annulla la tua ultima scelta",
 };

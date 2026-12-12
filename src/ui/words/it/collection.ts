@@ -26,4 +26,8 @@ export const collection: WordsOf<typeof english> = {
   coTheSetOn: "Il set fan-made è attivo",
   coEverySetOn: "Ogni set fan-made è attivo",
   coSetsOn: (on: number, sets: number) => `${on} di ${sets} set attivi`,
+  coAllSets: "Attiva ogni set fan-made",
+  coOwnAll: "Possiedo tutto",
+  coNoSets: "Disattiva ogni set fan-made",
+  coOwnNone: "Non possiedo niente",
 };

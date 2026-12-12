@@ -8,8 +8,8 @@ Every agent that changes code follows these. `docs/architecture.md` (State, Pers
 - No `oxlint-disable` or `eslint-disable` of `react/exhaustive-deps`. An effect that must run only when X changes lists X and reads the rest through `useEffectEvent`.
 - No `try/catch` or `try/finally` in a component or hook body: put it in a module-level helper.
 - No default parameter that is not a plain literal (`color = t.bone`): take `color?: string` and write `color ?? t.bone` in the body. No computed object keys, and no ternary inside a `||`/`&&` chain: name it in a `const` first.
-- No read of the store (`getState()`), of a mutable log or of module state during a render. Pass the value in, or subscribe with a selector.
-- Do not hand-write a `useMemo` or `useCallback` whose dependency list the compiler cannot keep. Let the compiler memoize.
+- No read of the store (`getState()`), of a mutable log or of module state during a render: the compiler caches the render, so it goes stale. Pass it in, or subscribe with a selector.
+- Hand-write no `useMemo` or `useCallback` whose deps the compiler cannot keep.
 
 ## State and caches
 

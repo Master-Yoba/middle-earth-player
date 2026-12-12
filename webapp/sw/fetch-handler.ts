@@ -178,8 +178,9 @@ async function fromKeptOnly(key: string, request: Request, config: SwConfig, dep
 function ownAnswer(request: Request, url: URL, key: string, config: SwConfig, deps: WorkerDeps, waitUntil: (work: Promise<unknown>) => void): { key: string; status: number; run: () => Promise<Response> } | null {
   const index = indexOf(config);
   if (index.shell.has(key)) return { key, status: 200, run: () => fromShell(key, request, config, deps) };
-  // A fan-made picture is in no list of the build (the publisher's bucket changes without a release): its path, a SHA-256, is its whole name, and a large file like the rest.
+  // An Italian picture is answered from the cache only, never from the network: the page downloads it from the owner's bucket and keeps it.
   if (isLanguageKey(key)) return { key, status: 200, run: () => fromKeptOnly(key, request, config, deps) };
+  // A fan-made picture is in no list of the build (the publisher's bucket changes without a release): its path, a SHA-256, is its whole name, and a large file like the rest.
   if (index.files.has(key) || isFanMadeKey(key)) return { key, status: 200, run: () => fromFiles(key, request, config, deps, waitUntil) };
   if (kindOf(key) === "files") return null;
   if (HASHED.some((folder) => key.startsWith(folder))) return { key, status: 200, run: () => deps.fetch(request) };

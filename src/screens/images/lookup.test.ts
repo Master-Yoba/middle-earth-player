@@ -74,22 +74,22 @@ describe("pictureFor", () => {
 });
 
 describe("hasPictureHere", () => {
-  it("counts a bundled scan and a held Italian file, not a downloaded English one", () => {
+  it("counts a bundled scan only, not a downloaded English or Italian file", () => {
     expect(hasPictureHere("01119.B")).toBe(false);
     publishCachedImage("01119.B", english);
     expect(hasPictureHere("01119.B")).toBe(false);
     publishCachedImage("it:01119.B", italianB);
-    expect(hasPictureHere("01119.B")).toBe(true);
+    expect(hasPictureHere("01119.B")).toBe(false);
     withdrawCachedImage("it:01119.B");
     scanAssets["01119.B"] = { moduleId: 9, width: 1, height: 1 };
     expect(hasPictureHere("01119.B")).toBe(true);
   });
 
-  it("makes a card with a held Italian side B a two-sided card", () => {
+  it("leaves a card with a held Italian side B as it was, so a render never reads the cache", () => {
     const row = { code: "01119", typeCode: "hero", text: null, backImagesrc: null };
     expect(hasSideB(row)).toBe(false);
     publishCachedImage("it:01119.B", italianB);
-    expect(hasSideB(row)).toBe(true);
+    expect(hasSideB(row)).toBe(false);
   });
 });
 

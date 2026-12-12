@@ -43,7 +43,7 @@ export function foldAids(a: { height: number; s: number; text: number; insets: {
   if (a.text <= 1 || a.extras.length === 0) return false;
   const open = dockPills(a.extras, false);
   const aids = [...open.pills.map((item) => item.label), ...(open.more.length > 0 ? [(a.w ?? wordsNow()).dockMore] : [])];
-  return aidsFoldHelps({ height: a.height, s: a.s, text: a.text, insets: a.insets, width: a.width, trayOpen: a.trayOpen, content: { dock: a.dock, readout: a.readout, refusal: a.refusal, aids, hasExtras: true } });
+  return aidsFoldHelps({ height: a.height, s: a.s, text: a.text, insets: a.insets, width: a.width, trayOpen: a.trayOpen, content: { dock: a.dock, readout: a.readout, refusal: a.refusal, aids, hasExtras: true }, ...(a.w ? { w: a.w } : {}) });
 }
 
 /** What a tap on the dock's title does: Read's, opening the card the moment names in the preview (user request, 2026-11-08), or nothing when it names none. */

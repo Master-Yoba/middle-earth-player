@@ -9,7 +9,7 @@ import { hasPictureHere } from "../images/lookup";
 
 export type CardSidesRow = { code: string; typeCode: string | null; text: string | null; backImagesrc: string | null };
 
-/** Whether the card has a side B: a contract printed with two sides, a side B picture to show (bundled or a held Italian file) or download, or side B lines in the printed-text ledger. */
+/** Whether the card has a side B: a contract printed with two sides, a bundled side B picture or one to download, or side B lines in the printed-text ledger. */
 export function hasSideB(card: CardSidesRow): boolean {
   return contractSides(card.typeCode, card.text) != null || card.backImagesrc != null || hasPictureHere(`${card.code}.B`) || officialKey(`${card.code}.B`) || sideText(card.code, "B") != null;
 }

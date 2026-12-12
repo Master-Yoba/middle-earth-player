@@ -131,14 +131,14 @@ export function DockButtons({
   const hints = [picked ? w.dockPickedHint(picked) : null, primary?.arm ? w.dockTapTwice : dock.single ? w.dockSendsAtOnce : null].filter(Boolean).join(". ");
   const primaryHint = hints === "" ? undefined : hints;
   const armedButton = [primary, ...dock.secondary].find((button) => button?.testID === armed) ?? null;
-  const line = armedButton ? armedSaid(armedButton, dense, chars) : (dock.why ?? (dock.single ? w.dockOnlyChoice : null));
+  const line = armedButton ? armedSaid(armedButton, dense, chars, w) : (dock.why ?? (dock.single ? w.dockOnlyChoice : null));
   // An armed answer that ends the phase says so in gold, its line and its bar alike. The run to the next pause is lit while it is armed, and the
   // primary beside it dims, so the line above reads as that button's (docs/design-system-table.md, Two taps).
   const armedGold = armedButton?.reach === "phase";
   const runArmed = armedButton?.reach === "run";
   const armedColor = armedGold ? t.phase : t.accent;
   // The room holds the longest thing this moment's buttons can say when armed, in full, so arming moves nothing (armed-room.ts).
-  const lines = dockArmedLines(dock, dense, chars);
+  const lines = dockArmedLines(dock, dense, chars, w);
   const inline = aidsFolded && more.length > 0;
   const moreButton =
     more.length > 0 ? (

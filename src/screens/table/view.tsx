@@ -157,7 +157,7 @@ export function TableView({ session, store, clock, nav, intents }: { session: Op
   const pausesOpen = reading?.kind === "pauses";
   usePausesBridge(pausesOpen, setReading);
   const stopAhead = useMemo(() => stopAheadOf(game, { stopsOn, stops }), [game, stopsOn, stops]);
-  const logNames: LogNames = useMemo(
+  const w = useWords(), logNames: LogNames = useMemo(
     () => ({
       card: names.card,
       code: nameOf,
@@ -166,11 +166,11 @@ export function TableView({ session, store, clock, nav, intents }: { session: Op
         const code = effectById(ctx, effectId)?.cardCode;
         return code ? causeKey(code, lineId, session.world.cards.get(code)?.keywords.uncharted === true) : null;
       },
-      rule: ruleTitle,
+      rulePrefix: w.logRule, rule: ruleTitle,
       line: ledgerLine,
       typeOf: (cardId: string) => session.world.cards.get(game.cards[cardId]?.code ?? "")?.type ?? null,
     }),
-    [names, nameOf, ctx, session, game],
+    [names, nameOf, ctx, session, game, w],
   );
 
   // A menu row closes the menu and then acts (src/play/chrome/table-menu-items.ts).
@@ -216,7 +216,7 @@ export function TableView({ session, store, clock, nav, intents }: { session: Op
   // The printed facts, the preview opener, the pile taps, the Heading dial and the Island Map chip (use-table-wiring.ts).
   const { facts, success, onPreview, onPile, headingDial, island } = useTableWiring({ store, ctx, game, setReading, setPreview });
   // The stage the quest just advanced to, shown large until Progress (src/play/readouts/quest-advance.ts); the table answers nothing meanwhile.
-  const w = useWords(), advance = useQuestAdvance(store);
+  const advance = useQuestAdvance(store);
   const choice = useTableChoice({ store, ctx, names, beats, onPreview, onPile, onOutcome, hold: advance.held });
   // A card shown large reads its picture from the cache, so it is described again when a file lands (pictureAt) while it is up.
   const revision = useImageRevision(preview != null || advance.shown != null);

@@ -40,7 +40,7 @@ export function usePictureFor(key: string): Held {
   return italian ? { cached: italian, bundled: null } : { cached, bundled };
 }
 
-/** Whether a picture is on the device for this key without a download: the bundled scan or a held Italian file (a card's side B counts when it has one). */
+/** Whether a bundled scan holds this key (a card's side B counts when it has one). It reads the scan map only: a held download is a module cache, which a render does not read. */
 export function hasPictureHere(key: string): boolean {
-  return (scanAssets[key] ?? null) != null || italianPicture(key) != null;
+  return (scanAssets[key] ?? null) != null;
 }

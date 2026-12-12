@@ -29,7 +29,7 @@ export function LinesPopover({ open, top, words, commandWidth, insetRight, onClo
   const close = useRef<PressableRef>(null);
   const at = top ?? 0;
   const { width, maxHeight } = linesPlace({ screenWidth: screen.width, screenHeight: screen.height, commandWidth, insetLeft: 0, insetRight, top: at }, s);
-  const lines = dockLines({ guide: words.guide, note: words.note, unavailable: words.unavailable });
+  const lines = dockLines({ guide: words.guide, note: words.note, unavailable: words.unavailable }, w);
   const tones = toneOf(t);
   const all = lines.first ? [lines.first, ...lines.rest] : [];
   // A dense dock's result and refusal are fixed slots (table-dock.tsx): a cut one is whole here.

@@ -168,7 +168,7 @@ export function TableDock({
   const { height: screenHeight, fontScale } = useWindowDimensions();
   const dense = isDense(screenHeight, s);
   const cap = lineCap ?? (dense ? 1 : 2);
-  const lines = dockLines({ guide, note, unavailable, chars: cap * labelChars(room.text - PILL_PT * s, s, fontScale) });
+  const lines = dockLines({ guide, note, unavailable, chars: cap * labelChars(room.text - PILL_PT * s, s, fontScale) }, w);
   // The words' window (budget in dock/budget.ts): the title keeps the lines that fit above the folded line and the buttons (and, with the
   // choice open, above one row), and the rest of it waits behind the "i", which sits on the title row when the room cannot hold a
   // folded line. With the choice open the folded line waits behind the "i" too.

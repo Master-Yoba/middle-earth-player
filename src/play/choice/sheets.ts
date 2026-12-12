@@ -80,7 +80,7 @@ import { mordorRow } from "./mordor-sheets.ts";
 import { crownRow } from "./crown-sheets.ts";
 import { fordsTimeCount, withCount } from "./ring-maker-sheets.ts";
 import { TIMING_WORDS, type SheetStat, type PickOption, type Sheet, type SheetNames, type TriggerOption } from "./sheet-types.ts";
-import { wordsNow } from "../../ui/words/index.ts";
+import { wordsNow, type Words } from "../../ui/words/index.ts";
 
 function lineOf(effect: Effect | undefined, names: SheetNames): string | null {
   const id = effect?.lines[0];
@@ -155,7 +155,7 @@ export function wonSheet(game: ScenarioState): Sheet {
   };
 }
 
-export function sheetFor(game: ScenarioState, ctx: ReduceContext, legal: readonly LegalIntent[], names: SheetNames, destroyed?: ReadonlySet<string>): Sheet | null {
+export function sheetFor(game: ScenarioState, ctx: ReduceContext, legal: readonly LegalIntent[], names: SheetNames, destroyed?: ReadonlySet<string>, w: Words = wordsNow()): Sheet | null {
   if (game.lost) {
     // The Defeat note names a seat whose last hero was destroyed, from the heroes the table kept (`destroyedHeroes`).
     const cause = destroyed ? allHeroesDestroyed(game, destroyed, (id) => ctx.cards.get(game.cards[id]?.code ?? "")?.type === "hero") : undefined;
@@ -163,7 +163,7 @@ export function sheetFor(game: ScenarioState, ctx: ReduceContext, legal: readonl
   }
   if (game.stageCleared) return wonSheet(game);
   // A Sailing test being asked: the first player's commit, then one shift-or-keep for each success symbol (sea-sheets.ts).
-  const sailing = sailingSheet(game, ctx, names);
+  const sailing = sailingSheet(game, ctx, names, w);
   if (sailing) return sailing;
   const window = game.window;
   if (!window) return null;
@@ -319,7 +319,7 @@ export function sheetFor(game: ScenarioState, ctx: ReduceContext, legal: readonl
           printed: chosen?.bare ? null : lineOf(asker ?? effect, names),
           ...(chosen?.bare ? { bare: true as const } : {}),
           verb: "Choose",
-          confirm: wordsNow().dockConfirm,
+          confirm: w.dockConfirm,
           // The Embassy's pair: the Read button opens the player card and the encounter card it is paired with.
           ...(embassyPairCards(game).length > 0 ? { about: embassyPairCards(game) } : {}),
           alternative: stop ? { label: stop.label, intent: { type: "Choose", optionId: stop.optionId }, caution: stop.caution } : null,
@@ -387,7 +387,7 @@ export function sheetFor(game: ScenarioState, ctx: ReduceContext, legal: readonl
       };
     }
     case "cancelOffer": return cancelSheet(game, ctx, triggerOptions(game, ctx, legal, names), names);
-    case "response": return responseSheet(game, ctx, triggerOptions(game, ctx, legal, names), names);
+    case "response": return responseSheet(game, ctx, triggerOptions(game, ctx, legal, names), names, w);
     case "look":
       return {
         kind: "pick",
@@ -399,7 +399,7 @@ export function sheetFor(game: ScenarioState, ctx: ReduceContext, legal: readonl
         note: heathLookNote(game, window.cardIds) ?? lookNote(game, window.cardIds, window.seat, window.side),
         verb: "",
         options: [],
-        primary: { label: wordsNow().dockDone, intent: { type: "Pass" } },
+        primary: { label: w.dockDone, intent: { type: "Pass" } },
         alternative: null,
         about: window.cardIds,
       };

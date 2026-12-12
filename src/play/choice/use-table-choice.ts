@@ -158,10 +158,10 @@ export function useTableChoice({
   // The last move's line, lean: what the table does not show of the last moment worth one (table-hooks.ts).
   const { move, moveKey, close: closeMove } = useLastMove(store, ctx, names, beats);
 
-  const base = useMemo(() => sheetFor(game, ctx, legal, names, destroyed) ?? windowSheet(game, ctx, legal, names), [game, ctx, legal, names, destroyed]);
+  const base = useMemo(() => sheetFor(game, ctx, legal, names, destroyed, w) ?? windowSheet(game, ctx, legal, names, w), [game, ctx, legal, names, destroyed, w]);
   const live = overlay && overlay.game === game ? overlay : null;
   const sheet = live?.sheet ?? base;
-  const table: TapContext = useMemo(() => ({ game, ctx, legal, names }), [game, ctx, legal, names]);
+  const table: TapContext = useMemo(() => ({ game, ctx, legal, names, w }), [game, ctx, legal, names, w]);
   // A card folded into a row's stack is not drawn whole: a pick that reaches one opens as the choice tray (row-fold.ts).
   const rowFolds = useStore(store, (state) => state.rowFolds);
   const rowFolded = useMemo(() => new Set([...rowFolds.staging, ...rowFolds.engaged]), [rowFolds]);
@@ -186,7 +186,7 @@ export function useTableChoice({
   const choice = useMemo(() => choiceFor(sheet, held, only), [sheet, held, only]);
   // The pass to the next pause, on a step window the table could pass, named by the pause it runs to (stops.ts). It is offered while stops are on, naming where the run ends at the latest (a choice on the way ends it sooner).
   const run = useMemo(() => runWords(game, settings, pointTitle, w), [game, settings, w]);
-  const stopPass = run.button != null && !live && !single && passableWindow(game, sheet, legal) ? `Tap again: skip to ${run.end}` : null;
+  const stopPass = run.button != null && !live && !single && passableWindow(game, sheet, legal) ? w.dockSkipArmed(run.end) : null;
   const stopWord = run.button;
   // The top bar's Next (pause-trail.ts) while the game is at a window.
   useEffect(() => {
@@ -198,7 +198,7 @@ export function useTableChoice({
   const free = useMemo(() => new Set(sheet.kind === "trigger" && game.window?.kind === "response" ? sheet.options.filter((item) => isFreeResponse(effectById(ctx, item.effectId))).map((item) => item.effectId) : []), [sheet, game, ctx]);
   const plainDock = dockFor(sheet, choice, table, { overlay: live != null, passLegal, surface: panelOpen || hold ? "panel" : "table", single, stopPass, stopWord, free, w });
   // No card glows on a reader's table: the sentence under a waiting primary names the list instead (reader-moment.ts, readerDock).
-  const dock = withReason(readerDock(withConfirmTime(plainDock, confirmTime), sheet, readerMode), reason);
+  const dock = withReason(readerDock(withConfirmTime(plainDock, confirmTime, w), sheet, readerMode), reason);
   const readout = useMemo(() => readoutFor(game, ctx, sheet, choice, names.card), [game, ctx, sheet, choice, names]);
   // The canvas's props keep their identity while their contents are the same, so a change elsewhere in the game (a threat)
   // does not draw the table again (docs/architecture.md, State). Card ids carry no commas.
@@ -229,7 +229,7 @@ export function useTableChoice({
   // When the moment on the dock last changed, or its spotlight ended: a send just after it is the tail of a double tap (table-hooks.ts).
   const settled = useSettle(store, `${sheet.key}:${moment?.seq ?? 0}`);
   // The table answers for the player where the player's settings say so (stops.ts); the pass to the next pause starts a run.
-  const sheetOf = useCallback((at: ScenarioState, offered: readonly LegalIntent[]) => sheetFor(at, ctx, offered, names, destroyed) ?? windowSheet(at, ctx, offered, names), [ctx, names, destroyed]);
+  const sheetOf = useCallback((at: ScenarioState, offered: readonly LegalIntent[]) => sheetFor(at, ctx, offered, names, destroyed, w) ?? windowSheet(at, ctx, offered, names, w), [ctx, names, destroyed, w]);
   const { startRun, follow } = useAutoAnswer({ store, ctx, game, sheet, legal, settings, moment, opened: live != null, sheetOf, hold });
   // `confirm`: a dock button or a card's tap sent it, so its acceptance plays the confirm click (docs/design-system-table.md, Sound).
   const dispatch = useCallback(
@@ -400,7 +400,7 @@ export function useTableChoice({
       const outcome = dropOutcome(game, ctx, legal, cardId, targetFromKey(key));
       store.getState().select(null);
       if (outcome.kind === "play") {
-        const opened = playSheet(game, ctx, legal, names, cardId, outcome.hostId);
+        const opened = playSheet(game, ctx, legal, names, cardId, outcome.hostId, w);
         if (opened) open(opened);
       } else if (outcome.kind === "commit" || outcome.kind === "choose") {
         const result = tap(base, dropOnto(base, live, held), cardId, table);
@@ -412,13 +412,13 @@ export function useTableChoice({
         }
       }
     },
-    [foldOutside, game, ctx, legal, names, store, open, base, live, held, table, refuse, say],
+    [foldOutside, game, ctx, legal, names, store, open, base, live, held, table, refuse, say, w],
   );
 
   const dropOnTable = useStable(onDrop);
 
   // The dock's extra buttons (dock/extras.ts).
-  const undoButton: DockExtra | null = !live && (canUndo || picking) ? { label: w.dockUndo, testID: "table-undo", accessibilityHint: picking ? "Puts back this pick" : "Takes back your last choice", onPress: undo } : null;
+  const undoButton: DockExtra | null = !live && (canUndo || picking) ? { label: w.dockUndo, testID: "table-undo", accessibilityHint: picking ? w.dockUndoPickHint : w.dockUndoLastHint, onPress: undo } : null;
   const extras = dockExtras({
     sheet,
     undoButton,
@@ -426,8 +426,8 @@ export function useTableChoice({
     panelOpen,
     onRead: onPreview,
     onList: () => setListed(sheet.key),
-    onCommit: () => open(commitSheet(game, ctx, names), true),
-    onActions: () => open(actionsSheet(game, ctx, legal, names), true),
+    onCommit: () => open(commitSheet(game, ctx, names, w), true),
+    onActions: () => open(actionsSheet(game, ctx, legal, names, w), true),
     w,
     onChoose: () => setFolded(null),
   });

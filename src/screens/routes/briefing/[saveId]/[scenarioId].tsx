@@ -12,7 +12,7 @@ import { logCodes, loadWorld } from "../../../../campaign/world";
 import { xpUnspentOf, type ModeCard } from "../../../../campaign/xp";
 import type { Difficulty } from "../../../../catalog/scenario-data";
 import { EFFECTS } from "../../../../effects";
-import { wordsNow, useWords } from "../../../../ui/words";
+import { useWords, wordsNow, type Words } from "../../../../ui/words";
 import { BodyText, Label, Section, TextButton } from "../../../kit/chrome";
 import { bookletParams, campaignOf, scenarioOf } from "../../../data/campaign-data";
 import { goBack } from "../../../nav/go-back";
@@ -47,9 +47,8 @@ function heroSwapHref(saveId: string, briefing: string, seat: number, party: rea
 type Made = { seat: number; option: string; label: string };
 
 // What a scenario the app cannot deal yet says in place of its briefing.
-function comingSoonLine(scenarioId: string): string {
+function comingSoonLine(scenarioId: string, w: Words): string {
   const scenario = scenarioOf(scenarioId);
-  const w = wordsNow();
   return w.briefingSoon(scenario ? printedScenarioName(scenario.name) : w.briefingThisScenario);
 }
 
@@ -89,7 +88,7 @@ export default function Briefing() {
   const scenario = scenarioId ? scenarioOf(scenarioId) : null;
   const nightmare = scenarioId != null && isNightmarePlayable(scenarioId);
   // A scenario the app cannot deal yet opens no briefing, whoever types its address (user decision, 2026-11-01).
-  const soon = scenarioId != null && !isPlayable(scenarioId) ? comingSoonLine(scenarioId) : null;
+  const soon = scenarioId != null && !isPlayable(scenarioId) ? comingSoonLine(scenarioId, w) : null;
   const briefingDecks = useBriefingDecks(campaign?.saga ?? false, swaps.map((swap) => swap.in));
   const { savedDecks, candidates } = briefingDecks;
 

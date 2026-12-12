@@ -54,6 +54,7 @@ import { spoken2 } from "./spoken-2.ts";
 import { xpPath } from "./xp-path.ts";
 import { reader } from "./reader.ts";
 import { tableMore } from "./table-more.ts";
+import { choice } from "./choice.ts";
 
-export const AREAS = { settings, settingsPages, settingsStorage, sheets, browser, update, account, home, campaign, briefing, log, resolution, history, deck, deckList, collection, cards, rules, table, stale, shortcuts, pauses, dock, featsScreens, featsShare, featsTexts, spoken1, spoken2, xpPath, reader, tableMore } as const;
-export const it: WordsOf<typeof en> = { ...settings, ...settingsPages, ...settingsStorage, ...sheets, ...browser, ...update, ...account, ...home, ...campaign, ...briefing, ...log, ...resolution, ...history, ...deck, ...deckList, ...collection, ...cards, ...rules, ...table, ...stale, ...shortcuts, ...pauses, ...dock, ...featsScreens, ...featsShare, ...featsTexts, ...spoken1, ...spoken2, ...xpPath, ...reader, ...tableMore };
+export const AREAS = { settings, settingsPages, settingsStorage, sheets, browser, update, account, home, campaign, briefing, log, resolution, history, deck, deckList, collection, cards, rules, table, stale, shortcuts, pauses, dock, featsScreens, featsShare, featsTexts, spoken1, spoken2, xpPath, reader, tableMore, choice } as const;
+export const it: WordsOf<typeof en> = { ...settings, ...settingsPages, ...settingsStorage, ...sheets, ...browser, ...update, ...account, ...home, ...campaign, ...briefing, ...log, ...resolution, ...history, ...deck, ...deckList, ...collection, ...cards, ...rules, ...table, ...stale, ...shortcuts, ...pauses, ...dock, ...featsScreens, ...featsShare, ...featsTexts, ...spoken1, ...spoken2, ...xpPath, ...reader, ...tableMore, ...choice };

@@ -118,6 +118,9 @@ class Pictures {
       this.queue.delete(code);
       this.loading.delete(code);
     }
+    // The source maps follow the table: a card no longer on it keeps no entry.
+    for (const code of this.srcNow.keys()) if (!boxes.has(code)) this.srcNow.delete(code);
+    for (const code of this.loadingSrc.keys()) if (!boxes.has(code)) this.loadingSrc.delete(code);
     if (changed) this.announceSoon();
     for (const [code, box] of boxes) {
       const source = picture(code);

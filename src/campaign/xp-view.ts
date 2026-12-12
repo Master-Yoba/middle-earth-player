@@ -45,7 +45,7 @@ export type XpWords = {
   gained: (gained: number, unspent: number) => string;
 };
 
-const english: XpWords = {
+export const ENGLISH_XP: XpWords = {
   level: (level) => `Level ${level}`,
   upgraded: "Upgraded",
   ofBoxes: (marked, boxes) => `${marked} of ${boxes}`,
@@ -97,7 +97,7 @@ function rowView(log: CampaignLog, picks: Picks, row: XpRow, names: ScenarioName
   };
 }
 
-export function xpView(log: CampaignLog, picks: Picks, names: ScenarioNames = {}, say: XpWords = english): XpView {
+export function xpView(log: CampaignLog, picks: Picks, names: ScenarioNames = {}, say: XpWords = ENGLISH_XP): XpView {
   const picked = pickedCount(picks);
   const unspent = xpUnspentOf(log);
   const views = XP_ROWS.map((row) => rowView(log, picks, row, names, say));
@@ -113,18 +113,18 @@ export function xpView(log: CampaignLog, picks: Picks, names: ScenarioNames = {}
 }
 
 /** The sentence over the commit button: what is picked and that a mark cannot be taken back (nothing is spent until Mark, which says so). */
-export function pickSentence(view: Pick<XpView, "picked" | "left">, say: XpWords = english): string {
+export function pickSentence(view: Pick<XpView, "picked" | "left">, say: XpWords = ENGLISH_XP): string {
   if (view.picked === 0) return view.left === 0 ? say.noneLeft : say.toSpend(view.left);
   return say.picked(view.picked, view.left);
 }
 
 /** The log's count for a card with boxes: "Command (Leadership), 2 of 4 boxes marked". */
-export function markedLabel(name: string, marked: number, boxes: number, say: XpWords = english): string {
+export function markedLabel(name: string, marked: number, boxes: number, say: XpWords = ENGLISH_XP): string {
   return say.markedLabel(name, marked, boxes);
 }
 
 /** The log's line for XP: "5 gained, 2 unspent". */
-export function xpWords(log: Pick<CampaignLog, "xpGained" | "marks">, say: XpWords = english): string {
+export function xpWords(log: Pick<CampaignLog, "xpGained" | "marks">, say: XpWords = ENGLISH_XP): string {
   return say.gained(xpGainedOf(log), xpUnspentOf(log));
 }
 
@@ -142,7 +142,7 @@ export function markedRows(log: Pick<CampaignLog, "marks">, kind: XpRow["kind"])
 }
 
 /** What a screen reader hears for the log's ■□ lines of one kind, since the squares say nothing: "Command (Leadership), 2 of 4 boxes marked". */
-export function markedSpeech(log: Pick<CampaignLog, "marks">, kind: XpRow["kind"], say: XpWords = english): string {
+export function markedSpeech(log: Pick<CampaignLog, "marks">, kind: XpRow["kind"], say: XpWords = ENGLISH_XP): string {
   const rows = XP_ROWS.filter((row) => row.kind === kind && marksOf(log, row.code) > 0);
   return rows.map((row) => markedLabel(row.name, Math.min(marksOf(log, row.code), row.boxes), row.boxes, say)).join(". ");
 }

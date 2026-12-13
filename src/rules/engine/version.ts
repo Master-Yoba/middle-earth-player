@@ -267,9 +267,10 @@ export const ENGINE_CHANGES: readonly EngineChange[] = [
   { version: 93, scenarios: ["the-treachery-of-rhudaur"], note: "The Action of Decipher Ancient Texts can be used by any player while it lies in the staging area; it was not offered there before." },
   { version: 94, scenarios: "all", note: "Déorwine plays his official erratum: while he defends, any player may spend 1 Leadership resource as a Response to cancel the shadow effect just turned face up, before it resolves." },
   { version: 94, scenarios: "all", note: "Reforged plays its official erratum: it chooses only an Item attachment in a discard pile." },
+  { version: 95, scenarios: ["breaking-of-the-fellowship"], note: "Frodo's Choice brings back the Ring-bearer that The Company Divided removed from the game: it enters play ready under the control of the player who revealed Frodo's Choice, with its attachments and Frodo's Choice attached." },
 ];
 
-export const ENGINE_VERSION = 94;
+export const ENGINE_VERSION = 95;
 
 /** The notes of the changes after `fromVersion`, up to the build's version, that can move a game of `scenarioId`. */
 export function changesReaching(scenarioId: string, fromVersion: number, changes: readonly EngineChange[] = ENGINE_CHANGES): readonly string[] {

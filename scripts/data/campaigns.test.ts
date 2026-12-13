@@ -24,7 +24,8 @@ describe("data/campaigns/index.json", () => {
     const locked = index.filter((entry) => !entry.playable).map((entry) => [entry.name, entry.kind, entry.scenarioCount]);
     // The Standalone scenarios cycle is built one scenario at a time and playable from its first (The Massing at Osgiliath): its count is the scenarios built.
     // The fan-made Oaths of the Rohirrim cycle (A Long-extended Party's Children of Eorl) is listed playable once Ambush at Erelas is in PLAYABLE_SCENARIOS (its other two scenarios have no engine half).
-    expect(locked).toEqual([]);
+    // The ALeP standalone scenarios cycle is built as data (three scenarios, no engine half): locked until one of them is in PLAYABLE_SCENARIOS.
+    expect(locked).toEqual([["ALeP standalone scenarios", "cycle", 3]]);
     // The Shadows of Mirkwood cycle is playable from its first scenario (The Hunt for Gollum), Dwarrowdelf from its first (Into the Pit), The Hobbit from a playable scenario, Against the Shadow from its first (Peril in Pelargir), The Ring-maker from its first (The Fords of Isen), Haradrim from its first (Escape from Umbar), Vengeance of Mordor from its first (The River Running) and the Standalone scenarios cycle from The Massing at Osgiliath; the other cycles are locked.
     expect(index.filter((entry) => entry.playable && entry.kind !== "campaign").map((entry) => entry.id)).toEqual(["shadows-of-mirkwood", "dwarrowdelf", "the-hobbit", "against-the-shadow", "the-ring-maker", "haradrim", "vengeance-of-mordor", "oaths-of-the-rohirrim", "standalone-scenarios"]);
     expect(index.filter((entry) => entry.kind === "cycle").every((entry) => entry.box === null)).toBe(true);
@@ -54,6 +55,7 @@ describe("data/campaigns/index.json", () => {
       "saga 2016-08-04 the-return-of-the-king",
       "standalone 2011-09-21 standalone-scenarios",
       "standalone 2018-08-28 the-dark-of-mirkwood",
+      "standalone 2021-08-06 alep-standalone-scenarios",
     ]);
   });
 

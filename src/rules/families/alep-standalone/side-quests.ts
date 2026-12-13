@@ -1,10 +1,10 @@
-// Rules: rr.in-play-and-out-of-play (data/rules/entries.json); ledger lines 500003:A:1, 500004:A:1. AddRandomSideQuestToStaging draws one set-aside encounter side quest by the game seed; RemoveEnemiesWithTrait takes the enemies with a Trait out of the game.
+// Rules: rr.in-play-and-out-of-play, faq.victory-display (data/rules/entries.json); ledger lines 500003:A:1, 500004:A:1. AddRandomSideQuestToStaging draws one set-aside encounter side quest by the game seed; RemoveEnemiesWithTrait takes the enemies with a Trait out of the game.
 import type { Instruction } from "../../../catalog/boundary.ts";
 
 import type { EngineStep } from "../../core/intents.ts";
 import { printedOf } from "../../core/printed.ts";
 import { drawRandomSetAside } from "../../core/set-aside-draw.ts";
-import type { ScenarioState } from "../../core/state.ts";
+import { inPlay, type ScenarioState } from "../../core/state.ts";
 import { moveCard } from "../../core/zones.ts";
 import type { ReduceContext } from "../../interpret/interpret.ts";
 import { moveEncounter } from "../encounter/moves.ts";
@@ -20,10 +20,10 @@ export function addRandomSideQuestToStaging(state: ScenarioState, instruction: E
   return moveEncounter({ ...state, seedCursor: state.seedCursor + 1 }, drawn, "staging", focus.seat, ctx, steps);
 }
 
-/** Every enemy card with the Trait leaves the game, wherever it lies (in play, the deck, the discard pile or the victory display). */
+/** Every enemy card with the Trait in play and in the encounter deck leaves the game ("Remove each Shirriff enemy in play and in the encounter deck", 500004:A:1). One in the victory display stays there with its victory points (rr.in-play-and-out-of-play). */
 export function removeEnemiesWithTrait(state: ScenarioState, instruction: Extract<Instruction, { verb: "RemoveEnemiesWithTrait" }>, ctx: ReduceContext): ScenarioState {
   const ids = Object.values(state.cards)
-    .filter((card) => card.zone !== "removed" && printedOf(ctx.cards, card.code).type === "enemy" && printedOf(ctx.cards, card.code).traits.includes(instruction.trait))
+    .filter((card) => (inPlay(card.zone) || card.zone === "encounterDeck") && printedOf(ctx.cards, card.code).type === "enemy" && printedOf(ctx.cards, card.code).traits.includes(instruction.trait))
     .map((card) => card.id);
-  return ids.reduce((next, id) => (next.cards[id] && next.cards[id].zone !== "removed" ? moveCard(next, id, { zone: "removed" }) : next), state);
+  return ids.reduce((next, id) => (next.cards[id] && (inPlay(next.cards[id].zone) || next.cards[id].zone === "encounterDeck") ? moveCard(next, id, { zone: "removed" }) : next), state);
 }

@@ -12,7 +12,7 @@ The user agreed these on 2026-12-13.
 
 - **Online play joins the product.** Two players first, on the engine's two seats. Standalone scenarios first (`docs/brief.md`, Standalone play).
 - **A player signs in to open or join a table**, with the account the online save uses (`docs/architecture.md`, Accounts). The sign-in sheet opens where the player needs it: on the briefing's Online choice, on a table in the lobby, on an invite link. It returns the player to the same place.
-- **Public and private tables.** The host opens a table as public or private. A lobby lists the public tables. A private table has an invite link. No automatic queue.
+- **Public and private tables.** The host opens a table as public or private. A lobby screen lists the public tables. A private table has an invite link. No automatic queue.
 - **A public table can be announced on the project's Discord server**, when the host allows it.
 - **A profile is permitted**, and is a separate task. This plan only prepares for it (section 6). Friends stay a non-goal.
 - **The app does not go into an official store.**
@@ -24,7 +24,7 @@ The user agreed these on 2026-12-13.
 
 - **A relay server, with the engine on each client.** A Durable Object for each room orders the intents and stores the log. The server runs no rules and is not deployed when a rule changes.
 - **Hidden cards are not protected.** Each device holds the seed and the whole state: a player's, and a spectator's too. The table hides what the rules hide; a changed client could read it. In a cooperative game that player spoils only their own table.
-- **Cloudflare, in a Worker of its own** beside `accounts/`, `webapp/` and `discord/`, written in TypeScript. It imports nothing from `src/`. Section 4 measures it before the choice is final.
+- **Cloudflare, in a Worker of its own** beside `accounts/`, `webapp/` and `discord/`, written in TypeScript. It imports nothing from `src/` but the protocol folder (section 7). Section 4 measures it before the choice is final.
 - **No framework and no peer-to-peer.** The reducer already does what boardgame.io, Colyseus and Nakama offer. WebRTC needs a native module and a TURN server.
 - **The server picks the seed.**
 - **Each client sends a digest of its state after each intent**, and the server compares the two. Section 2 says which digest.
@@ -66,6 +66,7 @@ Numbers and rules the agent proposed. The user agreed the 4 KB intent, the log l
 - **Reminder.** One in ten minutes for each table, and only to a player who turned on Let players remind me on Discord.
 - **Chat storage.** The lobby keeps its last 200 messages for 24 hours. Table chat is deleted with its room.
 - **An absent player.** After seven days with no connection from a seat, the other player can take it (section 15).
+- **Update host.** The project serves the phone and desktop updates from its own bucket, and signs them. Expo's service is faster to start with and is a third party in `PRIVACY.md`.
 - **A display name.** 3 to 20 characters, unique when case and look-alike characters are folded, changed at most once in seven days.
 
 ## What the plan rests on
@@ -85,7 +86,8 @@ Read in the code:
 - `src/rules` sorts with `localeCompare` in many places, some of them on card titles. Its result can differ between JavaScript engines.
 - An Undo cuts the last intent and its check from the saved log (`dropLastIntent`, `src/campaign/replay.ts`).
 - The account server reads the session token only from the `Authorization` header (`accounts/auth.ts`), which a browser cannot set on a WebSocket. Its sign-in returns to one fixed address. Deleting an account deletes its rows.
-- The app registers a URL scheme and no web link (`app.json`). The repository has no tool that runs a Durable Object.
+- The app registers a URL scheme and no web link (`app.json`). The repository has no tool that runs a Durable Object, and it is one package on Vitest 5; `@cloudflare/vitest-pool-workers` asks for Vitest 4.
+- The account server calls the bot through an RPC entrypoint on a service binding (`discord/rpc.ts`), with no shared secret, and counts requests in its `rates` table (`accounts/rates.ts`). `discord/` shares one leaf folder of `src/` under a lint zone.
 
 Read online, 2026-12-12 and 2026-12-13:
 
@@ -96,7 +98,8 @@ Read online, 2026-12-12 and 2026-12-13:
 - A Durable Object lives in one place, and a request from far away is forwarded to it (https://developers.cloudflare.com/durable-objects/reference/data-location/).
 - The UK Online Safety Act puts duties on a user-to-user service of any size, an illegal content risk assessment among them; Ofcom names "the smallest community forum" (https://www.ofcom.org.uk/online-safety/illegal-and-harmful-content/helping-small-services-navigate-the-online-safety-act).
 - The EU Digital Services Act frees a micro or small provider from its platform section (Article 19) and from the yearly report. The sections before it (a contact point, terms, a way to report illegal content) name no such exception (https://eur-lex.europa.eu/eli/reg/2022/2065/oj).
-- `expo-updates` downloads an update at launch and applies it at the next start; `reloadAsync` applies it at once (https://docs.expo.dev/versions/latest/sdk/updates/).
+- `expo-updates` downloads an update at launch and applies it at the next start; `reloadAsync` applies it at once (https://docs.expo.dev/versions/latest/sdk/updates/). It can read from a server the project hosts, and can check a signature on each update (https://docs.expo.dev/eas-update/custom-updates-server, https://docs.expo.dev/eas-update/code-signing/).
+- A reconnecting socket library such as `partysocket` keeps messages while offline and sends them later, unless it is set not to (https://www.npmjs.com/package/partysocket).
 
 ## Risks the user accepted
 
@@ -105,10 +108,10 @@ Read online, 2026-12-12 and 2026-12-13:
 ## Not verified
 
 - The time from a tap on one device to the move on the other, through a Durable Object. Section 4 measures it.
-- The most WebSockets one Durable Object holds. It bounds the lobby and the spectators.
+- The most WebSockets one Durable Object holds. It bounds the spectators and a lobby chat.
 - Whether an active object's WebSockets close when a code update resets it. The clients connect again either way (section 7, Presence).
-- Whether another message can run while a Durable Object waits for a `fetch`. Section 7 (Join) checks the seat list again after the wait.
-- Whether `@cloudflare/vitest-pool-workers` runs on the repository's Vitest version.
+- The size a socket's attachment can have, and whether Workers Analytics Engine is in the project's Cloudflare plan. Section 4 confirms both.
+- How the shell's tests run in workerd while the pool asks for an older Vitest (section 7, Tests).
 - How CI runs Hermes outside a phone.
 - Which duties of the two laws bind this service, read against their texts. Section 11 does it.
 - Whether `expo-updates` works in the unsigned iOS build. Section 4 checks it before section 5 is built. An iOS web link that opens the app needs an entitlement a free Apple ID may not have, so section 9 plans without it.
@@ -159,6 +162,7 @@ Not built. A throwaway relay on a Durable Object and a scratch page that sends a
 - If two players in one region wait more than about 200 ms, the same messages through a Node WebSocket server on a small VM.
 - The cost of the online digest for each intent on a phone, and the size of a state copy.
 - The length of long games: the longest golden and a long two-handed game, in log entries. The log limit is set from it.
+- The platform parts the room leans on, each read in the current documents and tried in the prototype: the WebSocket Hibernation API with a socket attachment, the automatic ping answer, an RPC entrypoint called from a Durable Object, and Workers Analytics Engine.
 - Whether `expo-updates` applies an update in the unsigned iOS build that SideStore signs. If it does not, the user decides how iOS plays before section 5 is built.
 
 Exit: the numbers are in the commit body (`Measure:`), and the host, the digest, the limits and the iOS update are confirmed or changed here. The prototype is not committed.
@@ -167,7 +171,8 @@ Exit: the numbers are in the commit body (`Measure:`), and the host, the digest,
 
 Not built. Every platform plays from the first step, so the phone and desktop apps must reach the web app's version without a new install.
 
-- **Phones.** `expo-updates` brings the new engine, records and catalog. It downloads an update at launch and applies it at the next start. Check now in Settings and a table's Update (section 9) apply it at once, with a reload. Decide who serves the updates: Expo's service or the project's own Cloudflare bucket. Measure an update's size.
+- **Phones.** `expo-updates` brings the new engine, records and catalog. It downloads an update at launch and applies it at the next start. Check now in Settings and a table's Update (section 9) apply it at once, with a reload. Measure an update's size.
+- **The update server.** A Worker in front of an R2 bucket answers the Expo Updates protocol: the manifest and the files. No third party gets a request. Each update is signed with a key the release workflow holds (`expo-updates` code signing), since an update is code the app runs.
 - **Desktop.** The app has no update of its own, and an unsigned macOS app cannot install a new version by itself (`docs/architecture.md`, Desktop). The shell downloads a newer desktop export from the project's host, checks it against a list of file hashes signed with a release key, keeps it in the profile folder and serves it from the same origin. The installer's export stays as the fallback.
 - **A new native part.** An update carries no native code. A release that changes the phone's native code or the desktop shell needs a new install, and the app says so in place of Update.
 - **The update check is a new request.** `PRIVACY.md`, the Update check section of `docs/architecture.md` and the desktop policy (`desktop/policy.ts`) say so, and Settings can turn it off.
@@ -183,19 +188,26 @@ Not built. A table needs a name for each player; a profile will need an id.
 - **Display name.** The player picks it at the first online action and can change it, within the rule of Decisions. The server stores it and deletes it with the account.
 - **Public player id.** A random id for each account, which is neither the account id nor the provider's id. Every message that names a player carries it with the display name.
 - **Socket ticket.** A signed-in client asks for a ticket for one room: short-lived, used once. The WebSocket carries the ticket; the session token never leaves the `Authorization` header.
-- **Seat check.** A route the room server calls through a service binding: a ticket in, the account's public id and display name out.
-- **My tables.** The server keeps, for each account, the rooms it sits in, and the room server writes them. The Scenarios tab reads the list from here, so it is the same on every device.
+- **Seat check.** An RPC entrypoint the room server calls on a service binding, as the account server calls the bot's (`discord/rpc.ts`), with no second shared secret: a ticket in, the account's public id and display name out.
+- **Room limits.** The ticket that opens a room is counted in the `rates` table (`accounts/rates.ts`), which holds the limits of an account.
+- **Tables.** One table of rooms: for each, its seats' accounts, its state and whether it is public. The room server writes it through the entrypoint. The Scenarios tab reads the list from here, so it is the same on every device.
 - **Sign-in return.** The sign-in takes a return place from a fixed list of routes, a room code among them, so an invite link survives the sign-in.
 
 `PRIVACY.md` says what the server now stores. Exit: the account server's tests cover each route, and the test target is deployed.
 
 ## 7. Room server
 
-Not built. A new Worker, `rooms/`, with one Durable Object class for a room. Its logic is plain modules tested in Node with doubles, as `accounts/` is; a second test target runs the object in workerd (`@cloudflare/vitest-pool-workers`) for hibernation, a reset and the alarm.
+Not built. A new Worker, `rooms/`, with one Durable Object class for a room.
+
+- **A pure room.** The room's logic is one function in the engine's style: a room state and a message in, a new room state and a list of effects out (store, send, close a socket, set the alarm, ask the account server). The Durable Object class is a shell that applies the effects, and stores before it sends. An answer from the account server comes back as a message.
+- **Protocol folder.** One leaf folder holds the Zod schema of every message and the protocol version. The app and the Worker both import it, under a lint zone as `discord/` has. It holds no engine code, and an intent is opaque JSON to it. The wire format is JSON.
+- **Sockets.** The WebSocket Hibernation API. A socket's attachment holds its seat and public id; the seat list in storage is the truth.
+- **Tests.** The function's tests run in Node, with no Cloudflare runtime. The shell's tests run in workerd, for sleep, a reset, the alarm and two joins at once: a package of their own with the Vitest the pool takes, until the pool takes the repository's. `wrangler` is a pinned dev dependency.
+- **Counts.** The Worker counts rooms opened, differences, void numbers, refused intents and repairs in Workers Analytics Engine: numbers, and no id. `PRIVACY.md` says so.
 
 - **Protocol version.** A client's first message names the protocol version. The object refuses one it does not know and says which side must update.
 - **Open.** A signed-in player opens a room with the scenario, the difficulty, the engine version, public or private, and the table options. The object picks the seed and a room code of 128 random bits.
-- **Join.** The upgrade request carries a ticket and, from a browser, an `Origin` the object checks against the app's origins. The object checks the ticket with the account server, then reads the seat list again before it writes, since another join can run in the wait. A second connection of one account takes over the first, which is closed with the reason. A third player is a spectator when the option allows it, and is refused otherwise.
+- **Join.** The upgrade request carries a ticket and, from a browser, an `Origin` the object checks against the app's origins. The object asks the account server about the ticket. The answer is a message of its own, so the room gives the seat on the seat list as it then is, whatever ran in the wait. A second connection of one account takes over the first, which is closed with the reason. A third player is a spectator when the option allows it, and is refused otherwise.
 - **Storage.** Everything the room must not lose is in the object's SQLite storage, never only in memory: the log, the seat list, each Ready, the decks, the options, an open proposal, the chat, the stamp and a repair's state.
 - **Deal.** Each seat sends its deck. When both are ready the host deals, and the object sends both decks and the seed to every connection. Each client sends the game's `world` hash with its first digest. The two must agree, and the stamp is then whole.
 - **Intents.** A client sends an intent with the sequence number it was made on and an id of its own. The object accepts it only on the current number, stamps it with the sender's seat and the next number, stores it and sends it to everyone. An intent on another number is refused and dropped; the client never sends it again. An id the log already holds is answered and not stored twice. A spectator's intent is refused. The object never reads an intent.
@@ -207,7 +219,7 @@ Not built. A new Worker, `rooms/`, with one Durable Object class for a room. Its
 - **Resume.** A client names the last number it has and its digest there. The object sends the rest in pages of 500 entries, or the number to go back to when the client holds what the room does not.
 - **Presence.** A client sends a ping every 25 seconds and the object answers without waking. A closed socket shows the seat as away. A client that lost its socket connects again after a random wait of 1 to 5 seconds, then longer.
 - **Sign-out and ban.** The account server tells the room server, which closes that account's sockets.
-- **Limits and lifetime.** The limits of Decisions, each by message kind; an alarm deletes the room after 30 days with no move and removes it from My tables.
+- **Limits and lifetime.** The limits of Decisions, each by message kind; an alarm deletes the room after 30 days with no move and removes its row from the account server's table.
 - **Stamp.** The room keeps its stamp and raises it only as section 8 (Crossing an update) says.
 
 The web app's `connect-src` gains the room server (`scripts/webapp/site.ts`). Exit: the tests play a scripted two-client game through the object, with a drop and a resume in pages, a hibernation between two intents, a wrong protocol version, a third connection, a void number, a difference and each limit.
@@ -223,7 +235,7 @@ Not built. A session module beside `src/campaign/session.ts` that plays one game
 - **The other player's move.** Checked by the schema and the sender rule, reduced through the helper of section 3, and shown with its steps as the table shows any intent.
 - **Repair.** On a difference each client replays the room's log from the deal and sends its digest again. If the two now agree the game goes on. If not, the host's client sends its stored state; the room keeps it with its number as the game's new start; the guest checks it (`checkState`) and takes it. Both then replay from it as a rebased game does (`ActiveScenario.from`, `src/campaign/replay.ts`): Undo stops there, and the run is marked as a continued game's is. The table says which device it was set from. A second difference in one game, or a state that fails the check, stops the table for both.
 - **Fault report.** A difference, a void number and a stopped table each offer Send report: the scenario, both decks, the seed, the log, the two digests and the stamp, with no name, no account and no chat. The room server posts it to a channel of the project's Discord server, where a maintainer makes the issue (`docs/discord-issues.md`, What it does). `PRIVACY.md` gains it.
-- **Resume.** On return from the background the session connects again, takes the missing entries in frame slices (`.claude/rules/code-standards.md`, Rendering the table and screens) and shows the table, with no dialog. While it is disconnected it sends nothing and the dock says so.
+- **Resume.** On return from the background the session connects again, takes the missing entries in frame slices (`.claude/rules/code-standards.md`, Rendering the table and screens) and shows the table, with no dialog. While it is disconnected it sends nothing and the dock says so. The reconnect is the session's own code: no library that keeps a message to send it later.
 - **Undo.** The undo rule of Decisions, sent as an entry the room orders.
 - **Crossing an update.** A client on a newer stamp than the room's replays the log and compares each entry's check, as an open local game does (`docs/brief.md`, Persistence and shipping). When the replay matches it says so, and waits: "Waiting for <name> to update". When both seats match on one stamp the room raises its stamp. A client on an older stamp is told to update and sends nothing. When a replay does not match, the table offers both players Continue, which rebases the game on the last state both agreed as Repair does, or Close table.
 
@@ -241,7 +253,7 @@ Not built. The first step two people can play, on every platform.
 - **Update.** When a table needs a newer stamp, an installed app offers Update: it takes the update of section 5, keeps the room code and reloads into the table.
 - **Desktop.** The shell's policy and its `connect-src` allow the room server and the ticket route (`desktop/policy.ts`, `desktop/serve.ts`).
 - **Table.** The player's own seat and hand. The other seat's dial opens that play area, as the peek does in two-handed play, and never the hand. For each window kind the dock has a line for the other player's decision, with the name ("<name> chooses a defender").
-- **Scenarios tab.** An Online tables section at the head, read from My tables: the games in progress, each with Your turn or Waiting for and the other player's name.
+- **Scenarios tab.** An Online tables section at the head, read from the account server's table of rooms: the games in progress, each with Your turn or Waiting for and the other player's name.
 - **Result.** The outcome screen for both. Play again opens a new waiting room with the same players. Each player's device writes a run with the seat that was theirs, judged for feats as a two-handed run. This section lists each feat check that reads a seat's deck or heroes and says whether it reads both seats or the player's own. A repaired game has no play facts, as a rebased game has none (`docs/architecture.md`, Run facts).
 - **A name is one control.** Wherever another player's name shows, a tap opens a sheet. Sections 10 and 11 put Block and Report on it. The profile task replaces it.
 
@@ -249,19 +261,19 @@ Not built. The first step two people can play, on every platform.
 
 ### Stop
 
-The orchestrator stops here. The user plays the step with other people, on a phone, in the desktop app and in a browser, and decides whether sections 10 to 15 go on, and in which order.
+The orchestrator stops here. The room server's counts of differences and void numbers say whether an engine on the server is worth another look. The user plays the step with other people, on a phone, in the desktop app and in a browser, and decides whether sections 10 to 15 go on, and in which order.
 
 ## 10. Lobby and public tables
 
-Not built.
+Not built. The lobby is a list, with no object and no socket of its own.
 
-- One lobby object holds the public tables and who is in the lobby, in its storage.
+- The public tables are the public rows of the account server's table of rooms (section 6). The app reads the list over HTTP every few seconds while the lobby is open, and the answer is cached for that time.
 - A row shows the scenario, the difficulty, the host's name and heroes, the free seat, the table options, and Update to join when the stamps differ.
-- A room tells the lobby when it opens, fills, starts and closes. The lobby lists a table only while its host is connected.
-- **Block.** A player's list of public ids, on the account server. A blocked player's tables are not listed, and that player cannot join the blocker's table.
+- A room writes its row when it opens, fills, starts and closes, and when its host connects or disconnects. The list leaves out a table whose host is away.
+- **Block.** A player's list of public ids, on the account server. The list leaves out a blocked player's tables, and that player cannot join the blocker's table.
 - **Announce on Discord.** When the host allows it, the bot posts the open table in a channel of the project's server, through the account server as a feat post goes today, and removes the post when the table fills or closes.
 
-Exit: tests cover a table through each state in the lobby, a host who disconnects, and a block; a browser shot shows the list.
+Exit: tests cover a table through each state in the list, a host who disconnects, and a block; a browser shot shows the list.
 
 ## 11. Chat and moderation
 
@@ -269,6 +281,7 @@ Not built.
 
 - **Duties first.** Before any chat ships: Ofcom's check and its illegal content risk assessment, and the Digital Services Act's contact point, terms and report route, each read against its text. The result is a doc in the repository and the lines of `PRIVACY.md`. If the duties are more than one owner can keep, the user chooses the fixed phrases of Decisions.
 - **Rules.** The player accepts a short text before the first chat message; the server keeps the time.
+- **Lobby chat.** If the user keeps it, one Durable Object that carries only the chat, with the storage limit of Decisions.
 - **Chat.** Text only: no pictures, and no link that opens. Each message has an id and is stored: a table's with its room, the lobby's within the limit of Decisions. A blocked player's messages are not shown.
 - **Report.** A report names stored message ids, or a display name. The server reads the messages from its own storage and sends them, the two public ids and the room to a moderators' channel on Discord.
 - **Ban.** A Discord command bans an account, for the owner and for a moderator role (`docs/discord-issues.md`, Choose who can use it). A ban closes the account's sockets and refuses a new ticket. It is kept as a keyed hash of the provider's id, so it outlasts the account's deletion; `PRIVACY.md` says so.

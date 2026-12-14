@@ -1,10 +1,10 @@
-// Rules: docs/plans/online-multiplayer.md (The same result on every runtime). A 64-bit hash of the whole stored state (`storedState`, `src/rules/engine/state-version.ts`),
+// Rules: docs/architecture.md (Engine). A 64-bit hash of the whole stored state (`storedState`, `src/rules/engine/state-version.ts`),
 // so two devices that reduce the same log can tell whether they hold the same table. Unlike `tableDigest` (digest.ts, a curated 32-bit view made to stay the same
 // across engine versions) it reads every field: the order of each deck and hand, the seed cursor, the modifiers and the flags. It is for two builds of one engine
 // version, so a new state field changes it. The state is written in one canonical form (object keys in code-unit order, arrays in their own order, an absent field
 // and an undefined one alike) and hashed by two 32-bit lanes with no crypto API, which Hermes lacks. Pure and synchronous.
-import type { ScenarioState } from "../rules/core/state.ts";
-import { storedState } from "../rules/engine/state-version.ts";
+import type { ScenarioState } from "../core/state.ts";
+import { storedState } from "./state-version.ts";
 
 type Lane = { a: number; b: number };
 

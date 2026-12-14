@@ -1,12 +1,11 @@
 // The online digest (online-digest.ts): the whole stored state in one canonical form.
 import { describe, expect, it } from "vitest";
 
-import type { CardInstance, ScenarioState } from "../rules/core/state.ts";
-import { updateCard } from "../rules/core/state.ts";
-import { idleScenario } from "../rules/core/test-fixture.ts";
-import type { Modifier } from "../rules/windows/frame-types.ts";
+import type { CardInstance, ScenarioState } from "../core/state.ts";
+import { updateCard } from "../core/state.ts";
+import { idleScenario } from "../core/test-fixture.ts";
+import type { Modifier } from "../windows/frame-types.ts";
 
-import { tableDigest } from "./digest.ts";
 import { onlineDigest } from "./online-digest.ts";
 
 function card(id: string): CardInstance {
@@ -47,7 +46,7 @@ describe("onlineDigest", () => {
     expect(seen.size).toBe(3);
   });
 
-  it("changes with the seed cursor, a modifier, a flag and a card field the table digest cannot see", () => {
+  it("changes with the seed cursor, a modifier, a flag and a card field `tableDigest` leaves out", () => {
     const base = table();
     const seen = new Set([
       onlineDigest(base),
@@ -60,6 +59,5 @@ describe("onlineDigest", () => {
       onlineDigest(updateCard(base, "c1", { enteredPlay: 9 })),
     ]);
     expect(seen.size).toBe(8);
-    expect(tableDigest(updateCard(base, "c1", { enteredPlay: 9 }))).toBe(tableDigest(base));
   });
 });

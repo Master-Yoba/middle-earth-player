@@ -1,5 +1,5 @@
 // Deterministic orders for the engine: the same result on every JavaScript engine, which `localeCompare` is not (docs/architecture.md, Engine). A guard
-// (scripts/checks/engine-determinism.test.ts) refuses `localeCompare` and the clock in `src/rules`. Pure.
+// (its determinism test) refuses `localeCompare` and the clock in `src/rules`. Pure.
 
 /** Code-unit order: the order of ids that are not numbered and of card codes (digits only, so it is also their numeric order). */
 export const compareText = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);

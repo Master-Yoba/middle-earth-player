@@ -165,7 +165,7 @@ Scripts log to stderr. Pass `--verbose` or `--quiet`, or set `LOG_LEVEL` to `deb
 
 ### Engine digests
 
-`pnpm test engines` plays seeded random games on Node, replays them on Chromium, WebKit, Firefox and Hermes, and compares the online digest (`src/campaign/online-digest.ts`) and the offered intents after every intent. WebKit and Firefox need `pnpm exec playwright install webkit firefox`; Hermes needs `HERMES_BIN`. A missing engine prints a skipped line. It is not in the default suite.
+`pnpm test engines` plays seeded random games on Node, replays them on Chromium, WebKit, Firefox and Hermes, and compares the online digest (`src/rules/engine/online-digest.ts`) and the offered intents after every intent. WebKit and Firefox need `pnpm exec playwright install webkit firefox`; Hermes needs `HERMES_BIN`. A missing engine prints a skipped line. It is not in the default suite.
 
 ### Feat commands
 

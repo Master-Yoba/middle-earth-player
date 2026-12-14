@@ -1,5 +1,5 @@
-// The same result on every runtime (docs/plans/online-multiplayer.md, The same result on every runtime). Plays seeded random-intent games of some playable scenarios in Node (V8), records
-// each game, then replays it on every engine asked for and compares, intent by intent, the online digest of the table (src/campaign/online-digest.ts) and a digest of the intents the engine
+// The same result on every runtime (docs/architecture.md, Engine). Plays seeded random-intent games of some playable scenarios in Node (V8), records
+// each game, then replays it on every engine asked for and compares, intent by intent, the online digest of the table (src/rules/engine/online-digest.ts) and a digest of the intents the engine
 // offers. Node (V8) is the reference. Chromium (V8), WebKit (JavaScriptCore) and Firefox (SpiderMonkey) run the bundled engine in a Playwright page; Hermes runs it with the binary named by HERMES_BIN
 // (a build of the `hermes` shell). An engine that is not installed is reported as skipped. A difference prints the first intent where an engine leaves the reference.
 //

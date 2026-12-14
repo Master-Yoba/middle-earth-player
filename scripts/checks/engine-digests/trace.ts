@@ -1,7 +1,7 @@
 // What every JavaScript engine runs in the cross-engine check (scripts/checks/engine-digests.ts): a recorded game replayed intent by intent, one line for each
 // table, `<online digest> <digest of the intents the engine offers>`. The same file runs in Node and, bundled, in a browser page or Hermes, so it imports no
 // Node module. Pure.
-import { onlineDigest, valueDigest } from "../../../src/campaign/online-digest.ts";
+import { onlineDigest, valueDigest } from "../../../src/rules/engine/online-digest.ts";
 import type { Effect } from "../../../src/catalog/boundary.ts";
 import type { PrintedCard } from "../../../src/rules/core/printed.ts";
 import { legalIntents, reduce, startScenario, type PlayerIntent, type ReduceContext, type ScenarioState } from "../../../src/rules/engine/reduce.ts";

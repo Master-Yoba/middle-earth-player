@@ -1,0 +1,77 @@
+name: shots-575
+on:
+  push:
+    branches: [repo/shots-575]
+jobs:
+  shots:
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [before, after]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.side == 'before' && 'main' || 'feat/fan-made-downloads-apart-from-collection' }}
+      - uses: ./.github/actions/install
+      - run: pnpm exec playwright install chromium
+      - run: .github/scripts/linux-browser-deps.sh "$(node -e 'console.log(require("playwright").chromium.executablePath())')"
+      - run: pnpm assets catalog
+      - name: Write the shot script
+        run: |
+          mkdir -p "$RUNNER_TEMP/s"
+          cat > "$RUNNER_TEMP/s/shots.ts" <<'TS'
+          import { createHash } from "node:crypto";
+          import { readFileSync } from "node:fs";
+          import path from "node:path";
+
+          const ROOT = process.cwd();
+          const json = (file: string) => JSON.parse(readFileSync(path.join(ROOT, file), "utf8"));
+          const pictures: Record<string, [string, number, number]> = {};
+          const files: Record<string, number> = {};
+          const campaigns: Record<string, string> = {};
+          for (const id of ["oaths-of-the-rohirrim", "alep-standalone-scenarios"]) {
+            campaigns[id] = "alep";
+            for (const scenarioId of json(`data/campaigns/${id}.json`).scenarios as string[]) {
+              let scenario: { stages: string[]; cards: { code: string; back?: string }[] };
+              try { scenario = json(`data/scenarios/${scenarioId}.json`); } catch { continue; }
+              const codes = [...scenario.stages, ...scenario.cards.flatMap((card) => (card.back ? [card.code, card.back] : [card.code]))];
+              for (const code of codes) {
+                const hash = createHash("sha256").update(code).digest("hex");
+                pictures[code] = [hash, 300, 420];
+                files[hash] = 180_000;
+              }
+            }
+          }
+          const fixture = { packed: {}, list: { version: 1, kinds: { pictures: [{ folder: "fan-made/", files, origin: "alep", pictures }], music: [], booklets: [] }, campaigns } };
+
+          export default async (app: any) => {
+            await app.context.addInitScript((value: unknown) => Object.assign(globalThis, { __PICTURES_FIXTURE__: value }), fixture);
+            const step = async (name: string, route: string, taps: string[] = [], full = true) => {
+              const page = await app.open(route, { settle: 2500 });
+              for (const tap of taps) await app.tap(page, tap, 1500);
+              const file = await app.shot(page, name, full);
+              console.log(name, file, (await app.testIds(page)).filter((id: string) => /pictures|source|storage/.test(id)).join(" "));
+              return page;
+            };
+            const safe = async (name: string, run: () => Promise<unknown>) => {
+              try { await run(); } catch (error) { console.log(`${name} failed: ${error instanceof Error ? error.message : String(error)}`); }
+            };
+            await safe("1", () => step("1-scenarios-fan-made", "/scenarios", ["scenarios-source-fan-made"], false));
+            await safe("2", () => step("2-storage", "/settings/storage"));
+            await safe("3", async () => {
+              const page = await step("3-scenarios-after-download", "/scenarios", ["scenarios-source-fan-made", "pictures-start-source-alep"], false);
+              void page;
+            });
+            await safe("4", () => step("4-storage-after-download", "/settings/storage"));
+          };
+          TS
+      - run: EXPO_PUBLIC_WEBAPP=1 pnpm browser run "$RUNNER_TEMP/s/shots.ts" --out "$RUNNER_TEMP/out" || EXPO_PUBLIC_WEBAPP=1 pnpm browser run "$RUNNER_TEMP/s/shots.ts"
+      - if: always()
+        run: mkdir -p "$RUNNER_TEMP/all" && cp -r "$RUNNER_TEMP/out/." "$RUNNER_TEMP/all/" 2>/dev/null; cp -r .agent/shots/. "$RUNNER_TEMP/all/" 2>/dev/null; ls -la "$RUNNER_TEMP/all"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots-${{ matrix.side }}
+          path: ${{ runner.temp }}/all

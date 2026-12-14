@@ -2,10 +2,11 @@ export type ThemeName = "dark" | "light" | "mordor";
 
 export const palette: {
   readonly night: "#030405";
-  readonly dusk: "#0C0E11";
-  readonly raised: "#111417";
-  readonly raisedTop: "#1E2328";
-  readonly pressed: "#2A3036";
+  readonly dusk: "#060708";
+  readonly raised: "#0A0C0E";
+  readonly raisedTop: "#121518";
+  readonly pressed: "#1B1F23";
+  readonly glass: "#0C0E11";
   readonly hairline: "#2A3036";
   readonly bone: "#EEF2EC";
   readonly muted: "#A6ADB5";
@@ -18,8 +19,8 @@ export const palette: {
   readonly onAccent: "#0C1014";
   readonly moon: "#8FA894";
   readonly ok: "#8FBF7A";
-  readonly paper: "#1E2328";
-  readonly paperPressed: "#2A3036";
+  readonly paper: "#121518";
+  readonly paperPressed: "#1B1F23";
   readonly paperEdge: "#0C0E11";
   readonly ink: "#EEF2EC";
   readonly inkMuted: "#A6ADB5";

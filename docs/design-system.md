@@ -50,10 +50,11 @@ Values live in `src/screens/kit/palette.js`. `tailwind.config.js` maps them to u
 | Token | Ringwraiths (Dark) | Rivendell (Light) | Use |
 | --- | --- | --- | --- |
 | night | `#030405` | `#E4DCCB` | The ground; the page and the stack background; what fades over a picture reach |
-| dusk | `#0C0E11` | `#EBE3D0` | A floating panel's foot; a row's wash |
-| raised | `#111417` | `#F2ECDE` | A tile at rest |
-| raisedTop | `#1E2328` | `#FDFAF2` | The lit top of a panel's gradient |
-| pressed | `#2A3036` | `#DED4BF` | Pressed fill of a row or a panel; the selected segment's thumb |
+| dusk | `#060708` | `#EBE3D0` | A floating panel's foot; a row's wash |
+| raised | `#0A0C0E` | `#F2ECDE` | A tile at rest |
+| raisedTop | `#121518` | `#FDFAF2` | The lit top of a panel's gradient |
+| pressed | `#1B1F23` | `#DED4BF` | Pressed fill of a row or a panel; the selected segment's thumb |
+| glass | `#0C0E11` (Mordor `#0E0606`) | `#FDFAF2` | The base of the glass button and capsule (`glassSurface`). Ringwraiths keeps the old dusk here, so the round buttons stay as they were when the grey surfaces went darker (user decision, 2026-12-14) |
 | hairline | `#2A3036` | `#CFC3A8` | A dashed rule on Dark (the journey track, the roads' segments ahead; Light draws those in accentLine, `useAheadLine`, since its hairline is under 3:1 on its ground); never an edge round a box |
 | bone | `#EEF2EC` | `#1A1D17` | Titles, body, primary text |
 | muted | `#A6ADB5` | `#46473B` | Secondary sentences, inactive filters |
@@ -66,7 +67,7 @@ Values live in `src/screens/kit/palette.js`. `tailwind.config.js` maps them to u
 | onAccent | `#0C1014` | `#F7F1E3` | Text on the primary; the switch's knob when on |
 | moon | `#8FA894` | `#725219` | Section headings, overlines |
 | ok | `#8FBF7A` | `#3B6B2C` | Won · score, Ahead |
-| paper / paperPressed / paperEdge | `#1E2328` / `#2A3036` / `#0C0E11` (Mordor `#26100D` / `#36150F` / `#0E0606`) | `#E6DCC6` / `#D2C4A6` / `#A8977A` | The sheet: the raised and pressed stone on Dark and Mordor; parchment, lit in the middle and burnt at the rim, on Light (`parchmentSurface`) |
+| paper / paperPressed / paperEdge | `#121518` / `#1B1F23` / `#0C0E11` (Mordor `#26100D` / `#36150F` / `#0E0606`) | `#E6DCC6` / `#D2C4A6` / `#A8977A` | The sheet: the raised and pressed stone on Dark and Mordor; parchment, lit in the middle and burnt at the rim, on Light (`parchmentSurface`) |
 | ink / inkMuted / inkLabel / inkLine | `#EEF2EC` / `#A6ADB5` / `#8FA894` / `#6B737A` (Mordor `#F4E9E1` / `#BFA79D` / `#B98474` / `#8A6A5F`) | `#221E17` / `#5C4F3D` / `#6B4E1C` / `#4A3A24` | Words on a sheet: bone, muted and moon on Dark and Mordor; ink on Light. inkLine is drawn at 25 to 40% for the log's rules |
 | cardPaper / cardInk / cardInkMuted | `#E6DCC6` / `#221E17` / `#5C4F3D` (Mordor `#DCCBAA` / `#1F140F` / `#57402F`) | same as Dark | A printed card's own face, with its name and text in ink, when the card has no scan; the same in every theme |
 | felt / feltLight | `#030405` / `#0C0F12` | `#E4DCCB` / `#F2EBDC` | The table's ground, kept for the panels that name it; the canvas itself is transparent over the fog |
@@ -77,7 +78,7 @@ Values live in `src/screens/kit/palette.js`. `tailwind.config.js` maps them to u
 
 **Strong outlines** (Auto, On, Off; stored as `highContrast`, where an older build's `true` reads On and `false` Auto) draws the effect pills and token counts with stronger outlines. Auto turns them on while the phone's Increase Contrast (iOS) or High contrast text (Android) is on (`strongOutlines` in `table-settings.ts`, `useStrongOutlines` in `display-prefs.ts`); the web build has neither, so it stays off.
 
-Contrast (`contrast.test.ts` checks every pair in every theme, and the words of a button on its tonal and tinted fills; body text needs 4.5:1, a graphic 3:1). Rivendell meets 4.5 on every text pair. Two Ringwraiths pairs are held at their real values: faint on pressed, 4.35:1 (faint sits on the pressed fill only for the moment of a press), and onThreat on threat, 3.10:1, used only for the large dial numerals. The text of a red pill on the table (the engagement cost, a danger pill, an attack number) is the table-only token `onThreatPill` (`src/ui/tokens.ts`: night on Dark, the pale onThreat on Light), 5.0:1 on threat in both themes. accentLine holds 3:1 against night and raised in both themes.
+Contrast (`contrast.test.ts` checks every pair in every theme, and the words of a button on its tonal and tinted fills; body text needs 4.5:1, a graphic 3:1). Rivendell meets 4.5 on every text pair. One Ringwraiths pair is held at its real value: onThreat on threat, 3.10:1, used only for the large dial numerals. The grey surfaces of Ringwraiths are darker than Rivendell's and Mordor's equivalents by design (user decision, 2026-12-14): faint on pressed is 5.4:1 there. The text of a red pill on the table (the engagement cost, a danger pill, an attack number) is the table-only token `onThreatPill` (`src/ui/tokens.ts`: night on Dark, the pale onThreat on Light), 5.0:1 on threat in both themes. accentLine holds 3:1 against night and raised in both themes.
 
 Colour vision (`colour-vision.test.ts`): the sphere tints against one another and against threat, danger against ok and the glows against the ground must differ by CIEDE2000 10 or more under protanopia, deuteranopia and tritanopia simulation in every theme, or the pair is listed with the non-colour cue that carries it (a sphere icon beside its word, a sentence, a check ring); an entry nothing needs fails (WCAG 1.4.1).
 
@@ -97,13 +98,13 @@ The table's copy of the tokens (`tokens.ts`) carries keys that are not colours o
 | `chipSurface(on)` | off: bone at 8%; on: glow at 16%; pressed, darkened | off: ink at 8%; on: accent at 16%; pressed, darkened | A filter chip or toggle |
 | `accentPlate()` | `#EEF5EA` to `#B2C3AD` at 50% to accentDeep, flat | `#3F5A4B` to `#253A2F` at 55% to accentDeep, flat | The primary. Pressed: `filter: brightness(0.92)` and 1 pt down |
 | `slateSurface()` | bone at 8%; pressed, darkened | ink at 8%; pressed, darkened | The secondary button |
-| `glassSurface()` | dusk at 62%; pressed, darkened | raisedTop at 70%; pressed, darkened | The round glass button and the glass capsule (History, Manage, Import, Collection) |
+| `glassSurface()` | `glass` (Ringwraiths' own `#0C0E11`, not dusk) at 62%; pressed, darkened | `glass` (raisedTop) at 70%; pressed, darkened | The round glass button and the glass capsule (History, Manage, Import, Collection) |
 | `textSurface()` | transparent; pressed, a capsule of shade at 22% | same | A text button |
 | `floatingSurface()` | raisedTop at 98% to dusk at 98% (panel's depth) | raisedTop at 98% to raised at 98% | A container that floats over the dock's words and so hides them: the dock's popovers, the night reading panel |
 | `noticeSurface(alpha)` | night at `alpha`, no gradient or lit edge, a soft drop shadow | raisedTop at `alpha` | The table's last-move line (90%), and at 98% the table menu and a pile's list (user request, 2026-11-08) |
 | `selectedRingOf()` | `0 0 0 2px` accentHigh and a silver glow | `0 0 0 2px` accent and a soft green glow | What is selected: a cover, a cell, a tile |
 | `selectedWash()` | glow at 16% fading to 5% across | accent at the same | The selected row, with a 3 pt accentHigh bar at its leading edge |
-| `featSeatSurface(pale)` | none: the picture has a baked bone edge (user instruction, 2026-12-10) | `paperPressed` under a dark picture, `#0C0E11` under a pale one; flat | The seat under a feat's picture, Light only, and under a seal on parchment (`docs/design-system-feats.md`, The picture and its seat) |
+| `featSeatSurface(pale)` | none: the picture has a baked bone edge (user instruction, 2026-12-10) | `paperPressed` under a dark picture, `paperEdge` (`#0C0E11`) under a pale one; flat | The seat under a feat's picture, Light only, and under a seal on parchment (`docs/design-system-feats.md`, The picture and its seat) |
 | `parchmentSurface()` | the floating panel's lit stone (`floatingSurface`), opaque; Mordor's has its red haze | paper, paperPressed at 70%, paperEdge at the rim; an inset burnt shadow, a softer drop | The campaign log, the table's sheets and reading panels, every ask, filter and notice sheet (user instruction, 2026-12-14) |
 | `nightFade(from, to)`, `topShade()` | the ground rising over a picture | same | Words over art |
 

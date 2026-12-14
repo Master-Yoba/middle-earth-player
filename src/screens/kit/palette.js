@@ -9,10 +9,13 @@
 const dark = {
   // The ground and the floating surfaces: the page, a panel's foot, its base and its lit top, the pressed fill, the dashed rules
   night: "#030405",
-  dusk: "#0C0E11",
-  raised: "#111417",
-  raisedTop: "#1E2328",
-  pressed: "#2A3036",
+  dusk: "#060708",
+  raised: "#0A0C0E",
+  raisedTop: "#121518",
+  pressed: "#1B1F23",
+  // The base of the glass button and capsule (glassSurface): Ringwraiths keeps the old dusk, so the round buttons look as they did when the
+  // surfaces went darker (user decision, 2026-12-14). Rivendell takes its raisedTop and Mordor its dusk.
+  glass: "#0C0E11",
   hairline: "#2A3036",
   // Text on the ground; faint is the floor for words on fog
   bone: "#EEF2EC",
@@ -31,8 +34,8 @@ const dark = {
   ok: "#8FBF7A",
   // The sheet: the log, the choice and ask sheets. Ringwraiths draws it as a dark sheet (paper is the lit raised surface, ink the bone text,
   // Rivendell keeps parchment). cardPaper and cardInk stay paper in every theme: a card's printed face is a physical card, not a sheet.
-  paper: "#1E2328",
-  paperPressed: "#2A3036",
+  paper: "#121518",
+  paperPressed: "#1B1F23",
   paperEdge: "#0C0E11",
   ink: "#EEF2EC",
   inkMuted: "#A6ADB5",
@@ -69,6 +72,7 @@ const light = {
   raised: "#F2ECDE",
   raisedTop: "#FDFAF2",
   pressed: "#DED4BF",
+  glass: "#FDFAF2",
   hairline: "#CFC3A8",
   bone: "#1A1D17",
   muted: "#46473B",
@@ -117,6 +121,7 @@ const mordor = {
   raised: "#170A09",
   raisedTop: "#26100D",
   pressed: "#36150F",
+  glass: "#0E0606",
   hairline: "#3A1712",
   bone: "#F4E9E1",
   muted: "#BFA79D",

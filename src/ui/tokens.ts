@@ -9,8 +9,11 @@ const LIGHT_ON_THREAT = "#FFF4EC";
 
 export const tableTokens = {
   night: DARK_NIGHT,
-  dusk: "#0C0E11",
-  raised: "#111417",
+  dusk: "#060708",
+  raised: "#0A0C0E",
+  // The base of the glass button and capsule (glassSurface): Ringwraiths keeps the old dusk, so the round buttons look as they did when the
+  // surfaces went darker (user decision, 2026-12-14).
+  glass: "#0C0E11",
   hairline: "#2A3036",
   bone: "#EEF2EC",
   muted: "#A6ADB5",
@@ -19,9 +22,9 @@ export const tableTokens = {
   accentHigh: "#D8E6D2",
   accentLine: "#5A6E5C",
   onAccent: "#0C1014",
-  pressed: "#2A3036",
-  paper: "#1E2328",
-  paperPressed: "#2A3036",
+  pressed: "#1B1F23",
+  paper: "#121518",
+  paperPressed: "#1B1F23",
   paperEdge: "#0C0E11",
   ink: "#EEF2EC",
   inkMuted: "#A6ADB5",
@@ -43,7 +46,7 @@ export const tableTokens = {
   lore: "#62B02A",
   spirit: "#54A8C0",
   fellowship: "#C9A961",
-  raisedTop: "#1E2328",
+  raisedTop: "#121518",
   moon: "#8FA894",
   ok: "#8FBF7A",
   // The lit top edge of a raised surface (surfaces.ts): bone on Dark, paper on Light, where bone is ink. Not a palette key.
@@ -90,6 +93,7 @@ const lightTableTokens: TableTokens = {
   night: "#E4DCCB",
   dusk: "#EBE3D0",
   raised: "#F2ECDE",
+  glass: "#FDFAF2",
   hairline: "#CFC3A8",
   bone: "#1A1D17",
   muted: "#46473B",
@@ -154,6 +158,7 @@ const mordorTableTokens: TableTokens = {
   night: "#050202",
   dusk: "#0E0606",
   raised: "#170A09",
+  glass: "#0E0606",
   hairline: "#3A1712",
   bone: "#F4E9E1",
   muted: "#BFA79D",

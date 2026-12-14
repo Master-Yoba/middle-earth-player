@@ -50,10 +50,11 @@ html {
 :root {
   color-scheme: dark;
   --night: 3 4 5;
-  --dusk: 12 14 17;
-  --raised: 17 20 23;
-  --raisedTop: 30 35 40;
-  --pressed: 42 48 54;
+  --dusk: 6 7 8;
+  --raised: 10 12 14;
+  --raisedTop: 18 21 24;
+  --pressed: 27 31 35;
+  --glass: 12 14 17;
   --hairline: 42 48 54;
   --bone: 238 242 236;
   --muted: 166 173 181;
@@ -66,8 +67,8 @@ html {
   --onAccent: 12 16 20;
   --moon: 143 168 148;
   --ok: 143 191 122;
-  --paper: 30 35 40;
-  --paperPressed: 42 48 54;
+  --paper: 18 21 24;
+  --paperPressed: 27 31 35;
   --paperEdge: 12 14 17;
   --ink: 238 242 236;
   --inkMuted: 166 173 181;

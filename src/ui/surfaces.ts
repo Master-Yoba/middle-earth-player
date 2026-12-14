@@ -156,9 +156,9 @@ export function slateSurface(pressed = false, t: TableTokens = dark): Surface {
   return tonalSurface(pressed, t);
 }
 
-/** The glass button (Back, the gear, the menu) and its capsule (History, Manage): a dark or a pale fill over whatever lies under it, with no shadow. */
+/** The glass button (Back, the gear, the menu) and its capsule (History, Manage): a dark or a pale fill (`glass`) over whatever lies under it, with no shadow. */
 export function glassSurface(pressed = false, t: TableTokens = dark): Surface {
-  return darkened({ backgroundColor: withAlphaHex(isLight(t) ? t.raisedTop : t.dusk, fillAlpha(t, isLight(t) ? 0.7 : 0.62)) }, pressed);
+  return darkened({ backgroundColor: withAlphaHex(t.glass, fillAlpha(t, isLight(t) ? 0.7 : 0.62)) }, pressed);
 }
 
 /** A text button: no fill; while it is held, a capsule of shade (a darker patch of the ground, on Dark and Light alike). */
@@ -194,7 +194,7 @@ export function parchmentSurface(t: TableTokens = dark): Lifted {
 
 /** The flat seat a feat's picture sits on: the pale parchment tone under the dark tiers' pictures (`pale`: stone, silver, gold, Nightmare, Slayer), a dark theme's dusk under the pale ones (Light uses Ringwraith's) (a palest-tone picture: Kindred, Mithril, the printed lists' seals). Light only, and under a seal on parchment (a dark theme draws no seat; docs/design-system-feats.md, The picture and its seat). */
 export function featSeatSurface(pale: boolean, t: TableTokens = dark): Surface {
-  return { backgroundColor: pale ? t.paperPressed : (isLight(t) ? dark.dusk : t.dusk) };
+  return { backgroundColor: pale ? t.paperPressed : (isLight(t) ? dark.paperEdge : t.dusk) };
 }
 
 /** The glow of an earned feat's seat at this strength at the ring. */

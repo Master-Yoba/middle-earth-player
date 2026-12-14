@@ -39,10 +39,12 @@ export const GROUPS: Record<string, Record<string, Command>> = {
     pdfjs: { steps: [pdfjs], about: "copies pdf.js's worker and data to public/pdfjs for the web booklet reader" },
     booklets: { steps: [booklets], about: "packs the booklet PDFs into assets/booklets" },
     scans: { steps: [scans], about: "packs every card picture into assets/scans" },
+    portraits: { steps: [{ script: "build/pack-portraits.ts" }], about: "writes contact sheets of the cropped avatar portraits of a scenario, pack or card codes to .agent/portraits (--out <folder>); read them for a text box, a border or a cut face" },
     thin: { steps: [{ script: "build/thin-map.ts" }], about: "applies the download list and the smaller scan map a pack wrote with PACK_DOWNLOADS=1: the build bundles only the pictures the site lacks and the app downloads the rest" },
     sounds: { steps: [sounds], about: "packs the cut sound effects into assets/sounds (--from <folder> cuts them first from unpacked Darkest Dungeon II banks; --check reads when each packed file is heard)" },
     music: { steps: [music], about: "packs the music loops into assets/music (--from <folder> cuts them first from the tracks of the score; --longer <factor> finds longer loops first)" },
     "share-assets": { steps: [{ script: "build/share-assets.ts" }], about: "writes the glyph advances of the share card's four typefaces (src/campaign/feats/share/advances.generated.ts) and the bot's badge imports (discord/card-badges.generated.ts)" },
+    avatars: { steps: [{ script: "build/pack-avatars.ts" }], about: "cuts the four avatar frames from a 2 x 2 sheet (--from <sheet.png>), packs them into assets/images/avatars and writes their openings to src/ui/art/avatar-frames.ts; without --from it measures the packed masters again" },
     "feats-baked": { steps: [{ script: "build/pack-feats.ts" }], about: "writes the bone-edged and grey pictures of the feats into assets/images/feats/edge and grey, and the map src/screens/feats/files.generated.ts" },
     capture: { steps: [{ script: "showcase/capture.ts" }], about: "takes the README showcase's captures on the iOS simulators (--app <App.app>, macOS)" },
     showcase: { steps: [{ script: "showcase/build.ts" }], about: "turns the captures into the README's images, GIFs and contact sheet" },
@@ -98,6 +100,10 @@ export const GROUPS: Record<string, Record<string, Command>> = {
   },
   accounts: {
     deploy: { steps: [{ script: "accounts/deploy.ts" }], about: "applies the D1 migrations and deploys the account server's Worker (--target test|production, --dry-run); refuses a target whose wrangler.toml still holds a placeholder; the release workflow runs it for the test target on a dry run and for production on a real release (docs/releasing.md, Account server)" },
+  },
+  stats: {
+    deploy: { steps: [{ script: "stats/deploy.ts" }], about: "applies the D1 migrations and deploys the stats server's Worker (--target test|production, --dry-run, --skip-unfilled); refuses a target whose wrangler.toml still holds a placeholder (docs/development.md, The stats server on Cloudflare)" },
+    counts: { steps: [{ script: "stats/counts.ts" }], about: "prints the devices that sent the count signal by day, week, month and kind of app, read from the stats database with the owner's Wrangler login (--target test|production)" },
   },
   webapp: {
     build: { steps: [{ script: "webapp/build.ts" }], about: "assets and the web export with Cloudflare's headers, manifest, page list, ignore file and service worker, in webapp/build/web (--skip-assets, --optional, --skip-export, --stand-in-audio for a check without the real sounds and music)" },

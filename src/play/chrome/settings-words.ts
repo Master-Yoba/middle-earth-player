@@ -3,7 +3,7 @@
 import { Platform } from "react-native";
 
 import { FAN_MADE_PUBLISHERS } from "../../catalog/publishers.ts";
-import type { CardQualityOption, FeatsOption, ConfirmTimeOption, ReduceMotionOption, RevealWaitOption, StrongOutlinesOption, TableListOption, ThemeOption, TitleFaceOption, UiScaleOption } from "../../ui/table-settings.ts";
+import type { CardQualityOption, FeatsOption, FullCardOption, PortraitSizeOption, TableLookOption, ConfirmTimeOption, ReduceMotionOption, RevealWaitOption, StrongOutlinesOption, TableListOption, ThemeOption, TitleFaceOption, UiScaleOption } from "../../ui/table-settings.ts";
 import type { Speed } from "../../ui/motion-tokens.ts";
 import type { ThemeName } from "../../ui/theme.ts";
 
@@ -20,6 +20,9 @@ export const STRONG_OUTLINES_WORDS: Readonly<Record<StrongOutlinesOption, string
 export const TITLE_FACE_WORDS: Readonly<Record<TitleFaceOption, string>> = { carved: "Carved", plain: "Plain" };
 export const FEATS_WORDS: Readonly<Record<FeatsOption, string>> = { on: "On", quiet: "Quiet", off: "Off" };
 export const QUALITY_WORDS: Readonly<Record<CardQualityOption, string>> = { high: "High", low: "Low" };
+export const TABLE_LOOK_WORDS: Readonly<Record<TableLookOption, string>> = { cards: "Full cards", avatars: "Portraits" };
+export const PORTRAIT_SIZE_WORDS: Readonly<Record<PortraitSizeOption, string>> = { small: "Small", medium: "Medium", large: "Large" };
+export const FULL_CARD_WORDS: Readonly<Record<FullCardOption, string>> = { press: "On click", hover: "On hover" };
 
 // Each row's detail states what the setting changes, in the player's words. The settings that make the game run smoother sit in the
 // Performance category (settings-catalog.ts). The two volume rows have no detail: the name and the slider say it.
@@ -32,6 +35,11 @@ export const CONTRAST_LINE = Platform.select({
 });
 export const TITLE_FACE_LINE = "Carved is decorative. Plain is easier to read.";
 export const PERFORMANCE_LINE = "Turn these down if the game stutters or your device runs hot.";
+export const TABLE_LOOK_LINE = "Portraits shows each card in play as its picture in a frame, with its stats under it. Your hand and the quest card stay full cards.";
+export const PORTRAIT_SIZE_LINE = "How large the portraits are on the table. A crowded table still makes them smaller so that every card fits.";
+export const FULL_CARD_LINE = "On hover shows the full card when the pointer rests on a card for a moment. A click always shows it.";
+// Added to Show the full card's line while Keyboard shortcuts are on: they are what turn the Alt look on.
+export const FULL_CARD_ALT_LINE = " Holding Alt shows it at once.";
 export const QUALITY_LINE = "Low runs smoother on older devices. Enlarged cards stay sharp.";
 // What the Moving background row says in each theme: fog on Ringwraith, the table's mist on Rivendell, embers on Mordor; and when Reduce motion already
 // holds it still (the switch still saves its value). The setting's key stays `fogDrift`, so no save changes.
@@ -73,7 +81,6 @@ export const OFFICIAL_CREDITS_TITLE = "Cards, data and type";
 export const OFFICIAL_CREDITS =
   "Card data comes from RingsDB, Hall of Beorn and DragnCards. The type is Marcellus SC and Barlow Semi Condensed, under the SIL Open Font License.";
 
-export const FEATS_CREDITS = "The pictures for feats and achievements were made by a machine with Higgsfield (GPT Image 2.6).";
 
 // The block about the app as a whole: the unofficial notice, then the privacy policy and Support this app.
 export const THIS_APP_TITLE = "This app";

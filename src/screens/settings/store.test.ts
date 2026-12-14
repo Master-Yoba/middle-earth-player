@@ -144,6 +144,32 @@ describe("parseSettings explain timing words", () => {
   });
 });
 
+describe("parseSettings table look", () => {
+  it("defaults a missing, wrong-typed or unknown value to Cards, and keeps Avatars", () => {
+    expect(parseSettings({}).tableLook).toBe("cards");
+    expect(parseSettings({ tableLook: "portraits" }).tableLook).toBe("cards");
+    expect(parseSettings({ tableLook: 1 }).tableLook).toBe("cards");
+    expect(parseSettings({ tableLook: "avatars" }).tableLook).toBe("avatars");
+    expect(parseSettings(JSON.parse(JSON.stringify({ ...DEFAULT_SETTINGS, tableLook: "avatars" }))).tableLook).toBe("avatars");
+  });
+
+  it("defaults Portrait size to Medium, and keeps a stored size", () => {
+    expect(parseSettings({}).portraitSize).toBe("medium");
+    expect(parseSettings({ portraitSize: "huge" }).portraitSize).toBe("medium");
+    expect(parseSettings({ portraitSize: 2 }).portraitSize).toBe("medium");
+    expect(parseSettings({ portraitSize: "large" }).portraitSize).toBe("large");
+    expect(parseSettings({ tableLook: "avatars" }).portraitSize).toBe("medium");
+    expect(parseSettings(JSON.parse(JSON.stringify({ ...DEFAULT_SETTINGS, portraitSize: "small" }))).portraitSize).toBe("small");
+  });
+
+  it("defaults Show the full card to a press, and keeps a stored hover", () => {
+    expect(parseSettings({}).fullCardWith).toBe("press");
+    expect(parseSettings({ fullCardWith: "tap" }).fullCardWith).toBe("press");
+    expect(parseSettings({ fullCardWith: "hover" }).fullCardWith).toBe("hover");
+    expect(parseSettings(JSON.parse(JSON.stringify({ ...DEFAULT_SETTINGS, fullCardWith: "hover" }))).fullCardWith).toBe("hover");
+  });
+});
+
 describe("parseSettings table as a list and confirm time", () => {
   it("defaults a missing, wrong-typed or unknown value", () => {
     expect(parseSettings({}).tableAsList).toBe("system");

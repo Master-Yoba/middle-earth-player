@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useStore } from "zustand";
 
 import { createBeats } from "../../play/store/beat-store";
-import { slotNumbers } from "../../play/cards/card-effects";
+import { useCanvasReads } from "./use-canvas-reads";
 import { CardPreview } from "../../play/cards/card-preview";
 import { standInText } from "../../play/cards/dungeon-preview";
 import { causeKey, type LogNames } from "../../play/store/log";
@@ -22,7 +22,6 @@ import { dialTicksSelector, threatSelector } from "../../play/store/selectors";
 import { effectById, type ReduceContext, type TableStore } from "../../play/store/store";
 import { createHandoff } from "../../play/spotlight/handoff";
 import { PicturedCanvas, PicturedSpotlight } from "./pictured";
-import type { TableCanvasProps } from "../../play/canvas/table-canvas-types";
 import { TableDock } from "../../play/choice/dock/table-dock";
 import { TableLayers } from "../../play/chrome/table-layers";
 import { openReading, type Reading } from "../../play/chrome/reading";
@@ -139,8 +138,7 @@ export function TableView({ session, store, clock, nav, intents }: { session: Op
   const look = useLook();
   // The card shown large, and cards listed with it that are not on the table (the Look window's).
   const [preview, setPreview] = useState<{ id: string; extra: readonly string[] } | null>(null);
-  // The scenario's setup card shown large from the menu (user request, 2026-11-01): a preview of its own, since the card need not be on the table.
-  // The cards listed in the preview from the menu's Setup card or the quest advance screen's Earlier stages, or null.
+  // The cards listed in the preview from the menu's Setup card (large, a preview of its own: the card need not be on the table; user request, 2026-11-01) or the quest advance screen's Earlier stages, or null.
   const [listed, setListed] = useState<"setup" | "earlier" | null>(null);
   const setupShown = listed != null;
 
@@ -150,7 +148,7 @@ export function TableView({ session, store, clock, nav, intents }: { session: Op
   // Names, spheres, pictures and not-applied marks by picture key (card-lookups.ts).
   const { nameOf, sphereOf, lostIsland, ownSide, pictureOf, names, inactive } = useCardLookups(session, store);
   // Read from the state the canvas holds and the seat it draws, never from the store in a render.
-  const info = useCallback<TableCanvasProps["info"]>((now, seat, cardId) => slotNumbers(now, ctx, cardId, seat), [ctx]);
+  const { info, avatars } = useCanvasReads(ctx);
   const rail = useMemo(() => railFor(game), [game]);
   // The rail opens the Pauses panel, and so do S, the Pauses button and the menu's row through the panel's store (use-pauses-bridge.ts); the rail's S (a pause lies ahead) is read apart.
   const pausesOpen = reading?.kind === "pauses";
@@ -368,7 +366,9 @@ export function TableView({ session, store, clock, nav, intents }: { session: Op
                 facts={facts}
                 success={success}
                 info={info}
-                highlight={choice.highlight} readerSeed={choice.readerSeed}
+                avatars={avatars}
+                highlight={choice.highlight}
+                readerSeed={choice.readerSeed}
                 beats={beats}
                 raised={choice.raised}
                 fight={choice.fight}
@@ -377,7 +377,8 @@ export function TableView({ session, store, clock, nav, intents }: { session: Op
                 handoff={handoff}
                 look={look}
                 onTap={choice.onTap}
-                onEmptyTap={choice.foldOutside}
+                onEmptyTap={choice.onEmptyTap}
+                fan={choice.fan}
                 onPreview={onPreview}
                 onDrop={choice.onDrop}
               />

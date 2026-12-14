@@ -88,6 +88,7 @@ export const GROUPS: Record<string, Record<string, Command>> = {
     pins: { steps: [{ script: "tools/test-pins.ts", env: { TEST_ALL_GAMES: "1" } }], about: "lists the pins in test/harness/golden-pins.ts that no test or seed finder reads" },
     smoke: { steps: [{ script: "card-smoke/run.ts" }], about: "plays seeded games with player cards' records" },
     encounter: { steps: [{ script: "card-smoke/encounter.ts" }], about: "plays a scenario's encounter cards and seeded games" },
+    engines: { steps: [{ script: "checks/engine-digests.ts" }], about: "replays seeded random games on Node, Chromium, WebKit, Firefox and Hermes and compares the online digest after each intent (--engines=a,b --scenarios=<id>,... --games=<n> --steps=<n>)" },
     "phone-bundle": { steps: [{ script: "checks/phone-bundle.ts" }], about: "exports the Android and iOS bundles here and at the merge base with origin/main and fails unless each is byte-identical (--base <ref>, --keep, --if-desktop-work)" },
     a11y: { steps: [catalog, canvaskit, { script: "checks/a11y-web.ts" }], about: "audits the web screens with axe-core in Chromium" },
   },

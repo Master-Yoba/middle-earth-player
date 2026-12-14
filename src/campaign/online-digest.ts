@@ -50,9 +50,16 @@ function finish(hash: number): string {
   return (next >>> 0).toString(16).padStart(8, "0");
 }
 
-/** The online digest of a table: 16 hex digits (64 bits) over the whole stored state, `undo` left out. */
-export function onlineDigest(state: ScenarioState): string {
+function digestOf(value: unknown): string {
   const lane: Lane = { a: 2166136261, b: 0x9e3779b9 };
-  write(lane, storedState(state));
+  write(lane, value);
   return finish(lane.a) + finish(lane.b);
 }
+
+/** The online digest of a table: 16 hex digits (64 bits) over the whole stored state, `undo` left out. */
+export function onlineDigest(state: ScenarioState): string {
+  return digestOf(storedState(state));
+}
+
+/** The same 64-bit hash of any plain value (the cross-engine check hashes the intents the engine offers with it). */
+export const valueDigest: (value: unknown) => string = digestOf;

@@ -43,7 +43,6 @@ import { replaceStageProgress } from "./progress-replaced.ts";
 import { jointAdvance } from "../families/armies/advance.ts";
 import { familyOptionalEngageBarred, familyQuestResult } from "../interpret/family-hooks.ts";
 import type { RandomNext } from "../../catalog/random-next.ts";
-import { compareText } from "../core/compare.ts";
 
 type Cards = ReadonlyMap<string, PrintedCard>;
 
@@ -429,7 +428,7 @@ export function qualifyingEnemies(state: ScenarioState, seat: number, cards: Car
     found.push({ id, cost: checkCost(state, instance, seat, cards) ?? 0 });
   }
   // Highest cost first: the check engages the enemy with the highest cost at or below threat (Learn to Play p14).
-  found.sort((left, right) => right.cost - left.cost || compareText(left.id, right.id));
+  found.sort((left, right) => right.cost - left.cost || (left.id < right.id ? -1 : 1));
   return found.map((entry) => entry.id);
 }
 

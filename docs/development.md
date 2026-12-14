@@ -163,6 +163,10 @@ Scripts are grouped as `pnpm <group> <command> [args]`, and running `pnpm <group
 
 Scripts log to stderr. Pass `--verbose` or `--quiet`, or set `LOG_LEVEL` to `debug`, `info`, `warn`, `error` or `silent`.
 
+### Engine digests
+
+`pnpm test engines` plays seeded random games on Node, replays them on Chromium, WebKit, Firefox and Hermes, and compares the online digest (`src/campaign/online-digest.ts`) and the offered intents after every intent. WebKit and Firefox need `pnpm exec playwright install webkit firefox`; Hermes needs `HERMES_BIN`. A missing engine prints a skipped line. It is not in the default suite.
+
 ### Feat commands
 
 | Command | What it does |

@@ -34,6 +34,7 @@ Every field is an id from the app's own lists or a small number; there is no fre
 | `minutes` | `activeMs` | Rounded to five minutes. |
 | `day` | `endedAt` | The UTC date only. |
 | `engineVersion` | the run | |
+| `feats` | the device's `feats` rows and printed achievements that name the run | Ids from the app's own lists. A feat no game earns (a campaign log's) is never sent. |
 | `verified` | the path | True for a row read from an online save or sent by the multiplayer server. |
 
 Never kept: a deck, a note, a name, a save or campaign id, an intent, a seed, the `play` facts, a time of day. A run that was back-filled or has no `setup` gives no row.
@@ -55,12 +56,12 @@ Never kept: a deck, a note, a name, a save or campaign id, an intent, a seed, th
 - One check for every row, whatever its path: each field is in the lists and within plausible bounds, the day is not in the future. A row is inserted under its hash and ignored when the hash is there; a verified row replaces an unverified one.
 - `Ingest`, an RPC entrypoint the account server and, later, the multiplayer server call through a service binding (as `BOT` is bound in `accounts/wrangler.toml`): it takes rows and marks them verified. No public route reaches it.
 - `POST /report`: a batch of rows from a signed-out device, stored unverified. `POST /signal`: the four flags. Neither stores an address or a header. A Cloudflare rate rule covers both.
-- `GET /totals`: one JSON document a daily job writes: games by month and by seat count; devices active by day, week and month and new by month, by kind of app; for each scenario, games, wins and the rounds' median and quartiles for wins and losses, by difficulty; for each hero, games and wins, in all and by seat count; the line-ups played most. A cell under the floor is left out. Verified rows and all rows are given apart.
+- `GET /totals`: one JSON document a daily job writes: games by month and by seat count; devices active by day, week and month and new by month, by kind of app; for each scenario, games, wins and the rounds' median and quartiles for wins and losses, by difficulty; for each hero, games and wins, in all and by seat count; the line-ups played most; for each feat and printed achievement, the games that earned it. A cell under the floor is left out. Verified rows and all rows are given apart.
 - Tests with the pattern of `accounts/test-kit.ts`: a duplicate, an unknown id, a future day, the floor, each flag's counter, a verified row over an unverified one.
 
 ## 3. Reading an online save
 
-- After `PUT /save` has stored the file and answered (`accounts/routes-save.ts`), the account server reads the `runs` table of the same bytes, builds the rows and hands them to `Ingest`. It reads no other table. A file it cannot read changes nothing for the upload.
+- After `PUT /save` has stored the file and answered (`accounts/routes-save.ts`), the account server reads the `runs` table of the same bytes and, for the feats each run earned, the ids and run ids of the feats and printed-achievement tables, builds the rows and hands them to `Ingest`. It reads no other table and no other column of those. A file it cannot read changes nothing for the upload.
 - It reads the save of every account, whatever the version of the app that sent it. The sign-in's Continue page (`accounts/pages.ts`) says that the finished games of an online save add to the statistics, with no link to the account.
 - The reader is a read-only SQLite reader in the Worker. The implementer measures a pinned WebAssembly build against a small reader of the one table on the largest save `MAX_SAVE_BYTES` allows, and keeps the one that stays inside a Worker's memory. A test builds a `user.db` with the app's own migrations (`drizzle/`) and reads it, so a change to the `runs` table fails in the repository before it fails on the server.
 - The account server keeps nothing of what it read. The count of accounts in use comes from rows it already has (the time of each account's last upload), written into `/totals` by the daily job through `Ingest` as one number for each month.
@@ -70,7 +71,7 @@ Never kept: a deck, a note, a name, a save or campaign id, an intent, a seed, th
 - `src/screens/stats/`: `host.ts` (the address and `STATS_SERVER_LIVE`, false until section 7), `api.ts`, `signal.ts`, `queue.ts`, `device-record.ts` and its `.native` variant. A containment test like `scripts/checks/account-contained.test.ts` keeps the address and the module there.
 - The device's record (the signal's switch, the reports' switch, whether the notice was shown, the last day a signal went) lives outside `user.db`, where the account's record lives, so no backup carries one device's choice to another.
 - **The signal** goes a few seconds after the app opens, at most once a day, and never before the notice below was shown. **A report** (signed out, reports on) is queued when its run is written and sent in a batch when the app leaves the foreground or opens. A failed request waits; nothing is shown and no tap waits for it. A signed-in device queues none: its save carries the games.
-- **The notice**, for a signed-out player only: one sheet at the first open after the update. It says that the app now tells the project once a day that it is in use, with no identifier and nothing about the games, and that Settings turns it off; and it asks whether to share the finished games anonymously, Yes and No with the same weight.
+- **The notice**: one sheet at the first open after the update, after the first-launch pictures sheet and never over it. It is brief and leads with what the player gets; the full lists are on the Statistics page. Part 1, for every device: "Help us know how many players we have. A count of players tells the project which quests and features to build next. Once a day the app says "in use", with no identifier and nothing about your games. Turn it off in Settings, Statistics." Part 2, for a signed-out player only, since an online save carries the games: "See how your games and feats compare with everyone's. Share your finished games, and help build the win rates of each quest and hero and show how rare each feat and achievement is. The app sends only the quest, the heroes, the result, the rounds, the score and the feats the game earned, with no link to you." Share my games and Not now have the same weight, and no answer is asked for twice.
 - Settings has a Statistics page with the switches and both lists above in full. Settings search finds it.
 - `desktop/policy.ts` allows exactly `/signal`, `/report` and `/totals` on the stats host, with its test; the web app's CSP (`scripts/webapp/site.ts`) adds the host to `connect-src`.
 - With `STATS_SERVER_LIVE` false, or in a development build, no listener, timer or request exists.
@@ -78,7 +79,7 @@ Never kept: a deck, a note, a name, a save or campaign id, an intent, a seed, th
 ## 5. The totals, shown
 
 - `/stats` on the web site (`webapp/routes.ts`, `scripts/webapp/site.ts`): a static page that reads `/totals`, with the site's own styles, no script from another host and no cookie. Tables of quests and heroes with each rate's sample size, games and devices by month, the rounds of each quest. It states the floor and which figures are verified.
-- The Profile screen has All players: on a tap it gets `/totals` and sets the player's rate for each quest and hero beside everyone's. It asks nothing until the tap.
+- The Profile screen has All players: on a tap it gets `/totals` and sets the player's rate for each quest and hero beside everyone's. The Feats screen shows how rare each feat is from the same document, when the profile has fetched it: "earned in 1 of N shared games", since with no identifier the server cannot count the players who hold it. Neither asks anything until the tap.
 
 ## 6. The promises
 

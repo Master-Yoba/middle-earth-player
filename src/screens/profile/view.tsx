@@ -1,0 +1,138 @@
+// The Profile (docs/design-system.md, Profile): what this device's runs say about the player, worked out here with no request.
+// Four tiles, then Quests and Heroes you play most as rows with a bar of the player's win rate; on a wide screen the two lists
+// stand side by side. The runs are read and folded after the first paint (profile/read.ts caches the rows).
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
+import { View } from "react-native";
+
+import { profileOf, type Profile } from "../../campaign/profile/profile";
+import { scenarioName } from "../data/campaign-data";
+import { useDatabases } from "../data/databases";
+import { listFeats } from "../data/feat-store";
+import { deckFaces } from "../deck/store";
+import { BodyText, ListRow, markedSphere, NavBar, Screen, ScreenScroll, Section, StatTile } from "../kit/chrome";
+import { afterPaint } from "../nav/after-paint";
+import { goBack } from "../nav/go-back";
+import { useSizeClass } from "../../ui/use-size-class";
+import { SPHERE_TINT } from "../../ui/icon-map";
+import { plural } from "../history/words";
+import { Portrait, RateRow } from "./rows";
+import { readProfileRuns } from "./read";
+import { heroLine, playedWords, PROFILE_EMPTY, questLine, rateWords } from "./words";
+
+// How many heroes the list shows.
+const HERO_LIMIT = 8;
+
+type Shown = { profile: Profile; faces: ReturnType<typeof deckFaces>; feats: number };
+
+export function ProfileView() {
+  const router = useRouter();
+  const { catalog, user } = useDatabases();
+  const { size } = useSizeClass();
+  const wide = size !== "compact";
+  // Null until the first paint is done and the runs are folded.
+  const [shown, setShown] = useState<Shown | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      return afterPaint(() => {
+        const rows = readProfileRuns(user);
+        const faces = deckFaces(catalog, rows.flatMap((run) => run.heroes.flat()));
+        const profile = profileOf(rows, (code) => faces.get(code)?.sphereCode ?? null);
+        setShown({ profile, faces, feats: listFeats(user).length });
+      });
+    }, [catalog, user]),
+  );
+
+  const total = shown?.profile.total;
+  const empty = shown != null && total?.games === 0;
+
+  const tiles = (
+    <View className="flex-row gap-2" testID="profile-tiles">
+      <StatTile testID="profile-games" label="Games" value={String(total?.games ?? 0)} />
+      <StatTile testID="profile-won" label="Won" value={String(total?.wins ?? 0)} />
+      <StatTile testID="profile-rate" label="Win rate" value={rateWords(total?.rate ?? null) ?? "–"} />
+      <StatTile testID="profile-played" label="Played" value={total && total.activeMs > 0 ? playedWords(total.activeMs) : "–"} />
+    </View>
+  );
+
+  const quests = shown?.profile.byScenario.map((quest) => (
+    <RateRow
+      key={quest.scenarioId}
+      testID={`profile-quest-${quest.scenarioId}`}
+      title={scenarioName(quest.scenarioId)}
+      rate={quest.rate}
+      rateWords={rateWords(quest.rate)}
+      line={questLine(quest.games, quest.averageRounds)}
+      said={`${scenarioName(quest.scenarioId)}, ${rateWords(quest.rate) ?? "no"} won, ${questLine(quest.games, quest.averageRounds)}`}
+    />
+  ));
+  const heroes = shown?.profile.byHero.slice(0, HERO_LIMIT).map((hero) => {
+    const face = shown.faces.get(hero.code);
+    const name = face?.name ?? hero.code;
+    const sphere = markedSphere(hero.sphere);
+    const line = heroLine(face?.sphereName ?? null, hero.games);
+    return (
+      <RateRow
+        key={hero.code}
+        testID={`profile-hero-${hero.code}`}
+        title={name}
+        rate={hero.rate}
+        rateWords={rateWords(hero.rate)}
+        line={line}
+        said={`${name}, ${rateWords(hero.rate) ?? "no"} won, ${line}`}
+        leading={<Portrait code={hero.code} imagesrc={face?.imagesrc ?? null} tint={sphere ? (SPHERE_TINT[sphere] ?? "faint") : "faint"} />}
+      />
+    );
+  });
+
+  const questsBlock = (
+    <View className={wide ? "flex-1" : undefined} testID="profile-quests">
+      <Section title="Quests" />
+      {quests}
+    </View>
+  );
+  const heroesBlock = (
+    <View className={wide ? "flex-1" : undefined} testID="profile-heroes">
+      <Section title="Heroes you play most" />
+      {heroes}
+    </View>
+  );
+
+  return (
+    <Screen testID="profile" scene="calm">
+      <NavBar onBack={() => goBack(router, "/history")} backTestID="profile-back" title="Profile" />
+      <ScreenScroll max="wide" testID="profile-scroll">
+        {empty ? (
+          <BodyText tone="muted" className="mt-4" testID="profile-empty">
+            {PROFILE_EMPTY}
+          </BodyText>
+        ) : (
+          <>
+            <View className="pt-1">{tiles}</View>
+            {shown ? (
+              <>
+                {wide ? (
+                  <View className="mt-2 flex-row items-start gap-6">
+                    {questsBlock}
+                    {heroesBlock}
+                  </View>
+                ) : (
+                  <>
+                    {questsBlock}
+                    {heroesBlock}
+                  </>
+                )}
+                {shown.feats > 0 ? (
+                  <View className="mt-2">
+                    <ListRow testID="profile-feats" label="Feats" detail={`${plural(shown.feats, "feat")} earned`} onPress={() => router.push("/feats")} />
+                  </View>
+                ) : null}
+              </>
+            ) : null}
+          </>
+        )}
+      </ScreenScroll>
+    </Screen>
+  );
+}

@@ -1,6 +1,6 @@
 /**
  * Chrome colors for Carved Stone (docs/design-system.md): Ringwraiths, the Dark default, its Light twin Rivendell (user request,
- * 2026-10-29, the Carved Stone handoff) and Mordor (user request, 2026-12-11). app.json splash and adaptive-icon backgrounds must match `paper`.
+ * 2026-10-29, the Carved Stone handoff) and Mordor (user request, 2026-12-11).
  * Backdrop fog and grit are scene art and live only in backdrop-scenes.ts; the gradients of a surface or a button are built from these
  * tokens in surfaces.ts.
  * The palettes have the same keys, and a key is a role, not a hue: `night` is the page and `bone` is the main text in either one.
@@ -29,14 +29,18 @@ const dark = {
   moon: "#8FA894",
   // A deck or a loadout that is ready to play, a won scenario
   ok: "#8FBF7A",
-  // Parchment: splash, log, choice sheets
-  paper: "#E6DCC6",
-  paperPressed: "#D2C4A6",
-  paperEdge: "#A8977A",
-  ink: "#221E17",
-  inkMuted: "#5C4F3D",
-  inkLabel: "#6B4E1C",
-  inkLine: "#4A3A24",
+  // The sheet: the log, the choice and ask sheets. Ringwraiths draws it as a dark sheet (paper is the lit raised surface, ink the bone text,
+  // Rivendell keeps parchment). cardPaper and cardInk stay paper in every theme: a card's printed face is a physical card, not a sheet.
+  paper: "#1E2328",
+  paperPressed: "#2A3036",
+  paperEdge: "#0C0E11",
+  ink: "#EEF2EC",
+  inkMuted: "#A6ADB5",
+  inkLabel: "#8FA894",
+  inkLine: "#6B737A",
+  cardPaper: "#E6DCC6",
+  cardInk: "#221E17",
+  cardInkMuted: "#5C4F3D",
   // The table's ground (Skia clear color) and its lit middle
   felt: "#030405",
   feltLight: "#0C0F12",
@@ -58,7 +62,7 @@ const dark = {
 };
 
 // Rivendell: warm stone and parchment surfaces, dark ink for text, elven green for the accent with cream words on it, amber section
-// names, and the spheres darkened so a mark keeps its contrast on the light ground. Paper and ink are the same in both.
+// names, and the spheres darkened so a mark keeps its contrast on the light ground. Paper and ink are parchment and ink here only (user instruction, 2026-12-14); Ringwraiths and Mordor draw their sheets dark.
 const light = {
   night: "#E4DCCB",
   dusk: "#EBE3D0",
@@ -84,6 +88,9 @@ const light = {
   inkMuted: "#5C4F3D",
   inkLabel: "#6B4E1C",
   inkLine: "#4A3A24",
+  cardPaper: "#E6DCC6",
+  cardInk: "#221E17",
+  cardInkMuted: "#5C4F3D",
   felt: "#E4DCCB",
   feltLight: "#F2EBDC",
   threat: "#B8432C",
@@ -101,8 +108,8 @@ const light = {
   fellowship: "#8F7434",
 };
 
-// Mordor: black stone with red in every tone. The Eye's fire is the accent (pale and bright), the enemy's blood is deep red, and the
-// parchment is burnt. Its depth is Dark, so every surface draws its Dark side with these tokens. The spheres, the card-type fills and
+// Mordor: black stone with red in every tone. The Eye's fire is the accent (pale and bright), the enemy's blood is deep red, and its
+// sheets are dark red stone with bone words. Its depth is Dark, so every surface draws its Dark side with these tokens. The spheres, the card-type fills and
 // the objective gold are Ringwraith's.
 const mordor = {
   night: "#050202",
@@ -122,13 +129,16 @@ const mordor = {
   onAccent: "#1C0A04",
   moon: "#B98474",
   ok: "#A9BF86",
-  paper: "#DCCBAA",
-  paperPressed: "#C6B08A",
-  paperEdge: "#8A5A3A",
-  ink: "#1F140F",
-  inkMuted: "#57402F",
-  inkLabel: "#7A2E12",
-  inkLine: "#4A2A1A",
+  paper: "#26100D",
+  paperPressed: "#36150F",
+  paperEdge: "#0E0606",
+  ink: "#F4E9E1",
+  inkMuted: "#BFA79D",
+  inkLabel: "#B98474",
+  inkLine: "#8A6A5F",
+  cardPaper: "#DCCBAA",
+  cardInk: "#1F140F",
+  cardInkMuted: "#57402F",
   felt: "#050202",
   feltLight: "#140807",
   threat: "#C42A20",

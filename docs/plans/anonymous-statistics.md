@@ -81,7 +81,7 @@ Never kept: a deck, a note, a name, a save or campaign id, an intent, a seed, th
 - **No public page for the moment** (user decision, 2026-12-14). The web site gets no statistics page and the README no link.
 - The counts of devices and accounts are the project's own figures, so `/totals` leaves them out: `pnpm stats counts` reads them from the stats database with the owner's Cloudflare login, as `pnpm accounts deploy` uses it.
 
-- The Profile screen has All players: on a tap it gets `/totals` and sets the player's rate for each quest and hero beside everyone's. The Feats screen shows how rare each feat is from the same document, when the profile has fetched it: "earned in 1 of N shared games", since with no identifier the server cannot count the players who hold it. Neither asks anything until the tap.
+- The Profile screen has All players: on a tap it gets `/totals` and sets the player's rate for each quest and hero beside everyone's. The Feats screen shows how rare each feat is from the same document, when the profile has fetched it: "Earned in 2% of shared games": a percentage of the games, since with no identifier the server cannot count the players who hold it. Under 1% reads "Earned in fewer than 1% of shared games". Neither asks anything until the tap.
 
 ## 6. The promises
 

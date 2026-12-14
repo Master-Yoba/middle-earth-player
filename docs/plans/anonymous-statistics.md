@@ -35,10 +35,12 @@ Every field is an id from the app's own lists or a small number; there is no fre
 | `minutes` | `activeMs` | Rounded to five minutes. |
 | `day` | `endedAt` | The UTC date only. |
 | `engineVersion` | the run | |
+| `heroesDestroyed` | `play` | One number. Absent when the run has no play facts. |
+| `enemiesDestroyed` | `play` (`destroyedAt`) | For each enemy, by printed name, how many times it was destroyed. Names from the app's own card list only. Absent when the run has no play facts. |
 | `feats` | the device's `feats` rows and printed achievements that name the run | Ids from the app's own lists. A feat no game earns (a campaign log's) is never sent. |
 | `verified` | the path | True for a row read from an online save or sent by the multiplayer server. |
 
-Never kept: a deck, a note, a name, a save or campaign id, an intent, a seed, the `play` facts, a time of day. A run that was back-filled or has no `setup` gives no row.
+Never kept: a deck, a note, a name, a save or campaign id, an intent, a seed, any `play` fact but the two above, a time of day. A run that was back-filled or has no `setup` gives no row.
 
 ## What a count signal holds
 
@@ -46,7 +48,15 @@ Never kept: a deck, a note, a name, a save or campaign id, an intent, a seed, th
 
 ## 1. The profile
 
-- `src/campaign/profile/`: a pure fold over run rows to the profile's figures (games, wins and rate in all, by scenario, by hero, by sphere and by seat count; rounds and time for each scenario; best scores; the heroes and line-ups played most; a month-by-month count), with its test.
+- `src/campaign/profile/`: a pure fold over run rows to the profile's figures, with its test:
+  - games, wins and rate in all, by scenario, by hero, by sphere and by seat count; rounds and time for each scenario; best scores; the heroes and line-ups played most; a month-by-month count;
+  - how each lost game ended (the loss cause), by quest;
+  - the threat at the end, on average, and the closest escapes (the wins with the highest end threat);
+  - the win rate by difficulty and by mode card, and pre-built decks against the player's own (`setup`);
+  - from the `play` facts, where a run has them: enemies destroyed in all, by phase and by trait, the biggest attack, locations explored, the largest quest push (`questSizes`), heroes and allies lost, and the quests that destroy the most heroes;
+  - win and loss streaks, games each week, the longest game;
+  - progress through each campaign and cycle: the quests won at least once and the quests never won, against the catalog's list;
+  - the hero pairs that win most often together.
 - A Profile screen (`src/screens/profile/`, route `profile`), reached from a row on History (Decisions, the screens). It selects only the columns the fold reads (`.claude/rules/code-standards.md`, Saving), runs after the first paint and caches on the save and the catalog version. The earned feats' counts link to the Feats screen.
 - `designer` writes it into `docs/design-system.md`; `ux` reviews it; `pnpm browser shot` shows it.
 
@@ -57,7 +67,7 @@ Never kept: a deck, a note, a name, a save or campaign id, an intent, a seed, th
 - One check for every row, whatever its path: each field is in the lists and within plausible bounds, the day is not in the future. A row is inserted under its hash and ignored when the hash is there; a verified row replaces an unverified one.
 - `Ingest`, an RPC entrypoint the account server and, later, the multiplayer server call through a service binding (as `BOT` is bound in `accounts/wrangler.toml`): it takes rows and marks them verified. No public route reaches it.
 - `POST /report`: a batch of rows from a signed-out device, stored unverified. `POST /signal`: the four flags. Neither stores an address or a header. A Cloudflare rate rule covers both.
-- `GET /totals`: one JSON document a daily job writes: games by month and by seat count; for each scenario, games, wins and the rounds' median and quartiles for wins and losses, by difficulty; for each hero, games and wins, in all and by seat count; the line-ups played most; for each feat and printed achievement, the games that earned it. A cell under the floor is left out. Verified rows and all rows are given apart.
+- `GET /totals`: one JSON document a daily job writes: games by month and by seat count; for each scenario, games, wins and the rounds' median and quartiles for wins and losses, by difficulty; for each hero, games and wins, in all and by seat count; the line-ups played most and, for each scenario, the line-ups that win most; for each scenario, the share of each loss cause, the end threat's median, the heroes destroyed in a game on average and the enemies destroyed most; win rates by difficulty and by mode card, and for pre-built decks against the players' own; for each feat and printed achievement, the games that earned it. A cell under the floor is left out. Verified rows and all rows are given apart.
 - Tests with the pattern of `accounts/test-kit.ts`: a duplicate, an unknown id, a future day, the floor, each flag's counter, a verified row over an unverified one.
 
 ## 3. Reading an online save

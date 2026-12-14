@@ -16,7 +16,7 @@ Sections 1 to 7 are run by `orchestrator` in order. Section 1 has no network and
 - The rest are the agent's recommendations of 2026-12-14:
   - **A Worker of its own.** `stats/`, a fourth Worker beside `webapp/`, `discord/` and `accounts/`, at `stats.ringsplayer.app`, with its own D1 database that holds no account table. A signed-out app still makes no request to the account server.
   - **A small cell is not shown.** A rate or an average appears only for a hero, a quest or a line-up with at least a floor of games (one constant in `stats/limits.ts`).
-  - **Everyone can read the totals**, on a page of the web site and from the profile on a tap.
+  - **The totals are read in the app**, from the profile on a tap.
 
 ## What a game row holds
 
@@ -56,7 +56,7 @@ Never kept: a deck, a note, a name, a save or campaign id, an intent, a seed, th
 - One check for every row, whatever its path: each field is in the lists and within plausible bounds, the day is not in the future. A row is inserted under its hash and ignored when the hash is there; a verified row replaces an unverified one.
 - `Ingest`, an RPC entrypoint the account server and, later, the multiplayer server call through a service binding (as `BOT` is bound in `accounts/wrangler.toml`): it takes rows and marks them verified. No public route reaches it.
 - `POST /report`: a batch of rows from a signed-out device, stored unverified. `POST /signal`: the four flags. Neither stores an address or a header. A Cloudflare rate rule covers both.
-- `GET /totals`: one JSON document a daily job writes: games by month and by seat count; devices active by day, week and month and new by month, by kind of app; for each scenario, games, wins and the rounds' median and quartiles for wins and losses, by difficulty; for each hero, games and wins, in all and by seat count; the line-ups played most; for each feat and printed achievement, the games that earned it. A cell under the floor is left out. Verified rows and all rows are given apart.
+- `GET /totals`: one JSON document a daily job writes: games by month and by seat count; for each scenario, games, wins and the rounds' median and quartiles for wins and losses, by difficulty; for each hero, games and wins, in all and by seat count; the line-ups played most; for each feat and printed achievement, the games that earned it. A cell under the floor is left out. Verified rows and all rows are given apart.
 - Tests with the pattern of `accounts/test-kit.ts`: a duplicate, an unknown id, a future day, the floor, each flag's counter, a verified row over an unverified one.
 
 ## 3. Reading an online save
@@ -78,7 +78,9 @@ Never kept: a deck, a note, a name, a save or campaign id, an intent, a seed, th
 
 ## 5. The totals, shown
 
-- `/stats` on the web site (`webapp/routes.ts`, `scripts/webapp/site.ts`): a static page that reads `/totals`, with the site's own styles, no script from another host and no cookie. Tables of quests and heroes with each rate's sample size, games and devices by month, the rounds of each quest. It states the floor and which figures are verified.
+- **No public page for the moment** (user decision, 2026-12-14). The web site gets no statistics page and the README no link.
+- The counts of devices and accounts are the project's own figures, so `/totals` leaves them out: `pnpm stats counts` reads them from the stats database with the owner's Cloudflare login, as `pnpm accounts deploy` uses it.
+
 - The Profile screen has All players: on a tap it gets `/totals` and sets the player's rate for each quest and hero beside everyone's. The Feats screen shows how rare each feat is from the same document, when the profile has fetched it: "earned in 1 of N shared games", since with no identifier the server cannot count the players who hold it. Neither asks anything until the tap.
 
 ## 6. The promises

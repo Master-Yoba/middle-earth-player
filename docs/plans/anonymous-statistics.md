@@ -17,6 +17,7 @@ Sections 1 to 7 are run by `orchestrator` in order. Section 1 has no network and
   - **A Worker of its own.** `stats/`, a fourth Worker beside `webapp/`, `discord/` and `accounts/`, at `stats.ringsplayer.app`, with its own D1 database that holds no account table. A signed-out app still makes no request to the account server.
   - **A small cell is not shown.** A rate or an average appears only for a hero, a quest or a line-up with at least a floor of games (one constant in `stats/limits.ts`).
   - **The totals are read in the app**, from the profile on a tap.
+- **The screens follow the proposals on the design canvas** (user approval, 2026-12-14; https://claude.ai/artifact/DDbPeJKNmk7zeTMuLtVbHk). The Profile opens from a row on History, under the Campaign and Standalone switch, with the totals under its name. It shows four tiles (games, won, win rate, time played), then Quests and Heroes you play most as rows with a bar of the player's rate; on a wide screen the two lists stand side by side. Compare with all players puts a mark for everyone's rate on each bar; a quest or hero under the floor reads "Too few shared games". A feat's sheet adds one block under its earned line. Settings gets a Statistics category above About; signed in, its games switch is hidden and a section says what the online save adds.
 
 ## What a game row holds
 
@@ -46,7 +47,7 @@ Never kept: a deck, a note, a name, a save or campaign id, an intent, a seed, th
 ## 1. The profile
 
 - `src/campaign/profile/`: a pure fold over run rows to the profile's figures (games, wins and rate in all, by scenario, by hero, by sphere and by seat count; rounds and time for each scenario; best scores; the heroes and line-ups played most; a month-by-month count), with its test.
-- A Profile screen (`src/screens/profile/`), reached from History. It selects only the columns the fold reads (`.claude/rules/code-standards.md`, Saving), runs after the first paint and caches on the save and the catalog version. The earned feats' counts link to the Feats screen.
+- A Profile screen (`src/screens/profile/`, route `profile`), reached from a row on History (Decisions, the screens). It selects only the columns the fold reads (`.claude/rules/code-standards.md`, Saving), runs after the first paint and caches on the save and the catalog version. The earned feats' counts link to the Feats screen.
 - `designer` writes it into `docs/design-system.md`; `ux` reviews it; `pnpm browser shot` shows it.
 
 ## 2. The stats Worker

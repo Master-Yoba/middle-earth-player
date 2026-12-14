@@ -12,7 +12,7 @@ Sections 1 to 7 are run by `orchestrator` in order. Section 1 has no network and
 - **A signed-out device sends a count signal** (user decision, 2026-12-14): at most once a day, four flags and nothing else, on by default with a switch. It is how the project knows how many devices are in use.
 - **A signed-out player can send their games by choice** (user decision, 2026-12-14): off until they say yes. These rows are marked unverified.
 - **No identifier, ever.** No install id, no fingerprint, no device model, no locale. A count that needs one (how many players come back) is not made.
-- **Open, for the user: accounts that exist today.** They were made under a policy that says the project does not look at the save. Recommended: the server reads no save of such an account until its app has shown the notice of section 4, and the Account panel has a switch, on by default. The alternative is the notice with no switch.
+- **A signed-in player gets no notice and no switch** (user decision, 2026-12-14). Every online save contributes from the release that carries this. `PRIVACY.md` says today that the project does not look at the save, so that sentence changes in the same change, the sign-in's Continue page says what is read, and the release notes say it.
 - The rest are the agent's recommendations of 2026-12-14:
   - **A Worker of its own.** `stats/`, a fourth Worker beside `webapp/`, `discord/` and `accounts/`, at `stats.ringsplayer.app`, with its own D1 database that holds no account table. A signed-out app still makes no request to the account server.
   - **A small cell is not shown.** A rate or an average appears only for a hero, a quest or a line-up with at least a floor of games (one constant in `stats/limits.ts`).
@@ -61,17 +61,16 @@ Never kept: a deck, a note, a name, a save or campaign id, an intent, a seed, th
 ## 3. Reading an online save
 
 - After `PUT /save` has stored the file and answered (`accounts/routes-save.ts`), the account server reads the `runs` table of the same bytes, builds the rows and hands them to `Ingest`. It reads no other table. A file it cannot read changes nothing for the upload.
-- It reads only for an account whose `contribute` column is set (a migration): set when a new account is made, since the sign-in's Continue page says it (`accounts/pages.ts`); set for an account that exists today when its app reports the notice shown; cleared by the Account panel's switch if the user keeps one.
+- It reads the save of every account, whatever the version of the app that sent it. The sign-in's Continue page (`accounts/pages.ts`) says that the finished games of an online save add to the statistics, with no link to the account.
 - The reader is a read-only SQLite reader in the Worker. The implementer measures a pinned WebAssembly build against a small reader of the one table on the largest save `MAX_SAVE_BYTES` allows, and keeps the one that stays inside a Worker's memory. A test builds a `user.db` with the app's own migrations (`drizzle/`) and reads it, so a change to the `runs` table fails in the repository before it fails on the server.
 - The account server keeps nothing of what it read. The count of accounts in use comes from rows it already has (the time of each account's last upload), written into `/totals` by the daily job through `Ingest` as one number for each month.
 
 ## 4. The app's half
 
 - `src/screens/stats/`: `host.ts` (the address and `STATS_SERVER_LIVE`, false until section 7), `api.ts`, `signal.ts`, `queue.ts`, `device-record.ts` and its `.native` variant. A containment test like `scripts/checks/account-contained.test.ts` keeps the address and the module there.
-- The device's record (the signal's switch, the reports' switch, whether each notice was shown, the last day a signal went) lives outside `user.db`, where the account's record lives, so no backup carries one device's choice to another.
+- The device's record (the signal's switch, the reports' switch, whether the notice was shown, the last day a signal went) lives outside `user.db`, where the account's record lives, so no backup carries one device's choice to another.
 - **The signal** goes a few seconds after the app opens, at most once a day, and never before the notice below was shown. **A report** (signed out, reports on) is queued when its run is written and sent in a batch when the app leaves the foreground or opens. A failed request waits; nothing is shown and no tap waits for it. A signed-in device queues none: its save carries the games.
-- **The notice, signed out**: one sheet at the first open after the update. It says that the app now tells the project once a day that it is in use, with no identifier and nothing about the games, and that Settings turns it off; and it asks whether to share the finished games anonymously, Yes and No with the same weight.
-- **The notice, signed in**: one sheet at the first open after the update, before the app reports it shown: "Your online save now adds to the community statistics. The server reads the finished games in your save: the quest, the heroes, the result, the rounds and the score. It stores them with no link to your account, so no one can tell which games are yours. It reads no deck, note or name." With the switch if the user keeps one.
+- **The notice**, for a signed-out player only: one sheet at the first open after the update. It says that the app now tells the project once a day that it is in use, with no identifier and nothing about the games, and that Settings turns it off; and it asks whether to share the finished games anonymously, Yes and No with the same weight.
 - Settings has a Statistics page with the switches and both lists above in full. Settings search finds it.
 - `desktop/policy.ts` allows exactly `/signal`, `/report` and `/totals` on the stats host, with its test; the web app's CSP (`scripts/webapp/site.ts`) adds the host to `connect-src`.
 - With `STATS_SERVER_LIVE` false, or in a development build, no listener, timer or request exists.
@@ -94,12 +93,12 @@ In the same change as the first request (`.claude/rules/code-standards.md`, Maki
 
 - The user creates the D1 database and the route; the change that puts their ids in `stats/wrangler.toml` sets `STATS_SERVER_LIVE`, and a check like `scripts/checks/account-live.test.ts` holds the two together.
 - `release.yml` deploys the stats Worker before the account server, which binds it. A test target on a workers.dev name comes first.
-- The release's commit has a `Notes:` line for players: the profile, the statistics and where to turn each part off.
+- The release's commit has a `Notes:` line for players: the profile, the statistics, that the games of an online save now add to them with no link to the account, and where a signed-out player turns each part off.
 
 ## Exit
 
 - `pnpm test`, `pnpm lint`, `pnpm typecheck` and `pnpm data check` are green; `pnpm test phone-bundle` and `pnpm desktop smoke` pass.
 - A traced session (`pnpm browser run`) with both switches off makes no request to the stats host; with the signal on, one `/signal` a day; with reports on, one `/report` for a finished game and none on the next flush.
-- An upload from an account with `contribute` clear adds no row; the same file uploaded twice adds its rows once.
+- The same file uploaded twice adds its rows once.
 - The stats database's schema has no column that holds an account, a device or an address.
 - This plan is deleted by the change that completes section 7.

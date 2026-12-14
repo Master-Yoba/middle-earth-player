@@ -62,6 +62,14 @@ export type TableSettings = {
   theme: ThemeOption;
   // How sharp the table's and the hand's card pictures are kept: High at the phone's pixel ratio, Low at half of it (table-pictures.ts, pictureRatio).
   cardQuality: CardQualityOption;
+  // How the table draws the cards in play: as cards, or as avatars (docs/design-system-table.md, Avatars). The layout and the canvas read it (layout.ts, table-canvas.native.tsx); Cards is the default.
+  tableLook: TableLookOption;
+  // How large the portraits are on the table, with the Portraits look: Small, Medium or Large. It scales the frames' starting size; a crowded table still takes them down to what fits (play/layout/avatar-rows.ts, portraitFactor).
+  portraitSize: PortraitSizeOption;
+  // The table's notice that suggests Portraits on a crowded table in the Full cards look (play/chrome/portraits-hint.ts): how many games the player answered Not now, and whether they tried Portraits from it. Never asked again after either ends it.
+  portraitsHint: { notNow: number; tried: boolean; answeredIn: string };
+  // How a mouse opens the full card of a card on the table, web and desktop only: On click (the click and the right click, as always) or also On hover, after a quarter of a second at rest (play/canvas/web/alt-look-events.ts).
+  fullCardWith: FullCardOption;
   // Whether the fog behind every screen drifts. Off holds it still (src/screens/art/backdrop-drift.ts).
   fogDrift: boolean;
   // Show the table as a list: the reader table (the tray as the default path, the reader notes) follows the phone's screen reader, or is always on, for a
@@ -106,6 +114,12 @@ export const FEATS_OPTIONS = ["on", "quiet", "off"] as const;
 export type FeatsOption = (typeof FEATS_OPTIONS)[number];
 export const CARD_QUALITY_OPTIONS = ["high", "low"] as const;
 export type CardQualityOption = (typeof CARD_QUALITY_OPTIONS)[number];
+export const TABLE_LOOK_OPTIONS = ["cards", "avatars"] as const;
+export type TableLookOption = (typeof TABLE_LOOK_OPTIONS)[number];
+export const PORTRAIT_SIZE_OPTIONS = ["small", "medium", "large"] as const;
+export type PortraitSizeOption = (typeof PORTRAIT_SIZE_OPTIONS)[number];
+export const FULL_CARD_OPTIONS = ["press", "hover"] as const;
+export type FullCardOption = (typeof FULL_CARD_OPTIONS)[number];
 
 /** Whether Strong outlines is in effect: On and Off decide it; Auto is on while the phone's Increase Contrast or High contrast text is. */
 export function strongOutlines(option: StrongOutlinesOption, increaseContrast: boolean): boolean {
@@ -116,7 +130,14 @@ export function strongOutlines(option: StrongOutlinesOption, increaseContrast: b
 // The stops the video uses: after staging ("the golden action window") and before the shadow card turns.
 export const DEFAULT_STOPS: readonly string[] = ["3.3", "shadow"];
 
-export const DEFAULT_SETTINGS: TableSettings = { stopsOn: false, stops: DEFAULT_STOPS, alwaysUse: [], highContrast: "system", guide: true, guideSeen: {}, animationSpeed: "normal", revealSpeed: "normal", revealWait: "auto", spotlight: true, uiScale: "medium", haptics: true, sounds: true, soundVolume: 0.8, music: true, musicVolume: 0.5, menuShuffle: false, stopOtherAudio: true, reduceMotion: "system", keepAwake: true, theme: "dark", cardQuality: "high", fogDrift: true, tableAsList: "system", confirmTime: "standard", titleFace: "carved", timingTips: false, checkUpdates: true, debugTools: false, casualDecks: false, feats: "on", featsProgress: false };
+export const DEFAULT_SETTINGS: TableSettings = { stopsOn: false, stops: DEFAULT_STOPS, alwaysUse: [], highContrast: "system", guide: true, guideSeen: {}, animationSpeed: "normal", revealSpeed: "normal", revealWait: "auto", spotlight: true, uiScale: "medium", haptics: true, sounds: true, soundVolume: 0.8, music: true, musicVolume: 0.5, menuShuffle: false, stopOtherAudio: true, reduceMotion: "system", keepAwake: true, theme: "dark", cardQuality: "high", tableLook: "cards", portraitSize: "medium", portraitsHint: { notNow: 0, tried: false, answeredIn: "" }, fullCardWith: "press", fogDrift: true, tableAsList: "system", confirmTime: "standard", titleFace: "carved", timingTips: false, checkUpdates: true, debugTools: false, casualDecks: false, feats: "on", featsProgress: false };
+
+// The notice's record read back: a count that is a whole number from 0 up, a flag, and the key of the game last answered Not now in (empty for none).
+function portraitsHintOf(input: unknown): TableSettings["portraitsHint"] {
+  const value = input != null && typeof input === "object" ? (input as Record<string, unknown>) : {};
+  const count = value.notNow;
+  return { notNow: typeof count === "number" && Number.isInteger(count) && count >= 0 ? count : 0, tried: value.tried === true, answeredIn: typeof value.answeredIn === "string" ? value.answeredIn : "" };
+}
 
 /** Settings read back from storage: unknown keys dropped, missing ones defaulted, wrong types replaced. */
 export function parseSettings(raw: unknown): TableSettings {
@@ -152,6 +173,10 @@ export function parseSettings(raw: unknown): TableSettings {
     keepAwake: flag(value.keepAwake, DEFAULT_SETTINGS.keepAwake),
     theme: THEME_OPTIONS.find((option) => option === value.theme) ?? DEFAULT_SETTINGS.theme,
     cardQuality: CARD_QUALITY_OPTIONS.find((option) => option === value.cardQuality) ?? DEFAULT_SETTINGS.cardQuality,
+    tableLook: TABLE_LOOK_OPTIONS.find((option) => option === value.tableLook) ?? DEFAULT_SETTINGS.tableLook,
+    portraitSize: PORTRAIT_SIZE_OPTIONS.find((option) => option === value.portraitSize) ?? DEFAULT_SETTINGS.portraitSize,
+    portraitsHint: portraitsHintOf(value.portraitsHint),
+    fullCardWith: FULL_CARD_OPTIONS.find((option) => option === value.fullCardWith) ?? DEFAULT_SETTINGS.fullCardWith,
     fogDrift: flag(value.fogDrift, DEFAULT_SETTINGS.fogDrift),
     tableAsList: TABLE_LIST_OPTIONS.find((option) => option === value.tableAsList) ?? DEFAULT_SETTINGS.tableAsList,
     confirmTime: CONFIRM_TIME_OPTIONS.find((option) => option === value.confirmTime) ?? DEFAULT_SETTINGS.confirmTime,
@@ -165,9 +190,9 @@ export function parseSettings(raw: unknown): TableSettings {
   };
 }
 
-/** Every setting back to its default, except the guide's count: the guide switches back on, but steps already seen twice do not replay. */
+/** Every setting back to its default, except the guide's count and the Portraits notice's record: the guide switches back on, but steps already seen twice do not replay, nor does a notice already answered. */
 export function restoreDefaults(settings: TableSettings): TableSettings {
-  return { ...DEFAULT_SETTINGS, guideSeen: settings.guideSeen };
+  return { ...DEFAULT_SETTINGS, guideSeen: settings.guideSeen, portraitsHint: settings.portraitsHint };
 }
 
 export type SettingsState = { settings: TableSettings; update: (change: Partial<TableSettings>) => void; hydrate: (settings: TableSettings) => void };

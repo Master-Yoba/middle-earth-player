@@ -1,4 +1,4 @@
-// A game in play loses a seat (docs/architecture.md, Room server, Seats in play; docs/plans/online-multiplayer.md, section 15): give, take after a given seat or a week of absence, end the game, and go on alone from a stopped table.
+// A game in play loses a seat (docs/architecture.md, Room server, Room seats in play; docs/plans/online-multiplayer.md, section 15): give, take after a given seat or a week of absence, end the game, and go on alone from a stopped table.
 import { describe, expect, it } from "vitest";
 
 import { ABSENT_SEAT_MS, ROOM_LIFETIME_MS } from "../src/campaign/online/protocol/index.ts";

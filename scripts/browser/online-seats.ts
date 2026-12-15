@@ -1,7 +1,7 @@
-// `pnpm browser run scripts/browser/online-seats.ts --base http://127.0.0.1:8099 --net --out <dir>`: leaving an online game in play, against the local servers (docs/development.md, Playing a table live). Two runs:
+// `pnpm browser run scripts/browser/online-seats.ts --base http://127.0.0.1:8099 --net --out <dir>`: leaving an online game in play, against the local servers (docs/development.md, Playing a table live). Three runs:
 // "give": both players play a few moves, the guest opens the Leave sheet and stays, the host opens it (on a desktop-sized window too), gives the seat, the guest sees the seat given and continues two-handed, and the
 // game opens as a standalone one on the guest's device and goes on. "stopped": the guest's digests are spoiled on the wire, so the two devices differ twice and the table stops; both players see the stopped table, the host
-// continues alone and the game opens as a standalone one, and the guest continues alone too, which closes the room. The take after a week away cannot be waited for here: the room's test and the session's cover it.
+// continues alone and the game opens as a standalone one, and the guest continues alone too, which closes the room. "take": a week away cannot be waited for, so the guest's wire shows the host's seat away for nine days and the take-seat panel is shot; the take itself is the room's and the session's tests.
 import type { Page } from "playwright";
 
 import type { App } from "./app.ts";
@@ -90,6 +90,22 @@ async function give(app: App, say: (line: string) => void): Promise<void> {
   await table.second.close();
 }
 
+// "take": the guest's view of the room shows the host's seat as away for nine days (the wire is changed, the room is not: the room would refuse the take), so the take-seat panel can be shot; the room's own answer is a refusal.
+async function take(app: App, say: (line: string) => void): Promise<void> {
+  const table = await startTable(app, say, ["Aragorn", "Gimli"], { shots: false, host: "light", guest: "light" });
+  const { guestPage } = table;
+  await settle(table);
+  await play(table, 6);
+  table.tamper.away = "Aragorn";
+  await guestPage.reload();
+  await guestPage.waitForTimeout(2500);
+  if (await has(guestPage, "quest-advance")) await guestPage.mouse.click(660, 249);
+  await guestPage.waitForTimeout(800);
+  await guestPage.waitForSelector('[data-testid="online-take-seat"]', WAIT).catch(async () => say(`take: no offer: ${await dockOf(guestPage)}`));
+  await app.shot(guestPage, "26-take-seat-light");
+  say(`take: guest dock ${await dockOf(guestPage)}`);
+}
+
 async function stopped(app: App, say: (line: string) => void): Promise<void> {
   const table = await startTable(app, say, ["Boromir", "Faramir"], { shots: false, host: "dark", guest: "light" });
   const { hostPage, guestPage } = table;
@@ -120,6 +136,7 @@ async function stopped(app: App, say: (line: string) => void): Promise<void> {
 export default async function (app: App, log?: { notice: (line: string) => void }): Promise<void> {
   const say = (line: string): void => (log ? log.notice(line) : console.log(line));
   const which = process.env.ONLINE_SEATS ?? "both";
+  if (which === "take") return take(app, say);
   if (which !== "stopped") await give(app, say);
   if (which !== "give") await stopped(app, say);
 }

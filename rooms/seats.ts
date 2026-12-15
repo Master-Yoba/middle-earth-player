@@ -1,4 +1,4 @@
-// Leaving a game in play (docs/architecture.md, Room server, Seats in play; docs/plans/online-multiplayer.md, section 15): a seat gives itself to the other player, the other player takes a given seat, or one that no
+// Leaving a game in play (docs/architecture.md, Room server, Room seats in play; docs/plans/online-multiplayer.md, section 15): a seat gives itself to the other player, the other player takes a given seat, or one that no
 // connection held for a week, and goes on alone with both seats on its own device, and a stopped table's seats go on alone. The room runs no rules: it keeps who holds what, takes no entry while a seat is given, and
 // closes when the game leaves it. The game itself is written on the device that goes on (src/screens/online/hand-over.ts).
 import { ABSENT_SEAT_MS, type Seat } from "../src/campaign/online/protocol/index.ts";

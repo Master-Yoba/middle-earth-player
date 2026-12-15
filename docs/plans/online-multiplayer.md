@@ -349,15 +349,14 @@ Not built.
 
 ## 15. Leaving a table and giving the seat
 
-Not built. Until this section a player who leaves can only come back, and a stopped table ends with no result.
+Built (`docs/architecture.md`, Room server, Seats in play; Online session, Seats in play). Still open:
 
-- A table stays open for the room's lifetime. The other player sees who left and can wait or leave.
-- **Giving the seat.** A player who leaves can give the seat to the other player. That player's device writes a standalone game from the room: the dealt loadout of both decks, the seed, the log without its undone entries and the checks, or the repair's state for a repaired game. The room closes. The game goes on two-handed with no room, and its run is that player's alone.
-- **Taking the seat.** After the absence of Decisions the other player can take the seat the same way.
-- **A stopped table.** Each player can go on alone from their own device's state, as a rebased two-handed game.
-- A host who closes a table before the deal removes it.
-
-Exit: a test gives a seat mid-game and plays the game on to its result on one device; another takes a seat after the absence.
+- The offer to take a seat after the absence is shown on the table's dock, not on the invite link's page: a player who comes by the link finds the seat taken or the table full.
+- The take-seat panel has no Remind on Discord button until section 14 is built.
+- A third account never takes a seat: the other player takes it (Decisions: the player who leaves gives the seat to the other, who goes on two-handed on one device).
+- A device that loses power between the room closing and its own write has no game to open. The room is gone by then; the table's stored copy is not used to rebuild it.
+- A refused take shows no line on the panel.
+- Exit: the room and the session test a given, a taken and an alone seat. The run of a handed-over game is read with no `own` seat, as a local two-handed game's is. No test plays one on to its result on one device.
 
 ## Not in this plan
 

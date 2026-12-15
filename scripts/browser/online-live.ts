@@ -87,12 +87,30 @@ export async function step(page: Page, mine: boolean): Promise<boolean> {
 
 
 /** Two players at a dealt table: the host's page (in `app.context`) and the guest's (in `second`), both at the table's size, and the invite link. */
-export type Table = { hostPage: Page; guestPage: Page; second: BrowserContext; link: string; host: Player; guest: Player; tamper: { on: boolean } };
+export type Table = { hostPage: Page; guestPage: Page; second: BrowserContext; link: string; host: Player; guest: Player; tamper: { on: boolean; away: string | null } };
 
 /** The options of a table: the app's theme for each player, and whether the guest's digests can be spoiled on the wire (`tamper.on`), which makes the two devices differ as a build with other rules would. */
 export type TableOptions = { shots?: boolean; host?: Scheme; guest?: Scheme };
 
 const flip = (hex: string): string => `${hex[0] === "0" ? "1" : "0"}${hex.slice(1)}`;
+
+/** A message of the room with the seat of `name` shown as away for nine days: the offer to take a seat a week after its player left, which a live run cannot wait for. */
+function awayShown(text: string, name: string): string {
+  try {
+    const message = JSON.parse(text) as unknown;
+    const walk = (value: unknown): void => {
+      if (Array.isArray(value)) return value.forEach(walk);
+      if (typeof value !== "object" || value === null) return;
+      const record = value as Record<string, unknown>;
+      if (record.displayName === name && "connected" in record) Object.assign(record, { connected: false, awaySince: Date.now() - 9 * 24 * 3600 * 1000 });
+      Object.values(record).forEach(walk);
+    };
+    walk(message);
+    return JSON.stringify(message);
+  } catch {
+    return text;
+  }
+}
 
 /** A digest message with its first online digest changed: the room then sees two seats that disagree. */
 function spoiled(text: string): string {
@@ -131,11 +149,11 @@ export async function startTable(app: App, say: (line: string) => void, names: r
 
   const second = await app.browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: "light" });
   await signIn(second, app.base, guest);
-  const tamper = { on: false };
+  const tamper: Table["tamper"] = { on: false, away: null };
   await second.routeWebSocket(/localhost:8788/, (socket) => {
     const server = socket.connectToServer();
     socket.onMessage((message) => server.send(tamper.on && typeof message === "string" ? spoiled(message) : message));
-    server.onMessage((message) => socket.send(message));
+    server.onMessage((message) => socket.send(tamper.away && typeof message === "string" ? awayShown(message, tamper.away) : message));
     socket.onClose(() => void server.close());
     server.onClose(() => void socket.close());
   });

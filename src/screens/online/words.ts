@@ -291,3 +291,7 @@ export const INVITE_PAGE_NOTE = "Have the app on this phone? Open the table ther
 export const OPEN_IN_APP = "Open in the app";
 export const PLAY_IN_BROWSER = "Play in the browser";
 export const APP_NOT_OPENED = "Nothing opened? The app is not on this phone. Play in the browser, or install the app first.";
+
+/** The title and the button of the screen of a table the player cannot join (removed, banned, refused). */
+export const CANNOT_JOIN_TITLE = "You cannot join this table";
+export const SCENARIOS_BUTTON = "Scenarios";

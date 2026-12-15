@@ -7,6 +7,7 @@ import { Platform } from "react-native";
 import { onlineConfig, type OnlineStore, type UpdateNeeds } from "../../campaign/online";
 import { useDatabases } from "../data/databases";
 import { BodyText, NavBar, PrimaryButton, Screen } from "../kit/chrome";
+import { Text } from "../../ui/text";
 import { goBack } from "../nav/go-back";
 import { ChatLayer, ChatProvider } from "./chat/host";
 import { LobbyView } from "./lobby-view";
@@ -21,18 +22,24 @@ import { useClaimReturn } from "./use-return";
 import { useSeatEnd } from "./use-seat-flow";
 import { blockedOf, roomOf, seatOfSnapshot, shownOf, statusOfSnapshot, useStoreValue } from "./use-store-value";
 import { finishInviteReturn } from "./return";
-import { statusLine, blockedWords, CONNECTING_LINE, DROPPED_LINE, endedWords, NAME_BODY, NAME_TITLE, SIGN_IN_BUTTON, SIGN_IN_INVITE_BODY, TABLE_STARTING, UPDATE_BUTTON, updateTableLine } from "./words";
+import { CANNOT_JOIN_TITLE, SCENARIOS_BUTTON, statusLine, blockedWords, CONNECTING_LINE, DROPPED_LINE, endedWords, NAME_BODY, NAME_TITLE, SIGN_IN_BUTTON, SIGN_IN_INVITE_BODY, TABLE_STARTING, UPDATE_BUTTON, updateTableLine } from "./words";
 import { worldForCatalog } from "./world-for";
 
-function Frame({ children, onBack, action }: { children: string; onBack?: () => void; action?: ReactNode }) {
+function Frame({ children, onBack, action, title, home }: { children: string; onBack?: () => void; action?: ReactNode; title?: string; home?: boolean }) {
   const router = useRouter();
   return (
     <Screen testID="online-table">
       <NavBar backLabel="Scenarios" backTestID="online-table-back" onBack={() => (onBack?.(), goBack(router, "/scenarios"))} />
+      {title ? (
+        <Text accessibilityRole="header" className="mt-4 text-title font-semibold text-bone" testID="online-table-title">
+          {title}
+        </Text>
+      ) : null}
       <BodyText className="mt-4" testID="online-table-line">
         {children}
       </BodyText>
       {action}
+      {home ? <PrimaryButton testID="online-table-home" label={SCENARIOS_BUTTON} onPress={() => goBack(router, "/scenarios")} /> : null}
     </Screen>
   );
 }
@@ -115,7 +122,7 @@ function Room({ store, code, at }: { store: OnlineStore; code: string; at: "lobb
       </Screen>
     );
   }
-  if (blocked !== null) return <Frame>{blockedWords(blocked)}</Frame>;
+  if (blocked !== null) return <Frame title={CANNOT_JOIN_TITLE} home>{blockedWords(blocked)}</Frame>;
   // A spectator whom the players turned away because Spectators went off may watch again later: the table is forgotten as one to watch. A removed one stays refused by the room.
   if (status.kind === "ended") return <Frame {...(status.reason === "spectators_off" ? { onBack: () => finishTable(user, code) } : {})}>{endedWords(status.reason)}</Frame>;
   if (dealt && at === "table") return <OnlineTable store={store} code={code} />;

@@ -33,7 +33,8 @@ function withPresence(s: Session, message: Extract<ServerMessage, { type: "prese
   if (!s.room) return s;
   const seats = s.room.seats.map((seat) => {
     const connected = message.seats.find((item) => item.seat === seat.seat)?.connected ?? seat.connected;
-    return connected === seat.connected ? seat : { ...seat, connected };
+    // A seat that is back is not away any more; one that just left has no time from the room yet (`seatOffer` reads that as away less than a week).
+    return connected === seat.connected ? seat : { ...seat, connected, awaySince: connected ? null : (seat.awaySince ?? null) };
   });
   const same = seats.every((seat, index) => seat === s.room?.seats[index]) && message.spectators === s.room.spectators;
   return same ? s : { ...s, room: { ...s.room, seats, spectators: message.spectators } };
@@ -125,7 +126,7 @@ function onRefused(s: Session, message: Extract<ServerMessage, { type: "refused"
   return draft(s);
 }
 
-const END_REASONS: readonly string[] = ["removed", "left", "closed", "expired", "full", "no_room"];
+const END_REASONS: readonly string[] = ["removed", "left", "closed", "expired", "full", "no_room", "gave", "taken", "ended"];
 const isEnd = (reason: string): reason is EndReason => END_REASONS.includes(reason);
 
 function onRepair(s: Session, message: Extract<ServerMessage, { type: "repair" }>, now: number): Draft {

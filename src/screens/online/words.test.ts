@@ -1,7 +1,7 @@
 // The table's one quiet line (docs/architecture.md, The table and the result): each status names the connection, the other player and the newer-stamp case in its own words.
 import { describe, expect, it } from "vitest";
 
-import { awayLine, lobbyLine, resignAsked, statusLine, statusMismatch, updateTableLine, waitingUpdateLine } from "./words";
+import { endedWords, giveSeatButton, givenTitle, leaveSheetBody, awayLine, lobbyLine, resignAsked, statusLine, statusMismatch, updateTableLine, waitingUpdateLine } from "./words";
 
 describe("statusLine", () => {
   it("says nothing while the table is live and the other player is here", () => {
@@ -32,6 +32,19 @@ describe("statusLine", () => {
     }
     expect(statusLine({ kind: "lobby" }, null, true)).toBeNull();
     expect(statusLine({ kind: "over" }, null, true)).toBeNull();
+  });
+
+  it("says why a place at a table ended, for a seat given up, a game that went on at one device and a game that was ended", () => {
+    expect(endedWords("gave")).toBe("You gave your seat to the other player.");
+    expect(endedWords("taken")).toMatch(/went on at one device/);
+    expect(endedWords("ended")).toMatch(/was ended/);
+    expect(statusLine({ kind: "given", by: "Aragorn" }, null, true)).toBeNull();
+  });
+
+  it("names the other player in the Leave sheet and in the given seat", () => {
+    expect(leaveSheetBody("Gimli")).toBe("The table stays open, and you can come back. If you do not plan to come back, give your seat to Gimli. Gimli then plays the two seats without you.");
+    expect(giveSeatButton("Gimli")).toBe("Give my seat to Gimli");
+    expect(givenTitle("Aragorn")).toBe("Aragorn gave you their seat");
   });
 
   it("words the resign proposal with the asker's name", () => {

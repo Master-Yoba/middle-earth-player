@@ -77,7 +77,7 @@ export interface Fault {
 }
 
 /** Why the room ended this client's place for good (the room's `refused` before it closes the socket): the link does not connect again. */
-export type EndReason = "removed" | "left" | "closed" | "expired" | "full" | "no_room";
+export type EndReason = "removed" | "left" | "closed" | "expired" | "full" | "no_room" | "gave" | "taken" | "ended";
 
 export interface Session {
   config: SessionConfig;
@@ -170,6 +170,11 @@ export type Input =
   | { type: "leave" }
   | { type: "remove" }
   | { type: "closeTable" }
+  /** A game in play (`seats.ts`): this seat is given to the other player; the other player takes it (given, or away a week) and goes on with both seats, or ends the game; a stopped table's seat says it went on alone. */
+  | { type: "giveSeat" }
+  | { type: "takeSeat" }
+  | { type: "endTable" }
+  | { type: "continueAlone" }
   /** The player opened a new waiting room for the same two players: the room tells the other seat its code. */
   | { type: "again"; code: string }
   /** The player chose Continue on a table whose replay did not match (the update's mismatch). */

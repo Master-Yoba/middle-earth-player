@@ -1,0 +1,122 @@
+// What the player does about a seat of an online game in play (docs/architecture.md, Online session, The screens, Seats in play): leaving through the Leave sheet, taking a given or an absent seat, ending the game,
+// and going on alone from a stopped table. The room's answer ends the table's place for this player (`ended`), and the table then leaves: the game written as a standalone one when it goes on here (`handOver`), the
+// table's copy deleted when it does not. Each runs from an event or an effect, never from a render.
+import { useRouter } from "expo-router";
+import { useEffect, useEffectEvent, useState } from "react";
+
+import { seatOffer, type EndReason, type OnlineStore } from "../../campaign/online";
+import type { DockButton } from "../../play/choice/table-choice";
+import { useDatabases } from "../data/databases";
+import { goBack } from "../nav/go-back";
+import type { OnlineRequest } from "../table/view";
+import { handOver } from "./hand-over";
+import { finishTable } from "./table";
+import { GIVEN_CONTINUE, GIVEN_END, STOPPED_CONTINUE, STOPPED_LEAVE, STOPPED_REPORT, givenRequest, stoppedRequest, takeRequest } from "./table-request";
+import { canHandOverOf, presenceOfSnapshot, reportableOf, roomOf, seatOfSnapshot, statusOfSnapshot, useStoreValue } from "./use-store-value";
+import { REPORT_SENT, REPORT_TOO_LARGE } from "./words";
+
+/** The statuses where the player can still give the seat: the game is in play and the player holds one. */
+const IN_PLAY = new Set(["live", "syncing", "repairing", "waiting", "mismatch", "disconnected"]);
+
+/** The time, read again each minute: a week of absence is long, so the offer to take a seat needs no finer clock. */
+function useMinute(): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  return now;
+}
+
+export type SeatFlow = {
+  /** The dock's decision about a seat, or null. */
+  request: OnlineRequest | null;
+  /** What Back and the menu's Leave do: the Leave sheet while the game is in play and the player holds a seat, the way back otherwise. */
+  leave: () => void;
+  sheet: { open: boolean; name: string; canGive: boolean; back: () => void; give: () => void; stay: () => void };
+};
+
+/**
+ * The seat flow of one table. `line` is the dock's own waiting line (the other player decides), the title of the offer to take an absent seat; `other` is the other player's name.
+ */
+export function useSeatFlow(store: OnlineStore, line: string | null, other: string): SeatFlow {
+  const router = useRouter();
+  const { user } = useDatabases();
+  const status = useStoreValue(store, statusOfSnapshot);
+  const room = useStoreValue(store, roomOf);
+  const seat = useStoreValue(store, seatOfSnapshot);
+  const presence = useStoreValue(store, presenceOfSnapshot);
+  const reportable = useStoreValue(store, reportableOf);
+  const canHandOver = useStoreValue(store, canHandOverOf);
+  const now = useMinute();
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [report, setReport] = useState<"idle" | "sent" | "large">("idle");
+  const ended: EndReason | null = status.kind === "ended" ? status.reason : null;
+
+  const leaveRoom = () => {
+    const code = store.session.room?.code;
+    if (code) finishTable(user, code);
+    router.replace("/scenarios");
+  };
+  const toStandalone = (): boolean => {
+    const id = handOver(user, store);
+    if (id) router.replace({ pathname: "/standalone/table/[gameId]", params: { gameId: id } });
+    return id !== null;
+  };
+  // The room closed this player's place with `taken` (the game goes on here), `gave` or `ended`.
+  const onEnded = useEffectEvent((why: EndReason) => {
+    if (why === "taken" && toStandalone()) return;
+    if (why === "taken" || why === "gave" || why === "ended") leaveRoom();
+  });
+  useEffect(() => {
+    if (ended !== null) onEnded(ended);
+  }, [ended]);
+
+  const holds = seat !== null && room?.phase === "playing" && IN_PLAY.has(status.kind) && room.given === undefined;
+  const away = presence.find((one) => one.seat !== seat);
+  const offer = seatOffer(room, seat, now);
+
+  const pressGiven = (button: DockButton) => {
+    if (button.testID === GIVEN_CONTINUE.testID) store.dispatch({ type: "takeSeat" });
+    else if (button.testID === GIVEN_END.testID) store.dispatch({ type: "endTable" });
+  };
+  const pressTake = () => store.dispatch({ type: "takeSeat" });
+  const pressStopped = (button: DockButton) => {
+    if (button.testID === STOPPED_CONTINUE.testID) {
+      store.dispatch({ type: "continueAlone" });
+      toStandalone();
+    } else if (button.testID === STOPPED_LEAVE.testID) leaveRoom();
+    else if (button.testID === STOPPED_REPORT.testID) {
+      if (store.reportTooLarge()) return setReport("large");
+      store.dispatch({ type: "report" });
+      setReport("sent");
+    }
+  };
+
+  let request: OnlineRequest | null = null;
+  if (status.kind === "given") request = givenRequest(status.by ?? other, pressGiven);
+  else if (status.kind === "stopped") {
+    const built = stoppedRequest({ world: status.reason === "world", canContinue: canHandOver, canReport: reportable && report === "idle", press: pressStopped });
+    request = report === "idle" ? built : { ...built, note: report === "sent" ? REPORT_SENT : REPORT_TOO_LARGE };
+  } else if (offer?.kind === "absent" && line !== null && canHandOver) request = takeRequest(line, away?.displayName ?? other, offer.days, pressTake);
+
+  const leave = () => (holds ? setSheetOpen(true) : goBack(router, "/scenarios"));
+  return {
+    request,
+    leave,
+    sheet: {
+      open: sheetOpen && holds,
+      name: other,
+      canGive: status.kind !== "disconnected",
+      back: () => {
+        setSheetOpen(false);
+        goBack(router, "/scenarios");
+      },
+      give: () => {
+        setSheetOpen(false);
+        store.dispatch({ type: "giveSeat" });
+      },
+      stay: () => setSheetOpen(false),
+    },
+  };
+}

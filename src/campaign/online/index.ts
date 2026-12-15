@@ -5,3 +5,4 @@ export * from "./deck.ts";
 export * from "./invite.ts";
 export * from "./lobby.ts";
 export * from "./config.ts";
+export * from "./hand-over.ts";

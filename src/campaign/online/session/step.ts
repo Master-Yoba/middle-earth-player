@@ -5,6 +5,7 @@ import { drain, settle } from "./drain.ts";
 import { draft } from "./draft.ts";
 import { copyOf, type StoredCopy } from "./copy.ts";
 import { onAgain, onLobby } from "./lobby.ts";
+import { onSeat } from "./seats.ts";
 import { hello, onContinue, onIntent, onOption, onReply, onResign, onUndo } from "./moves.ts";
 import { onServerMessage } from "./messages.ts";
 import { reportMessage, reportTooLarge } from "./report.ts";
@@ -69,6 +70,11 @@ function route(s: Session, input: Input, now: number): Draft {
       return onContinue(s);
     case "report":
       return onReport(s);
+    case "giveSeat":
+    case "takeSeat":
+    case "endTable":
+    case "continueAlone":
+      return onSeat(s, input.type);
     case "deck":
     case "ready":
     case "deal":

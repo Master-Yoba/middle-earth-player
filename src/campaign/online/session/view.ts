@@ -20,6 +20,7 @@ export type Status =
   | { kind: "update" }
   | { kind: "mismatch" }
   | { kind: "stopped"; reason: StopReason }
+  | { kind: "given"; by: string | null }
   | { kind: "over" };
 
 export function statusOf(s: Session): Status {
@@ -29,6 +30,8 @@ export function statusOf(s: Session): Status {
   if (!s.up || !s.joined) return { kind: s.everJoined ? "disconnected" : "connecting" };
   if (s.deal === null) return { kind: "lobby" };
   if (s.room?.phase === "over") return { kind: "over" };
+  // The other player gave the seat up: the table waits for this player's answer, whatever the connection is doing.
+  if (s.room?.given !== undefined && s.seat !== null && s.room.given !== s.seat) return { kind: "given", by: s.room.seats.find((seat) => seat.seat === s.room?.given)?.displayName ?? null };
   if (s.stamp === "newer" && s.replay === "mismatch" && !s.reported) return { kind: "mismatch" };
   if (s.stamp === "newer" && s.replay !== null) {
     const other = s.seat === null ? null : (s.room?.seats.find((seat) => seat.seat !== s.seat)?.displayName ?? null);

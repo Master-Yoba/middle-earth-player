@@ -1,7 +1,7 @@
 // The Resign request in the dock: the other player's is a decision (Keep playing first, Agree second and armed), the player's own waits with Withdraw, and no other proposal is one.
 import { describe, expect, it } from "vitest";
 
-import { requestOf } from "./table-request";
+import { givenRequest, requestOf, stoppedRequest, takeRequest } from "./table-request";
 
 describe("requestOf", () => {
   it("offers Keep playing as the primary and Agree as a second tap, and sends the answers", () => {
@@ -29,5 +29,40 @@ describe("requestOf", () => {
     expect(requestOf({ seat: 0, what: { kind: "option" } }, 1, "Anna", () => undefined)).toBeNull();
     expect(requestOf(null, 1, "Anna", () => undefined)).toBeNull();
     expect(requestOf({ seat: 0, what: { kind: "resign" } }, null, "Anna", () => undefined)).toBeNull();
+  });
+});
+
+describe("the dock's decisions about a seat", () => {
+  it("offers a given seat as Continue two-handed, with End the game here as a second tap", () => {
+    const pressed: string[] = [];
+    const request = givenRequest("Aragorn", (button) => pressed.push(button.testID));
+    expect(request.title).toBe("Aragorn gave you their seat");
+    expect(request.note).toMatch(/run is yours alone/);
+    expect(request.primary?.label).toBe("Continue two-handed");
+    expect(request.secondary.map((button) => [button.label, button.arm])).toEqual([["End the game here", true]]);
+    request.answer(request.primary!);
+    request.answer(request.secondary[0]!);
+    expect(pressed).toEqual(["online-given-continue", "online-given-end"]);
+  });
+
+  it("offers an absent seat under the dock's own waiting line, with the days away", () => {
+    const request = takeRequest("Waiting for Gimli to choose a defender", "Gimli", 9, () => undefined);
+    expect(request.title).toBe("Waiting for Gimli to choose a defender");
+    expect(request.note).toBe("Gimli is away for 9 days. If you take the seat, you play both seats on this device.");
+    expect(request.primary?.label).toBe("Take the seat");
+    expect(request.secondary).toEqual([]);
+  });
+
+  it("offers a stopped table's Continue alone only where this device holds a game, and Send report only where the table has a fault", () => {
+    const press = () => undefined;
+    const whole = stoppedRequest({ world: false, canContinue: true, canReport: true, press });
+    expect(whole.title).toBe("The table stopped");
+    expect(whole.problem).toBe("The two games no longer agree. You can go on alone from your game, as a two-handed game.");
+    expect(whole.primary?.label).toBe("Continue alone");
+    expect(whole.secondary.map((button) => button.label)).toEqual(["Send report", "Leave table"]);
+    const bare = stoppedRequest({ world: true, canContinue: false, canReport: false, press });
+    expect(bare.problem).toBe("The two devices have different card data.");
+    expect(bare.primary).toBeNull();
+    expect(bare.secondary.map((button) => button.label)).toEqual(["Leave table"]);
   });
 });

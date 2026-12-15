@@ -1,8 +1,30 @@
-// The Resign request in the dock (docs/architecture.md, Online session, The screens; docs/design-system.md, Online play): the other player's request is a decision of the dock, Keep playing as its primary and Agree as
-// its secondary (a second tap, since it ends the game as a loss); the player's own request shows who it waits for and a Withdraw. Pure: the table view passes the answer in.
+// The requests of an online table in the dock (docs/architecture.md, Online session, The screens; docs/design-system.md, Online play). The Resign request is a decision of the dock: the other player's request has Keep
+// playing as its primary and Agree as its secondary (a second tap, since it ends the game as a loss); the player's own request shows who it waits for and a Withdraw. A seat given to the player, a seat to take and a
+// stopped table are dock decisions the same way. Pure: the table view passes what each press does in.
 import type { DockButton } from "../../play/choice/table-choice";
 import type { OnlineRequest } from "../table/view";
-import { RESIGN_AGREE, RESIGN_KEEP, RESIGN_WITHDRAW, resignAsked, resignWaiting } from "./words";
+import {
+  CONTINUE_ALONE,
+  CONTINUE_TWO_HANDED,
+  END_GAME_ARMED,
+  END_GAME_HERE,
+  GIVEN_NOTE,
+  LEAVE_BUTTON,
+  REPORT_BUTTON,
+  RESIGN_AGREE,
+  RESIGN_KEEP,
+  RESIGN_WITHDRAW,
+  STOPPED_ALONE_NOTE,
+  STOPPED_ALONE_WORLD_NOTE,
+  STOPPED_PLAIN,
+  STOPPED_PLAIN_WORLD,
+  STOPPED_TITLE,
+  TAKE_SEAT,
+  givenTitle,
+  resignAsked,
+  resignWaiting,
+  takeSeatNote,
+} from "./words";
 
 const KEEP: DockButton = { label: RESIGN_KEEP, action: { kind: "close" }, arm: false, testID: "online-resign-keep" };
 const AGREE: DockButton = { label: RESIGN_AGREE, action: { kind: "close" }, arm: true, armed: "Tap again: the game ends as a loss", testID: "online-resign-agree" };
@@ -13,4 +35,30 @@ export function requestOf(proposal: { seat: number; what: { kind: string } } | n
   if (!proposal || proposal.what.kind !== "resign" || seat === null) return null;
   if (proposal.seat === seat) return { title: resignWaiting(name), primary: null, secondary: [WITHDRAW], answer: () => reply(false) };
   return { title: resignAsked(name), primary: KEEP, secondary: [AGREE], answer: (button) => reply(button.testID === AGREE.testID) };
+}
+
+const button = (label: string, testID: string, arm?: string): DockButton => ({ label, action: { kind: "close" }, arm: arm !== undefined, ...(arm !== undefined ? { armed: arm } : {}), testID });
+
+export const GIVEN_CONTINUE = button(CONTINUE_TWO_HANDED, "online-given-continue");
+export const GIVEN_END = button(END_GAME_HERE, "online-given-end", END_GAME_ARMED);
+export const TAKE = button(TAKE_SEAT, "online-take-seat");
+export const STOPPED_CONTINUE = button(CONTINUE_ALONE, "online-stopped-continue");
+export const STOPPED_REPORT = button(REPORT_BUTTON, "online-stopped-report");
+export const STOPPED_LEAVE = button(LEAVE_BUTTON, "online-stopped-leave");
+
+/** The seat the other player gave to this one: go on with both seats on this device, or end the game. */
+export function givenRequest(name: string, press: (button: DockButton) => void): OnlineRequest {
+  return { title: givenTitle(name), note: GIVEN_NOTE, primary: GIVEN_CONTINUE, secondary: [GIVEN_END], answer: press };
+}
+
+/** The seat of a player who was away a week, while the game waits for them: `title` is the dock's own waiting line. */
+export function takeRequest(title: string, name: string, days: number, press: (button: DockButton) => void): OnlineRequest {
+  return { title, note: takeSeatNote(name, days), primary: TAKE, secondary: [], answer: press };
+}
+
+/** A stopped table: go on alone from this device's game when it holds one, send the report when the table has a fault to report, or leave. `world` says the devices' card data differs. */
+export function stoppedRequest(opts: { world: boolean; canContinue: boolean; canReport: boolean; press: (button: DockButton) => void }): OnlineRequest {
+  const alone = opts.world ? STOPPED_ALONE_WORLD_NOTE : STOPPED_ALONE_NOTE;
+  const plain = opts.world ? STOPPED_PLAIN_WORLD : STOPPED_PLAIN;
+  return { title: STOPPED_TITLE, problem: opts.canContinue ? alone : plain, primary: opts.canContinue ? STOPPED_CONTINUE : null, secondary: [...(opts.canReport ? [STOPPED_REPORT] : []), STOPPED_LEAVE], answer: opts.press };
 }

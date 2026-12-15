@@ -21,7 +21,7 @@ import { NAME_BODY, NAME_FROM_DISCORD, NAME_LABEL, NAME_PLACEHOLDER, NAME_RULES,
 /** Where a sign-in comes back to: a briefing (with the choices it keeps) or an invite's waiting room. */
 export type SignInPurpose = { kind: "briefing"; scenarioId: string; keep: () => ReturnChoices } | { kind: "invite"; code: string };
 
-function Sheet({ visible, onClose, closeLabel, testID, title, footer, children }: { visible: boolean; onClose: () => void; closeLabel: string; testID: string; title: string; footer?: ReactNode; children: ReactNode }) {
+export function Sheet({ visible, onClose, closeLabel, testID, title, footer, children }: { visible: boolean; onClose: () => void; closeLabel: string; testID: string; title: string; footer?: ReactNode; children: ReactNode }) {
   const night = useNight();
   if (!visible) return null;
   return (

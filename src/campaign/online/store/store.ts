@@ -3,7 +3,7 @@
 // nothing it holds changed. No React here, and every outside thing (the socket, the copy's table, the clocks, the app's foreground) is given. Pure TypeScript: `src/screens/online/` wires it.
 import type { ScenarioState } from "../../../rules/engine/reduce.ts";
 import type { RoomView, Seat } from "../protocol/index.ts";
-import { canAct, canUndo, createLink, faultReport, reportTooLarge, statusOf, whyNot, type FaultReport, type Input, type Link, type OpenSocket, type Session, type Status, type StoredCopy } from "../session/index.ts";
+import { canAct, canHandOver, canUndo, createLink, faultReport, reportTooLarge, statusOf, whyNot, type FaultReport, type Input, type Link, type OpenSocket, type Session, type Status, type StoredCopy } from "../session/index.ts";
 
 import { createScheduler, type Scheduler } from "./scheduler.ts";
 
@@ -13,6 +13,8 @@ export interface Presence {
   publicId: string;
   displayName: string;
   connected: boolean;
+  /** When the seat's last connection ended, as the room says it; null while it is connected or the room gave no time. */
+  awaySince: number | null;
 }
 
 /** What a screen reads. Each field is a primitive or a value kept by reference, so a selector that returns one is stable. */
@@ -34,6 +36,8 @@ export interface OnlineSnapshot {
   reportable: boolean;
   /** Why the account server refused the ticket for good (signed out, no display name, too many tables), as `block` was told; null while the table can connect. */
   blocked: string | null;
+  /** This device holds the game whole, so it can write it as a standalone game (`canHandOver`). */
+  canHandOver: boolean;
 }
 
 export interface StoreDeps {
@@ -83,10 +87,10 @@ export interface OnlineStore {
   readonly running: boolean;
 }
 
-const presenceOf = (room: RoomView | null): readonly Presence[] => (room ? room.seats.map((seat) => ({ seat: seat.seat, publicId: seat.publicId, displayName: seat.displayName, connected: seat.connected })) : []);
+const presenceOf = (room: RoomView | null): readonly Presence[] => (room ? room.seats.map((seat) => ({ seat: seat.seat, publicId: seat.publicId, displayName: seat.displayName, connected: seat.connected, awaySince: seat.awaySince ?? null })) : []);
 
 const sameStatus = (a: Status, b: Status): boolean => JSON.stringify(a) === JSON.stringify(b);
-const samePresence = (a: readonly Presence[], b: readonly Presence[]): boolean => a.length === b.length && a.every((item, index) => item.seat === b[index]?.seat && item.publicId === b[index]?.publicId && item.displayName === b[index]?.displayName && item.connected === b[index]?.connected);
+const samePresence = (a: readonly Presence[], b: readonly Presence[]): boolean => a.length === b.length && a.every((item, index) => item.seat === b[index]?.seat && item.publicId === b[index]?.publicId && item.displayName === b[index]?.displayName && item.connected === b[index]?.connected && item.awaySince === b[index]?.awaySince);
 
 const isFault = (session: Session): boolean => session.faults.length > 0 && session.deal !== null;
 
@@ -113,6 +117,7 @@ export function createOnlineStore(deps: StoreDeps): OnlineStore {
       notice,
       reportable: isFault(session),
       blocked,
+      canHandOver: canHandOver(session),
     };
     const same = previous !== null && (Object.keys(next) as (keyof OnlineSnapshot)[]).every((key) => next[key] === previous[key]);
     return same ? previous : next;

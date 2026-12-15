@@ -50,6 +50,8 @@ export class Peer {
   lastToRoom = 0;
   lastToClient = 0;
   reconnectAt: number | null = null;
+  /** The room closed the socket and the cut waits for the messages sent with it. */
+  closing = false;
   attempt = 0;
   readonly name: string;
   constructor(name: string, session: Session, client: Client) {
@@ -182,7 +184,14 @@ export class Net {
     for (const peer of this.peers) {
       const batch = peer.client.inbox.splice(0);
       for (const message of batch) this.toClient(peer, message);
-      if (peer.client.closed !== null && peer.connected) this.cut(peer, false);
+      // The socket closes after the messages the room sent with the close (a refusal that names why), as on the wire.
+      if (peer.client.closed !== null && peer.connected && !peer.closing) {
+        peer.closing = true;
+        const epoch = peer.epoch;
+        this.schedule(Math.max(0, peer.lastToClient - this.t), () => {
+          if (peer.epoch === epoch) this.cut(peer, false);
+        });
+      }
     }
   }
 
@@ -225,6 +234,7 @@ export class Net {
     if (!peer.connected) return;
     this.cuts += 1;
     peer.connected = false;
+    peer.closing = false;
     peer.epoch += 1;
     if (tellRoom && peer.client.socket) this.h.feed({ type: "closed", socket: peer.client.socket });
     peer.client.inbox.length = 0;

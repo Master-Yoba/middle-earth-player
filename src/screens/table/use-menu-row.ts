@@ -25,7 +25,8 @@ export function useMenuRow(store: TableStore, nav: TableNav, set: Setters, resig
       closeMenu();
       switch (id) {
         case "leave":
-          goBack(router, nav.back);
+          if (nav.leave) nav.leave();
+          else goBack(router, nav.back);
           return;
         case "log":
         case "setAside":

@@ -9,6 +9,7 @@ export function useStoreValue<T>(store: OnlineStore, pick: (snapshot: OnlineSnap
   return useSyncExternalStore(selected.subscribe, selected.getSnapshot);
 }
 
+export const presenceOfSnapshot = (snapshot: OnlineSnapshot) => snapshot.presence;
 export const roomOf = (snapshot: OnlineSnapshot) => snapshot.room;
 export const statusOfSnapshot = (snapshot: OnlineSnapshot) => snapshot.status;
 export const seatOfSnapshot = (snapshot: OnlineSnapshot) => snapshot.seat;
@@ -16,3 +17,5 @@ export const blockedOf = (snapshot: OnlineSnapshot) => snapshot.blocked;
 export const canActOf = (snapshot: OnlineSnapshot) => snapshot.canAct;
 export const whyNotOf = (snapshot: OnlineSnapshot) => snapshot.whyNot;
 export const shownOf = (snapshot: OnlineSnapshot) => snapshot.shown;
+export const reportableOf = (snapshot: OnlineSnapshot) => snapshot.reportable;
+export const canHandOverOf = (snapshot: OnlineSnapshot) => snapshot.canHandOver;

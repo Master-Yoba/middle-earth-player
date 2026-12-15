@@ -153,8 +153,8 @@ describe("the snapshot", () => {
     said(r.sockets[0], { type: "joined", you: { role: "seat", seat: 1, publicId: "B".repeat(22) }, room: roomView(), deal: null });
     const before = r.store.getSnapshot();
     expect(before.presence).toEqual([
-      { seat: 0, publicId: "A".repeat(22), displayName: "Frodo", connected: true },
-      { seat: 1, publicId: "B".repeat(22), displayName: "Sam", connected: true },
+      { seat: 0, publicId: "A".repeat(22), displayName: "Frodo", connected: true, awaySince: null },
+      { seat: 1, publicId: "B".repeat(22), displayName: "Sam", connected: true, awaySince: null },
     ]);
     said(r.sockets[0], { type: "presence", seats: [{ seat: 0, connected: false }, { seat: 1, connected: true }], spectators: 1 });
     const after = r.store.getSnapshot();
@@ -163,6 +163,22 @@ describe("the snapshot", () => {
     expect(after.status).toBe(before.status);
     said(r.sockets[0], { type: "presence", seats: [{ seat: 0, connected: false }, { seat: 1, connected: true }], spectators: 1 });
     expect(r.store.getSnapshot()).toBe(after);
+  });
+
+  it("holds an absent seat's time from the room, forgets it when the seat is back, and gives or takes no seat before a game is dealt", async () => {
+    const r = rig();
+    r.store.start();
+    await r.advance(0);
+    r.sockets[0]?.onopen?.();
+    const base = roomView();
+    said(r.sockets[0], { type: "joined", you: { role: "seat", seat: 1, publicId: "B".repeat(22) }, room: { ...base, seats: base.seats.map((seat) => (seat.seat === 0 ? { ...seat, connected: false, awaySince: 5 } : seat)) }, deal: null });
+    expect(r.store.getSnapshot().presence[0]).toMatchObject({ connected: false, awaySince: 5 });
+    said(r.sockets[0], { type: "presence", seats: [{ seat: 0, connected: true }, { seat: 1, connected: true }], spectators: 0 });
+    expect(r.store.getSnapshot().presence[0]).toMatchObject({ connected: true, awaySince: null });
+    expect(r.store.getSnapshot().canHandOver).toBe(false);
+    const sent = r.sockets[0]?.sent.length;
+    for (const type of ["giveSeat", "takeSeat", "endTable", "continueAlone"] as const) r.store.dispatch({ type });
+    expect(r.sockets[0]?.sent.length).toBe(sent);
   });
 
   it("gives a selector that returns a stable value, the same one for the same function", async () => {

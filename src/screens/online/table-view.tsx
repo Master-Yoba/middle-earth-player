@@ -16,6 +16,8 @@ import { createPlayClock } from "../session/play-clock";
 import { TableLoading } from "../table/loading";
 import { TableView, type OnlineBits, type OpenedTable, type TableNav } from "../table/view";
 import { dockLine } from "./table-line";
+import { LeaveSheet } from "./leave-sheet";
+import { useSeatFlow } from "./use-seat-flow";
 import { OnlineOverlay } from "./table-overlay";
 import { onlineTableStore, openedOf } from "./table-store";
 import { canActOf, roomOf, seatOfSnapshot, shownOf, useStoreValue, whyNotOf } from "./use-store-value";
@@ -44,6 +46,12 @@ function DealtTable({ store, table, opened, code }: { store: OnlineStore; table:
   const game = useStore(table, (state) => state.game);
   const scenarioId = opened.world.scenario.id;
   const campaign = campaignOfScenario(scenarioId);
+  const seat = useStoreValue(store, seatOfSnapshot);
+  const other = seatNames.find((name, at) => at !== seat && name != null) ?? "the other player";
+  // The dock's one line: the other player's decision, or why no move can go now (not while a move of the player's own is on its way).
+  const stuck = !canAct && whyNot !== null && !PASSING.has(whyNot) ? whyNot : null;
+  const line = dockLine({ game, watching, seatNames, stuck });
+  const flow = useSeatFlow(store, line, other);
   const nav: TableNav = {
     backLabel: TABLE_BACK,
     backAccessibilityLabel: "Back to the scenarios",
@@ -51,20 +59,17 @@ function DealtTable({ store, table, opened, code }: { store: OnlineStore; table:
     outcome: { pathname: "/online/result/[code]", params: { code } },
     booklet: campaign ? bookletOf(campaign.id, scenarioId) : null,
     online: true,
+    leave: flow.leave,
   };
-  // The dock's one line: the other player's decision, or why no move can go now (not while a move of the player's own is on its way).
-  const stuck = !canAct && whyNot !== null && !PASSING.has(whyNot) ? whyNot : null;
-  const line = dockLine({ game, watching, seatNames, stuck });
-  const seat = useStoreValue(store, seatOfSnapshot);
-  const other = seatNames.find((name, at) => at !== seat && name != null) ?? "the other player";
   const room = useStoreValue(store, roomOf);
-  const request = requestOf(room?.proposal ?? null, seat, other, (reply) => store.dispatch({ type: "reply", ok: reply }));
+  const request = requestOf(room?.proposal ?? null, seat, other, (reply) => store.dispatch({ type: "reply", ok: reply })) ?? flow.request;
   const online: OnlineBits = { line, resign: resignWords(other), request };
   return (
     <>
       <TableMusic store={table} />
       <TableView session={opened} store={table} clock={clock} nav={nav} intents={() => store.session.active?.intents ?? null} online={online} />
       <OnlineOverlay store={store} />
+      <LeaveSheet open={flow.sheet.open} name={flow.sheet.name} canGive={flow.sheet.canGive} onBack={flow.sheet.back} onGive={flow.sheet.give} onStay={flow.sheet.stay} />
     </>
   );
 }

@@ -1,30 +1,26 @@
 // What an online table adds over the table's screen (docs/brief.md, Screens; docs/design-system.md, Online play): one quiet line for the connection (or a refused move's words), in the danger tone when the table cannot go on
 // (dropped, stopped, an update needed; the dock holds the Resign request), the Update line with its Reload on the web, Continue after a replay that did not match, and Send report when the table has a fault. It draws over the table and holds no game state: it reads the online store's snapshot.
-import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { OnlineSnapshot, OnlineStore } from "../../campaign/online";
-import { useDatabases } from "../data/databases";
 import { TextButton } from "../kit/chrome";
 import { Text } from "../../ui/text";
 import { useStoreValue } from "./use-store-value";
-import { finishTable } from "./table";
-import { LEAVE_BUTTON, REPORT_BUTTON, REPORT_SENT, REPORT_TOO_LARGE, RELOAD_BUTTON, STATUS_CONTINUE, statusLine } from "./words";
+import { REPORT_BUTTON, REPORT_SENT, REPORT_TOO_LARGE, RELOAD_BUTTON, STATUS_CONTINUE, statusLine } from "./words";
 
 const WEB = Platform.OS === "web";
 
 // The snapshot's fields this overlay reads, each a primitive or a value the store keeps by reference.
 const statusOf = (snapshot: OnlineSnapshot) => snapshot.status;
-const roomOf = (snapshot: OnlineSnapshot) => snapshot.room;
 const seatOf = (snapshot: OnlineSnapshot) => snapshot.seat;
 const presenceOf = (snapshot: OnlineSnapshot) => snapshot.presence;
 const reportableOf = (snapshot: OnlineSnapshot) => snapshot.reportable;
 const noticeOf = (snapshot: OnlineSnapshot) => snapshot.notice;
 
-// The statuses where the table cannot go on until the player or the app acts.
-const DANGER = new Set(["disconnected", "stopped", "update"]);
+// The statuses where the table cannot go on until the player or the app acts. A stopped table is the dock's own panel (table-request.ts, `stoppedRequest`).
+const DANGER = new Set(["disconnected", "update"]);
 
 function Line({ children, testID, danger }: { children: string; testID: string; danger?: boolean }) {
   return (
@@ -36,22 +32,14 @@ function Line({ children, testID, danger }: { children: string; testID: string; 
 
 export function OnlineOverlay({ store }: { store: OnlineStore }) {
   const insets = useSafeAreaInsets();
-  const router = useRouter();
-  const { user } = useDatabases();
   const status = useStoreValue(store, statusOf);
-  const room = useStoreValue(store, roomOf);
   const seat = useStoreValue(store, seatOf);
   const presence = useStoreValue(store, presenceOf);
   const reportable = useStoreValue(store, reportableOf);
   const notice = useStoreValue(store, noticeOf);
   const [report, setReport] = useState<"idle" | "sent" | "large">("idle");
   const other = presence.find((one) => one.seat !== seat) ?? null;
-  const line = statusLine(status, other ? { name: other.displayName, connected: other.connected } : null, WEB);
-  const leave = () => {
-    const code = room?.code;
-    if (code) finishTable(user, code);
-    router.replace("/scenarios");
-  };
+  const line = status.kind === "stopped" ? null : statusLine(status, other ? { name: other.displayName, connected: other.connected } : null, WEB);
   const sendReport = () => {
     if (store.reportTooLarge()) return setReport("large");
     store.dispatch({ type: "report" });
@@ -66,10 +54,9 @@ export function OnlineOverlay({ store }: { store: OnlineStore }) {
       ) : notice ? <Line testID="online-notice">{notice}</Line> : null}
       {status.kind === "update" && WEB ? <TextButton testID="online-reload" label={RELOAD_BUTTON} tone="accent" onPress={() => globalThis.location?.reload()} /> : null}
       {status.kind === "mismatch" ? <TextButton testID="online-continue" label={STATUS_CONTINUE} tone="accent" onPress={() => store.dispatch({ type: "continue" })} /> : null}
-      {reportable || status.kind === "stopped" ? (
+      {reportable && status.kind !== "stopped" ? (
         <View testID="online-report" className="flex-row items-center gap-4">
-          {reportable ? report === "idle" ? <TextButton testID="online-report-send" label={REPORT_BUTTON} tone="accent" onPress={sendReport} /> : <Line testID="online-report-line">{report === "sent" ? REPORT_SENT : REPORT_TOO_LARGE}</Line> : null}
-          {status.kind === "stopped" ? <TextButton testID="online-leave-stopped" label={LEAVE_BUTTON} tone="bone" onPress={leave} /> : null}
+          {report === "idle" ? <TextButton testID="online-report-send" label={REPORT_BUTTON} tone="accent" onPress={sendReport} /> : <Line testID="online-report-line">{report === "sent" ? REPORT_SENT : REPORT_TOO_LARGE}</Line>}
         </View>
       ) : null}
     </View>

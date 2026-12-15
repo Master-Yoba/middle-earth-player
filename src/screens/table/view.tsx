@@ -87,6 +87,8 @@ export type TableNav = {
   booklet: { id: string; page?: string } | null;
   // An online table (src/play/chrome/table-menu-items.ts, MenuNav).
   online?: true;
+  // What Back and the menu's Leave do instead of going back at once: an online table in play asks first (src/screens/online/leave-sheet.tsx).
+  leave?: () => void;
 };
 
 /** What the table draws from: the opened world, the reducer context, and each card's picture source and text. */
@@ -98,7 +100,16 @@ function setupCodes(game: { cards: Readonly<Record<string, { zone: string; code:
 }
 
 /** A request of the other player (a Resign) put to the player in the dock, or the player's own request that waits: the dock's title, its buttons and what a press of one does. */
-export type OnlineRequest = { title: string; primary: DockButton | null; secondary: readonly DockButton[]; answer: (button: DockButton) => void };
+export type OnlineRequest = {
+  title: string;
+  primary: DockButton | null;
+  secondary: readonly DockButton[];
+  answer: (button: DockButton) => void;
+  /** A line under the title in the dock's muted tone. */
+  note?: string;
+  /** A line under the title in the danger tone (the table stopped). */
+  problem?: string;
+};
 
 /** What an online table adds (src/screens/online/table-view.tsx): the dock's one line while the player cannot decide (the other player's decision, or why no move can go), the Resign question of the menu, and a request of a Resign that waits for an answer. */
 export type OnlineBits = { line: string | null; resign: ResignWords; request: OnlineRequest | null };
@@ -188,6 +199,7 @@ export function TableView({ session, store, clock, nav, intents, online }: { ses
 
   // A menu row closes the menu and then acts (use-menu-row.ts).
   const [resigning, setResigning] = useState(false);
+  const leaveTable = nav.leave ?? (() => goBack(router, nav.back));
   const onMenuRow = useMenuRow(store, nav, { closeMenu: () => setMenuOpen(false), setReading, clearPreview: () => setPreview(null), showSetup: () => setListed("setup") }, online?.resign ?? LOCAL_RESIGN, online ? () => setResigning(true) : undefined);
   const onOutcome = useCallback(() => router.replace(nav.outcome), [router, nav]);
   // The printed facts, the preview opener, the pile taps, the Heading dial and the Island Map chip (use-table-wiring.ts).
@@ -220,7 +232,7 @@ export function TableView({ session, store, clock, nav, intents, online }: { ses
       panel: choice.fold,
     },
     undo: choice.undo,
-    leave: () => goBack(router, nav.back),
+    leave: leaveTable,
   });
 
   const onLayout = (event: LayoutChangeEvent) => {
@@ -288,7 +300,7 @@ export function TableView({ session, store, clock, nav, intents, online }: { ses
   if (screen.height > screen.width) {
     return (
       <Screen testID="table-portrait" scene="table">
-        <NavBar onBack={() => goBack(router, nav.back)} backTestID="table-back" backLabel={nav.backLabel} />
+        <NavBar onBack={leaveTable} backTestID="table-back" backLabel={nav.backLabel} />
         <View className="flex-1 items-center justify-center px-6">
           <BodyText tone="muted">Make this window wider, or turn the screen to landscape, to play. The game is saved.</BodyText>
         </View>
@@ -375,11 +387,11 @@ export function TableView({ session, store, clock, nav, intents, online }: { ses
               lead={line ? "" : choice.header.lead}
               title={line ?? choice.header.title}
               onTitle={line ? undefined : titleRead(choice.extras)}
-              note={line ? null : choice.header.note}
+              note={request ? (request.note ?? null) : line ? null : choice.header.note}
               lineCap={choice.sheet.kind === "outcome" ? 3 : undefined}
               picked={choice.picked} unavailable={choice.unavailable}
               readout={line ? null : dockReadout(choice.readout, meterShown)}
-              refusal={refusal}
+              refusal={request?.problem ?? refusal}
               dock={request ? { primary: request.primary, why: null, secondary: request.secondary, single: false } : line ? NO_DOCK : choice.dock}
               onButton={request ? request.answer : choice.onButton}
               extras={pills.pills}

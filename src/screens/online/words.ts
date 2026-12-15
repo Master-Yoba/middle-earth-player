@@ -47,7 +47,7 @@ export const NAME_BODY = "The other player sees this name at the table. You can 
 export const NAME_LABEL = "Display name";
 export const NAME_PLACEHOLDER = "Name";
 export const NAME_SAVE = "Save name";
-export const NAME_RULES = "3 to 20 letters or digits. Inside the name you may use one space, and hyphens or apostrophes.";
+export const NAME_RULES = "3 to 20 characters: letters, digits, one space, hyphens and apostrophes.";
 export const NAME_FROM_DISCORD = "Filled in from your Discord name.";
 export const NAME_SAVING = "Saving the name.";
 
@@ -173,7 +173,7 @@ export const JOIN_BUTTON = "Join";
 export const JOIN_BAD = "That is not an invite link. Paste the whole link, or the code at its end.";
 
 // --- A player's name ---
-export const PLAYER_SHEET_LINE = "A player from one of your online tables.";
+export const PLAYER_SHEET_LINE = "A player at an online table.";
 export const PLAYER_SHEET_CLOSE = "Close";
 export const blockButton = (name: string): string => `Block ${name}`;
 export const blockArmed = (name: string): string => `Tap again to block ${name}`;
@@ -264,7 +264,7 @@ export const TABLE_OVER = "Finished";
 export const TABLE_STOPPED = "Stopped";
 export const NO_OTHER_PLAYER = NO_OTHER;
 export const NO_TABLES = "No online tables yet.";
-export const LIST_FAILED = "The list did not load. Check the connection.";
+export const LIST_FAILED = "The list did not load. Check the connection, then try again.";
 export const openTableHint = (scenario: string): string => `Open the table for ${scenario}`;
 
 // --- The result ---

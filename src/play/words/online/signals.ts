@@ -26,6 +26,8 @@ export const POINT_AT_CARD = "Point at this card";
 export const PREPARE_DEFEND = "Defend the next attack";
 export const PREPARE_COMMIT = "Commit to the quest";
 export const PREPARE_COMMIT_OFF = "Do not commit this character";
+/** The dock's quiet note while the player waits, until the player has opened the card menu once. */
+export const HOLD_HINT = "Hold a card to point at it or prepare an answer.";
 export const PREPARE_CLEAR = "Clear the prepared answer";
 
 /** The mark on the card a prepared answer names. */

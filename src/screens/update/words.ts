@@ -14,7 +14,7 @@ export const NEEDED_DOWNLOADING = "Downloading the update. The app then opens ag
 export const NEEDED_DOWNLOADING_WEB = "Downloading the update. The page then loads again at this table.";
 export const NEEDED_READY = "The update is ready. The app then opens again at this table.";
 export const NEEDED_READY_WEB = "The update is ready. The page then loads again at this table.";
-export const NEEDED_FAILED = "The update did not download. Check your connection and try again.";
+export const NEEDED_FAILED = "The update did not download. Check the connection, then try again.";
 export const NEEDED_NONE = "No update was found yet. Try again in a minute.";
 export const NEEDED_PROGRESS_LABEL = "Downloading the update";
 

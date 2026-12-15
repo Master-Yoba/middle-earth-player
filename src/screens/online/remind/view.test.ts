@@ -47,7 +47,7 @@ describe("the words of each state", () => {
     expect(why("dms_closed").why).toBe("Gimli's Discord does not take a message from the bot.");
     expect(why("remind_too_soon", NOON + 6 * HOUR).why).toBe("You reminded Gimli not long ago. You can send the next one today at 18:00.");
     expect(why("forbidden").why).toBe("This table has no second player to remind.");
-    expect(remindView({ kind: "failed", busy: false }, "Gimli", NOON)).toMatchObject({ live: true, problem: "The reminder did not go. Check the connection and try again." });
+    expect(remindView({ kind: "failed", busy: false }, "Gimli", NOON)).toMatchObject({ live: true, problem: "The reminder did not go. Check the connection, then try again." });
   });
 });
 

@@ -5,7 +5,7 @@ import { View } from "react-native";
 import { PrimaryButton, SecondaryButton, TextButton } from "../kit/chrome";
 import { Text } from "../../ui/text";
 import { Sheet, useNight } from "./sheets";
-import { LEAVE_BACK, LEAVE_SHEET_TITLE, LEAVE_STAY, giveSeatButton, leaveSheetBody } from "./seat-words";
+import { GIVE_WAIT_NOTE, LEAVE_BACK, LEAVE_SHEET_TITLE, LEAVE_STAY, giveSeatButton, leaveSheetBody } from "./seat-words";
 
 export function LeaveSheet({ open, name, canGive, onBack, onGive, onStay }: { open: boolean; name: string; canGive: boolean; onBack: () => void; onGive: () => void; onStay: () => void }) {
   const night = useNight();
@@ -15,6 +15,11 @@ export function LeaveSheet({ open, name, canGive, onBack, onGive, onStay }: { op
       <View className="mt-4 gap-2">
         <PrimaryButton testID="online-leave-back" label={LEAVE_BACK} surface={night ? "night" : "paper"} onPress={onBack} />
         <SecondaryButton testID="online-leave-give" label={giveSeatButton(name)} paper={!night} disabled={!canGive} onPress={onGive} />
+        {canGive ? null : (
+          <Text testID="online-leave-give-note" className={`text-center text-label ${night ? "text-muted" : "text-inkMuted"}`}>
+            {GIVE_WAIT_NOTE}
+          </Text>
+        )}
         <View className="items-center">
           <TextButton testID="online-leave-stay" label={LEAVE_STAY} tone={night ? "accent" : "ink"} onPress={onStay} />
         </View>

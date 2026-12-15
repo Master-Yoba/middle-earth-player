@@ -21,3 +21,6 @@ export const STOPPED_ALONE_WORLD_NOTE = "The two devices have different card dat
 export const STOPPED_PLAIN = "The two games no longer agree.";
 export const STOPPED_PLAIN_WORLD = "The two devices have different card data.";
 export const CONTINUE_ALONE = "Continue alone";
+
+/** Under the dimmed Give my seat button: why it does not work now. */
+export const GIVE_WAIT_NOTE = "You can give the seat when the table is connected again.";

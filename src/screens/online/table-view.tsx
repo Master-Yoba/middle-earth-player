@@ -14,7 +14,7 @@ import { useDatabases } from "../data/databases";
 import { goBack } from "../nav/go-back";
 import { createPlayClock } from "../session/play-clock";
 import { TableLoading } from "../table/loading";
-import { TableView, type OnlineBits, type OpenedTable, type TableNav } from "../table/view";
+import { TableView, type OnlineBits, type OnlineRequest, type OpenedTable, type TableNav } from "../table/view";
 import { dockLine } from "./table-line";
 import { LeaveSheet } from "./leave-sheet";
 import { SpectatorsSheet } from "./watch/spectators-sheet";
@@ -31,7 +31,7 @@ import { TABLE_BACK, resignWords } from "./words";
 import { spectatorsRow } from "./watch/words";
 import { peekTo } from "../../play/store/use-peek";
 import { slotsOf } from "../../play/store/slot-reads";
-import { commitsWhat, defendsWhat } from "../../play/words/online/signals";
+import { HOLD_HINT, commitsWhat, defendsWhat } from "../../play/words/online/signals";
 import { nameOfCard } from "../../play/store/signal-facts";
 import { ChatLayer, ChatPreviewHere, useChatKit } from "./chat/host";
 import { ChatPill } from "./chat/pill";
@@ -104,10 +104,13 @@ function DealtTable({ store, table, opened, code }: { store: OnlineStore; table:
   // The prepared answer: held while the other player decides, sent when its question comes (signals/prepared.ts). A long press on a card opens the card menu.
   const prepared = usePrepared(store, table, opened.ctx, spectating ? null : seat);
   const [menu, setMenu] = useState<string | null>(null);
+  // The card menu opened once at this table: the hint that tells of it is then no longer shown.
+  const [taught, setTaught] = useState(false);
   const chat = useChatKit();
   const held = watching && !spectating ? prepared.prepared : null;
   const prepareText = held === null ? null : held.kind === "defend" ? defendsWhat(nameOfCard(game, opened.ctx, held.cardId)) : commitsWhat(held.cardIds.map((id) => nameOfCard(game, opened.ctx, id)));
-  const waiting = held !== null && prepareText !== null && asked === null ? preparedRequest({ title: line, what: prepareText, base: baseRequest, clear: () => prepared.holder.set(null, table.getState().moment?.seq ?? 0) }) : baseRequest;
+  const waitingHint: OnlineRequest | null = line !== null && watching && !spectating && !taught && asked === null && baseRequest === null && held === null ? { title: line, note: HOLD_HINT, primary: null, secondary: [], answer: () => undefined } : null;
+  const waiting = held !== null && prepareText !== null && asked === null ? preparedRequest({ title: line, what: prepareText, base: baseRequest, clear: () => prepared.holder.set(null, table.getState().moment?.seq ?? 0) }) : (baseRequest ?? waitingHint);
   const barWidth = trailWidth(spectating, spectatorCount, chat?.visible === true);
   const online: OnlineBits = {
     line,
@@ -119,6 +122,7 @@ function DealtTable({ store, table, opened, code }: { store: OnlineStore; table:
       const slot = slotsOf(table).find((one) => one.id === id);
       if (!slot || slot.kind === "pile" || slot.zone === "hand") return false;
       setMenu(id);
+      setTaught(true);
       return true;
     },
     layer: (frame) => (

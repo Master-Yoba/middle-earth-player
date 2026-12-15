@@ -14,7 +14,7 @@ describe("table menu rows", () => {
   it("words an online table's Leave row as a way back and its Resign row as a request", () => {
     const rows = menuItems({ backLabel: "Scenarios", backAccessibilityLabel: "Back to the scenarios", online: true });
     const byId = (id: string) => rows.find((row) => row.id === id);
-    expect(byId("leave")?.label).toBe("Back to Scenarios");
+    expect(byId("leave")?.label).toBe("Leave the table");
     expect(byId("leave")?.accessibilityHint).toBe("The table stays open and you can come back");
     expect(byId("resign")?.label).toBe("Ask to resign");
     expect(byId("resign")?.accessibilityHint).toMatch(/other player agrees/);
@@ -29,7 +29,8 @@ describe("table menu rows", () => {
     expect(off?.accessibilityHint).toMatch(/Asks the other player/);
     expect(rows(true).find((row) => row.id === "hands")?.label).toBe("Turn off Open hands");
     const ids = rows(false).map((row) => row.id);
-    expect(ids.indexOf("hands")).toBe(ids.indexOf("resign") - 1);
+    // The online rows stand right after Log, so a short screen shows them before the menu scrolls.
+    expect(ids.indexOf("hands")).toBe(ids.indexOf("log") + 1);
   });
 
   it("adds a Spectators row after the hands row for a seat, and gives a spectator's menu no row that asks the other player", () => {

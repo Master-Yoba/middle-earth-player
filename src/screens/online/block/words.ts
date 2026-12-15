@@ -1,7 +1,7 @@
 // The words of Settings, Online play and of Block (docs/plans/online-multiplayer.md, 12). Plain strings and functions, so a test reads each one.
 
 export const ONLINE_SETTINGS_TITLE = "Online play";
-export const ONLINE_SETTINGS_SUMMARY = "Display name, chat, blocked players";
+export const ONLINE_SETTINGS_SUMMARY = "Display name, chat, reminders, blocked players";
 export const DISPLAY_NAME_ROW = "Display name";
 export const NAME_CHANGE = "Change";
 export const NO_NAME_YET = "No name yet";

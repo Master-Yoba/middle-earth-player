@@ -1,0 +1,50 @@
+// What the live signals say (docs/design-system-table.md, Live signals; docs/plans/online-multiplayer.md, 12): the label on the other player's mark, the card menu's rows, Point, and the prepared answer in the dock. A name is the
+// other player's display name; a card in a hand is never named, only "a card in hand" (a hand's cards are the owner's until Open hands is on).
+
+/** The kinds of card a drag names, as the printed type says it. Any other type reads "a card". */
+const KINDS: Readonly<Record<string, string>> = {
+  ally: "an ally",
+  hero: "a hero",
+  attachment: "an attachment",
+  event: "an event",
+  "player-side-quest": "a side quest",
+};
+
+/** The label on a ring the other player's pointer, finger or pick is on: the name alone. */
+export const markName = (name: string): string => name;
+/** The label while the other player has a card open large. */
+export const readsMark = (name: string): string => `${name} reads this card`;
+/** The label on a card the other player drags. `type` is the card's printed type, or null when it is in a hand that is closed. */
+export const movesMark = (name: string, type: string | null): string => `${name} moves ${(type !== null ? KINDS[type] : null) ?? "a card"}`;
+/** The label of a place where the other player holds a card of a hand that is closed. */
+export const handMark = (name: string): string => `${name} · a card in hand`;
+/** The label of Point. */
+export const pointMark = (name: string): string => `${name} points here`;
+
+export const VIEW_CARD = "View the card";
+export const POINT_AT_CARD = "Point at this card";
+export const PREPARE_DEFEND = "Defend the next attack";
+export const PREPARE_COMMIT = "Commit to the quest";
+export const PREPARE_COMMIT_OFF = "Do not commit this character";
+export const PREPARE_CLEAR = "Clear the prepared answer";
+
+/** The mark on the card a prepared answer names. */
+export const PREPARED_MARK = "Prepared";
+/** The dock's note while an answer is prepared: what it is, and when it goes. */
+export const preparedNote = (what: string): string => `Prepared: ${what}\nThe app sends it when the decision is yours, if it is still possible.`;
+/** What a prepared defender says; `name` is the card's name. */
+export const defendsWhat = (name: string): string => `${name} defends the next attack.`;
+/** What a prepared commit says; `names` are the characters' names. */
+export const commitsWhat = (names: readonly string[]): string => `${names.join(", ")} ${names.length === 1 ? "commits" : "commit"} to the quest.`;
+
+/** The line shown when a prepared answer went without being sent. */
+export const PREPARED_DROPPED = {
+  illegal: "Your prepared answer is no longer possible, so the app did not send it.",
+  round: "The round moved on, so your prepared answer is gone.",
+  over: "The game is over, so your prepared answer is gone.",
+  undo: "Undo cleared your prepared answer.",
+} as const;
+export type PreparedDropped = keyof typeof PREPARED_DROPPED;
+
+/** The screen reader's line for a mark of the other player. */
+export const markSpeech = (label: string): string => label;

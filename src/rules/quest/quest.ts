@@ -425,8 +425,7 @@ export function qualifyingEnemies(state: ScenarioState, seat: number, cards: Car
   // Engagement checks use only the seat's own staging area once stages are separate (mec109.multiple-staging-areas).
   for (const id of stagingEnemies(state, cards, seat)) {
     const instance = state.cards[id];
-    if (!instance || !checkEngages(state, id, seat, cards)) continue;
-    found.push({ id, cost: checkCost(state, instance, seat, cards) ?? 0 });
+    if (instance && checkEngages(state, id, seat, cards)) found.push({ id, cost: checkCost(state, instance, seat, cards) ?? 0 });
   }
   // Highest cost first: the check engages the enemy with the highest cost at or below threat (Learn to Play p14).
   found.sort((left, right) => right.cost - left.cost || compareText(left.id, right.id));

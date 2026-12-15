@@ -203,6 +203,19 @@ describe("proposals and options", () => {
     expect(h.last(alice, "refused")?.reason).toBe("over");
   });
 
+  it("lets the seat that asked take its request back, and refuses its own Agree", () => {
+    const { h, alice, bob } = startedGame();
+    h.say(alice, { type: "resign", base: 0, id: "p1" });
+    h.say(alice, { type: "reply", base: 1, id: "w0", proposal: 1, ok: true });
+    expect(h.last(alice, "refused")?.reason).toBe("no_proposal");
+    h.say(alice, { type: "reply", base: 1, id: "w1", proposal: 1, ok: false });
+    expect(h.room.head?.proposal).toBeNull();
+    expect(h.room.head?.phase).toBe("playing");
+    expect(h.last(bob, "room")?.room.proposal).toBeNull();
+    h.say(bob, { type: "resign", base: 2, id: "p2" });
+    expect(h.last(bob, "room")?.room.proposal).toMatchObject({ seat: 1, what: { kind: "resign" } });
+  });
+
   it("applies an option that shows more only after the other seat's OK, and an answer of no changes nothing", () => {
     const { h, alice, bob } = startedGame();
     h.say(alice, { type: "option", base: 0, id: "o1", option: "openHands", value: true });

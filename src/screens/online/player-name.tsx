@@ -5,6 +5,7 @@ import { Pressable, View } from "react-native";
 
 import { PaperSheet, TextButton } from "../kit/chrome";
 import { SheetModal } from "../kit/sheet-modal";
+import { touch, useUiScale } from "../../ui/ui-scale";
 import { Text } from "../../ui/text";
 import { useNight } from "./sheets";
 import { PLAYER_SHEET_CLOSE, PLAYER_SHEET_LINE, playerNameHint } from "./words";
@@ -12,9 +13,10 @@ import { PLAYER_SHEET_CLOSE, PLAYER_SHEET_LINE, playerNameHint } from "./words";
 /** The name as a control: `className` is the text's own (the screen's size and colour). */
 export function PlayerName({ name, testID, className }: { name: string; testID: string; className?: string }) {
   const [open, setOpen] = useState(false);
+  const s = useUiScale();
   return (
     <>
-      <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={name} accessibilityHint={playerNameHint(name)} onPress={() => setOpen(true)} hitSlop={8}>
+      <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={name} accessibilityHint={playerNameHint(name)} onPress={() => setOpen(true)} hitSlop={8} style={{ minHeight: touch(s, 44), justifyContent: "center" }}>
         <Text numberOfLines={1} className={className ?? "font-display text-heading text-bone"}>
           {name}
         </Text>

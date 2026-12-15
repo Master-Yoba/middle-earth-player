@@ -11,6 +11,15 @@ describe("table menu rows", () => {
     expect(rows.map((row) => row.tone)).toEqual([undefined, undefined, undefined, undefined, undefined, undefined, undefined, "danger", "danger"]);
   });
 
+  it("words an online table's Leave row as a way back and its Resign row as a request", () => {
+    const rows = menuItems({ backLabel: "Scenarios", backAccessibilityLabel: "Back to the scenarios", online: true });
+    const byId = (id: string) => rows.find((row) => row.id === id);
+    expect(byId("leave")?.label).toBe("Back to Scenarios");
+    expect(byId("leave")?.accessibilityHint).toBe("The table stays open and you can come back");
+    expect(byId("resign")?.label).toBe("Ask to resign");
+    expect(byId("resign")?.accessibilityHint).toMatch(/other player agrees/);
+  });
+
   it("leaves out the rows a game has nothing behind: no Booklet and no Setup card for a cycle's scenario on Normal", () => {
     const rows = menuItems({ backLabel: "Scenarios", backAccessibilityLabel: "Back to the scenarios" }, ["booklet", "setup"]);
     expect(rows.map((row) => row.id)).toEqual(["log", "rules", "stops", "settings", "debug", "resign", "leave"]);

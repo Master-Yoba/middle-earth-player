@@ -27,8 +27,8 @@ export type Lobby = {
   canReady: boolean;
   /** The host may deal now. */
   canDeal: boolean;
-  /** The host's Deal is held: why, in one line, or null when it can go. */
-  waiting: string | null;
+  /** Why the host's Deal is held, or null when it can go: no second player, a seat without a deck, two decks that cannot be played together (`problem` names the card), or a seat not Ready. The screen words it. */
+  wait: "seat" | "decks" | "cards" | "ready" | null;
 };
 
 const lineOf = (room: RoomView, seat: Seat, mine: Seat | null): SeatLine | null => {
@@ -44,6 +44,6 @@ export function lobbyOf(room: RoomView, seat: Seat | null, nameOf: (code: string
   const own = seat === 0 ? first : seat === 1 ? second : null;
   const canReady = own !== null && own.hasDeck && problem === null;
   const bothReady = first?.ready === true && second?.ready === true;
-  const waiting = second === null ? "Waiting for a second player." : !first?.hasDeck || !second.hasDeck ? "Both players need a deck." : problem ?? (bothReady ? null : "Both players need to mark Ready.");
-  return { seats: [first, second], mine: seat, problem, canReady, canDeal: seat === 0 && waiting === null, waiting };
+  const wait = second === null ? "seat" : !first?.hasDeck || !second.hasDeck ? "decks" : problem !== null ? "cards" : bothReady ? null : "ready";
+  return { seats: [first, second], mine: seat, problem, canReady, canDeal: seat === 0 && wait === null, wait };
 }

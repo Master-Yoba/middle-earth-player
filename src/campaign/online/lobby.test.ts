@@ -30,12 +30,12 @@ describe("two faces together", () => {
 
 describe("the waiting room", () => {
   it("holds Deal until a second player sits, both have a deck and both are ready", () => {
-    expect(lobbyOf(room([{}]), 0, nameOf)).toMatchObject({ canDeal: false, waiting: "Waiting for a second player.", seats: [{ you: true }, null] });
-    expect(lobbyOf(room([{}, {}]), 0, nameOf).waiting).toBe("Both players need a deck.");
+    expect(lobbyOf(room([{}]), 0, nameOf)).toMatchObject({ canDeal: false, wait: "seat", seats: [{ you: true }, null] });
+    expect(lobbyOf(room([{}, {}]), 0, nameOf).wait).toBe("decks");
     const decks = [{ hasDeck: true, face: face(["a"]) }, { hasDeck: true, face: face(["b"]) }];
-    expect(lobbyOf(room(decks), 0, nameOf).waiting).toBe("Both players need to mark Ready.");
+    expect(lobbyOf(room(decks), 0, nameOf).wait).toBe("ready");
     const ready = decks.map((seat) => ({ ...seat, ready: true }));
-    expect(lobbyOf(room(ready), 0, nameOf)).toMatchObject({ canDeal: true, waiting: null });
+    expect(lobbyOf(room(ready), 0, nameOf)).toMatchObject({ canDeal: true, wait: null });
   });
 
   it("lets only the host deal, and a seat mark Ready only with a deck that fits the other's", () => {
@@ -46,7 +46,7 @@ describe("the waiting room", () => {
     const held = lobbyOf(room(clash), 1, nameOf);
     expect(held.canReady).toBe(false);
     expect(held.problem).toContain("Aragorn");
-    expect(held.waiting).toBe(held.problem);
+    expect(held.wait).toBe("cards");
   });
 
   it("gives a spectator no seat of its own", () => {

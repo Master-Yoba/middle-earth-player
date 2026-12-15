@@ -23,13 +23,14 @@ import { effectById, type ReduceContext, type TableStore } from "../../play/stor
 import { createHandoff } from "../../play/spotlight/handoff";
 import { PicturedCanvas, PicturedSpotlight } from "./pictured";
 import { TableDock } from "../../play/choice/dock/table-dock";
-import type { Dock } from "../../play/choice/table-choice";
+import type { Dock, DockButton } from "../../play/choice/table-choice";
 import { TableLayers } from "../../play/chrome/table-layers";
 import { openReading, type Reading } from "../../play/chrome/reading";
 import { stopAheadOf } from "../../play/phases/carousel";
 import { useLook } from "../../ui/display-prefs";
 import { tableSettings } from "../../ui/table-settings";
 import { useKeepAwake } from "../../play/chrome/use-keep-awake";
+import { ResignAsk } from "./resign-ask";
 import { UpdateTableMenu } from "./update-menu";
 import { LOCAL_RESIGN, useMenuRow, type ResignWords } from "./use-menu-row";
 import type { GameStateSource } from "./copy-state";
@@ -84,6 +85,8 @@ export type TableNav = {
   outcome: Href;
   // Null for a scenario with no booklet (a cycle's): the menu has no Booklet row.
   booklet: { id: string; page?: string } | null;
+  // An online table (src/play/chrome/table-menu-items.ts, MenuNav).
+  online?: true;
 };
 
 /** What the table draws from: the opened world, the reducer context, and each card's picture source and text. */
@@ -94,8 +97,11 @@ function setupCodes(game: { cards: Readonly<Record<string, { zone: string; code:
   return Object.values(game.cards).filter((card) => card.zone === "nightmare").map((card) => card.code);
 }
 
-/** What an online table adds (src/screens/online/table-view.tsx): the dock's one line while the player cannot decide (the other player's decision, or why no move can go) and the Resign question. */
-export type OnlineBits = { line: string | null; resign: ResignWords };
+/** A request of the other player (a Resign) put to the player in the dock, or the player's own request that waits: the dock's title, its buttons and what a press of one does. */
+export type OnlineRequest = { title: string; primary: DockButton | null; secondary: readonly DockButton[]; answer: (button: DockButton) => void };
+
+/** What an online table adds (src/screens/online/table-view.tsx): the dock's one line while the player cannot decide (the other player's decision, or why no move can go), the Resign question of the menu, and a request of a Resign that waits for an answer. */
+export type OnlineBits = { line: string | null; resign: ResignWords; request: OnlineRequest | null };
 
 // The dock with nothing to press: the line stands in its title.
 const NO_DOCK: Dock = { primary: null, why: null, secondary: [], single: false };
@@ -117,6 +123,8 @@ export function TableView({ session, store, clock, nav, intents, online }: { ses
   const refusal = useStore(store, (state) => state.refusal);
   const threatOf = useMemo(() => threatSelector(), []);
   const threats = useStore(store, (state) => threatOf(state.game));
+  const seatNames = useStore(store, (state) => state.seatNames);
+  const mySeat = useStore(store, (state) => state.mySeat);
   const peek = usePeek(store);
   // The last move's line rings the cards it names on the canvas, which reads them from here (beat-store.ts).
   const [beats] = useState(createBeats);
@@ -179,7 +187,8 @@ export function TableView({ session, store, clock, nav, intents, online }: { ses
   );
 
   // A menu row closes the menu and then acts (use-menu-row.ts).
-  const onMenuRow = useMenuRow(store, nav, { closeMenu: () => setMenuOpen(false), setReading, clearPreview: () => setPreview(null), showSetup: () => setListed("setup") }, online?.resign ?? LOCAL_RESIGN);
+  const [resigning, setResigning] = useState(false);
+  const onMenuRow = useMenuRow(store, nav, { closeMenu: () => setMenuOpen(false), setReading, clearPreview: () => setPreview(null), showSetup: () => setListed("setup") }, online?.resign ?? LOCAL_RESIGN, online ? () => setResigning(true) : undefined);
   const onOutcome = useCallback(() => router.replace(nav.outcome), [router, nav]);
   // The printed facts, the preview opener, the pile taps, the Heading dial and the Island Map chip (use-table-wiring.ts).
   const { facts, success, onPreview, onPile, headingDial, island } = useTableWiring({ store, ctx, game, setReading, setPreview });
@@ -191,7 +200,8 @@ export function TableView({ session, store, clock, nav, intents, online }: { ses
   // The quiet pills: Undo and up to two others, or Undo and More, or every one behind More at a larger text size when the room is short (dock/extras.ts); More opens a popover (dock/more.tsx).
   const aidsFolded = foldAids({ height: screen.height, s, text: screen.fontScale, insets, width: dockTextWidth(commandWidthOf(screen.width, s), s), trayOpen: choice.panelOpen, dock: choice.dock, readout: choice.readout, refusal, extras: choice.extras });
   const pills = dockPills(choice.extras, aidsFolded);
-  const line = online?.line ?? null;
+  const request = online?.request ?? null;
+  const line = request?.title ?? online?.line ?? null;
   const scale = useMemo(() => questScaleOf(game, ctx, choice.readout), [game, ctx, choice.readout]);
   const more = useMorePopover(pills.more.length, choice.resetKey);
   const { open: moreOpen, lines: linesOpen, close: closeMore } = more;
@@ -294,6 +304,8 @@ export function TableView({ session, store, clock, nav, intents, online }: { ses
       <View className="flex-1" collapsable={false} importantForAccessibility={menuOpen || more.open || more.lines ? "no-hide-descendants" : "auto"} style={{ paddingTop: barTop, paddingLeft: insets.left, paddingRight: insets.right }}>
         <TableTopBar
           threats={threats}
+          seatNames={seatNames}
+          mySeat={mySeat}
           acting={peek.acting}
           viewed={peek.viewed}
           life={widgets.life}
@@ -368,8 +380,8 @@ export function TableView({ session, store, clock, nav, intents, online }: { ses
               picked={choice.picked} unavailable={choice.unavailable}
               readout={line ? null : dockReadout(choice.readout, meterShown)}
               refusal={refusal}
-              dock={line ? NO_DOCK : choice.dock}
-              onButton={choice.onButton}
+              dock={request ? { primary: request.primary, why: null, secondary: request.secondary, single: false } : line ? NO_DOCK : choice.dock}
+              onButton={request ? request.answer : choice.onButton}
               extras={pills.pills}
               more={pills.more} aidsFolded={aidsFolded} onMore={more.show} onLines={more.showLines}
               resetKey={choice.resetKey} momentKey={choice.sheet.key} stay={choice.stayFocus}
@@ -464,6 +476,7 @@ export function TableView({ session, store, clock, nav, intents, online }: { ses
         />
       ) : null}
       {/* Last, so the layer Back closes first is the one on top. */}
+      {online ? <ResignAsk open={resigning} words={online.resign} onClose={() => setResigning(false)} onConfirm={() => { setResigning(false); store.getState().dispatch({ type: "Resign" }); }} /> : null}
       <UpdateTableMenu open={menuOpen} nav={nav} without={menuWithout} ctx={ctx} state={{ store, nameOf, intents }} top={barBottom} right={insets.right + 8 * s} bottom={insets.bottom + 8 * s} onClose={() => setMenuOpen(false)} onSelect={onMenuRow} />
       <MorePopoverView more={more} items={pills.more} words={{ title: choice.header.lead + choice.header.title, guide: choice.guide, note: choice.header.note, unavailable: choice.unavailable, result: choice.readout?.result, refusal }} commandWidth={commandWidth} insetRight={insets.right} onClose={more.close} />
     </Screen>

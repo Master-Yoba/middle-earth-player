@@ -37,13 +37,13 @@ export function onOption(ctx: Ctx, message: OptionMessage): Result {
 
 export const onResign = (ctx: Ctx, message: ResignMessage): Result => propose(ctx, message.id, message.base, { kind: "resign" });
 
-/** The other seat's answer to the open proposal. */
+/** The other seat's answer to the open proposal. The seat that asked may take its own request back: a `reply` with `ok` false closes it, and the same message with `ok` true is refused. */
 export function onReply(ctx: Ctx, message: ReplyMessage): Result {
   const { room, head, socket, conn, now } = ctx;
   const early = admit(ctx, message.id, message.base);
   if (early) return early;
   const open = head.proposal;
-  if (!open || open.n !== message.proposal || open.seat === conn.seat) return refuse(room, socket, "no_proposal", { id: message.id });
+  if (!open || open.n !== message.proposal || (open.seat === conn.seat && message.ok)) return refuse(room, socket, "no_proposal", { id: message.id });
   const entry: Entry = { kind: "reply", n: room.log.length + 1, seat: conn.seat ?? 0, id: message.id, proposal: open.n, ok: message.ok };
   const closed: Head = { ...head, proposal: null };
   let next = closed;

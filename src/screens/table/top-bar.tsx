@@ -34,9 +34,16 @@ const NO_TICKS: readonly number[] = [];
 const NO_HELD: readonly HeldDial[] = [];
 const NO_DIALS: readonly TableDial[] = [];
 const NO_HANDS: readonly HandMark[] = [];
+const NO_NAMES: readonly string[] = [];
+
+/** The most characters of another player's name on a dial's label; the rest is cut and the spoken name stays whole. */
+const DIAL_NAME = 7;
 
 export type TopBarProps = {
   threats: readonly SeatThreat[];
+  // At an online table the display name of each seat and this device's seat: the dials read "You" and the other player's name where a local table reads P1 and P2. Absent or empty: P1 and P2.
+  seatNames?: readonly string[];
+  mySeat?: number | null;
   // The seat the engine is asking, whose label is accent in two-handed play, and the seat peeked at (never the acting one) or null: that
   // dial gets a bone ring and an eye mark. A dial that is not shown peeks when tapped (src/play/store/peek.ts).
   acting: number;
@@ -89,7 +96,7 @@ export type TopBarProps = {
   onMenu: () => void;
 };
 
-export function TableTopBar({ threats, acting, viewed, life, burdenDeck, tokens = null, heading = null, island = null, onIsland, onNightmare = null, onDial = null, onDialPile = null, onDialReading = null, rail, stopAhead, pausesOpen, narrow, areas, ticks, limits, pursuit = null, defense = null, scenarioDials, hands, held, menuOpen, onThreat, onRail, onMenu }: TopBarProps) {
+export function TableTopBar({ threats, seatNames = NO_NAMES, mySeat = null, acting, viewed, life, burdenDeck, tokens = null, heading = null, island = null, onIsland, onNightmare = null, onDial = null, onDialPile = null, onDialReading = null, rail, stopAhead, pausesOpen, narrow, areas, ticks, limits, pursuit = null, defense = null, scenarioDials, hands, held, menuOpen, onThreat, onRail, onMenu }: TopBarProps) {
   const t = useTableTokens();
   const s = useUiScale();
   const screen = useWindowDimensions();
@@ -188,14 +195,16 @@ export function TableTopBar({ threats, acting, viewed, life, burdenDeck, tokens 
               const dial = seatDial(threats.length, acting, viewed, threat.seat, areas);
               const holding = (held ?? NO_HELD).find((entry) => entry.seat === threat.seat);
               const hand = (hands ?? NO_HANDS).find((entry) => entry.seat === threat.seat);
-              const seatLabel = threats.length > 1 ? `P${threat.seat + 1}` : "Threat";
+              const named = threats.length > 1 && seatNames.length > 0 ? (threat.seat === mySeat ? "You" : seatNames[threat.seat]) : undefined;
+              const seatLabel = threats.length > 1 ? (named === undefined ? `P${threat.seat + 1}` : named.length > DIAL_NAME ? `${named.slice(0, DIAL_NAME - 1)}…` : named) : "Threat";
+              const seatSpoken = threats.length > 1 ? (named === undefined ? `Player ${threat.seat + 1} threat` : threat.seat === mySeat ? "Your threat" : `${named}'s threat`) : "Threat";
               return (
                 <View key={threat.seat} onLayout={hand?.warn ? (event) => onBox(seatDialId(threat.seat), event) : undefined}>
                 <UiScaleContext.Provider value={dialScale(s)}>
                   <ThreatRing
                     threat={threat}
                     label={hand ? hand.label : seatLabel}
-                    accessibilityName={threats.length > 1 ? `Player ${threat.seat + 1} threat` : "Threat"}
+                    accessibilityName={seatSpoken}
                     spokenWord="Threat"
                     voiced
                     limit={limits?.[threat.seat]}

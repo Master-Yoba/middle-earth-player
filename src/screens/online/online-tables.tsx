@@ -11,10 +11,9 @@ import { useDatabases } from "../data/databases";
 import { scenarioName } from "../data/campaign-data";
 import { listOnlineGames, type OnlineGameRow } from "../data/online-games";
 import { Label, ListRow, PrimaryButton, SearchField, Section } from "../kit/chrome";
-import { PlayerName } from "./player-name";
 import { tableRows } from "./table-list";
 import { useOnlineAccount } from "./use-account";
-import { ONLINE_TABLES_TITLE, JOIN_BAD, openTableHint, JOIN_BUTTON, JOIN_LABEL, JOIN_PLACEHOLDER, JOIN_TITLE } from "./words";
+import { ONLINE_TABLES_TITLE, JOIN_BAD, LIST_FAILED, NO_TABLES, openTableHint, JOIN_BUTTON, JOIN_LABEL, JOIN_PLACEHOLDER, JOIN_TITLE } from "./words";
 
 export function OnlineTables() {
   const router = useRouter();
@@ -22,12 +21,16 @@ export function OnlineTables() {
   const { io, state } = useOnlineAccount();
   const signedIn = state.kind === "signed-in";
   const [listed, setListed] = useState<{ rooms: TableRow[]; games: OnlineGameRow[] }>(() => ({ rooms: [], games: listOnlineGames(user) }));
+  // What the last ask of the server came to: waiting, answered or failed (the list then shows the tables the device holds).
+  const [asked, setAsked] = useState<"waiting" | "answered" | "failed">("waiting");
   // The device's games are read when the section is made and again with each answer of the server; the server's list is asked for when the player is known to be signed in. A failed ask keeps the list as it was.
   useEffect(() => {
     if (!signedIn) return undefined;
     let current = true;
     void listRooms(io).then((answer) => {
-      if (current && answer.ok) setListed({ rooms: answer.value, games: listOnlineGames(user) });
+      if (!current) return;
+      if (answer.ok) setListed({ rooms: answer.value, games: listOnlineGames(user) });
+      setAsked(answer.ok ? "answered" : "failed");
     });
     return () => {
       current = false;
@@ -47,14 +50,24 @@ export function OnlineTables() {
   return (
     <View testID="online-tables">
       <Section title={ONLINE_TABLES_TITLE} />
+      {rows.length === 0 ? (
+        <Label tone={signedIn && asked === "failed" ? "danger" : "muted"} testID="online-tables-empty" className="mb-1">
+          {signedIn && asked === "failed" ? LIST_FAILED : NO_TABLES}
+        </Label>
+      ) : null}
+      {signedIn && asked === "failed" && rows.length > 0 ? (
+        <Label tone="danger" testID="online-tables-failed" className="mb-1">
+          {LIST_FAILED}
+        </Label>
+      ) : null}
       {rows.map((row) => (
         <ListRow
           key={row.code}
           testID={`online-table-${row.code}`}
           label={scenarioName(row.scenarioId)}
-          detail={row.line}
+          detail={row.detail}
           accessibilityHint={openTableHint(scenarioName(row.scenarioId))}
-          trailing={row.other ? <PlayerName name={row.other} testID={`online-table-name-${row.code}`} className="font-body text-body text-bone" /> : undefined}
+          leading={row.mine ? <View testID={`online-table-turn-${row.code}`} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" className="size-2.5 rounded-full bg-accent" /> : undefined}
           onPress={() => router.push({ pathname: "/online/[code]", params: { code: row.code } })}
         />
       ))}

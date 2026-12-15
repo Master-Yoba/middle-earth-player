@@ -94,7 +94,7 @@ export function LobbyView({ store, code, room, seat, dropped }: Props) {
     <BriefingScreen
       {...frame}
       banner={facts && world ? <ScenarioBanner facts={facts} eyebrow={`Waiting room · Scenario ${facts.number}`} scenarioId={world.scenario.id} /> : null}
-      bar={<LobbyBar store={store} lobby={lobby} ready={mineLine?.ready ?? false} />}
+      bar={<LobbyBar store={store} lobby={lobby} ready={mineLine?.ready ?? false} dropped={dropped} />}
     >
       {dropped ? (
         <Label tone="danger" testID="online-dropped" className="mt-4">
@@ -106,6 +106,7 @@ export function LobbyView({ store, code, room, seat, dropped }: Props) {
         <SeatTile line={lobby.seats[0]} index={0} heroes={heroesOf(0)} />
         <SeatTile line={lobby.seats[1]} index={1} heroes={heroesOf(1)} />
       </View>
+      {host && lobby.seats[1] === null ? <InvitePanel code={code} /> : null}
       {seat !== null ? (
         <Label tone="muted" testID="online-ready-note" className="mt-2">
           {READY_NOTE}
@@ -140,7 +141,7 @@ export function LobbyView({ store, code, room, seat, dropped }: Props) {
           ))}
         </>
       ) : null}
-      {host ? <InvitePanel code={code} /> : null}
+      {host && lobby.seats[1] !== null ? <InvitePanel code={code} /> : null}
       <TableControls store={store} host={host} guestName={lobby.seats[1]?.name ?? null} hasGuest={lobby.seats[1] !== null} seated={seat !== null} />
     </BriefingScreen>
   );

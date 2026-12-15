@@ -17,8 +17,14 @@ describe("the Online tables rows", () => {
 
   it("takes the other player's name from the device's row when the server has none, and says so when no one sits", () => {
     expect(tableRows([room({ other: null })], [game({})])[0]?.other).toBe("Frodo");
-    expect(tableRows([room({ state: "open", other: null })], [])[0]).toMatchObject({ line: "No other player yet", other: null });
+    expect(tableRows([room({ state: "open", other: null })], [])[0]).toMatchObject({ line: "Waiting for the other player.", other: null });
     expect(tableRows([room({ state: "full" })], [])[0]?.line).toBe("Waiting room");
+  });
+
+  it("puts the other player's name in the detail line when the state does not say it", () => {
+    expect(tableRows([room({})], [game({ turn: "mine" })])[0]?.detail).toBe("Your turn · Frodo");
+    expect(tableRows([room({})], [game({ turn: "theirs" })])[0]?.detail).toBe("Waiting for Frodo");
+    expect(tableRows([room({ state: "full" })], [])[0]?.detail).toBe("Waiting room · Frodo");
   });
 
   it("keeps a finished game that only the device holds, and lists the player's own turns first", () => {

@@ -79,7 +79,7 @@ describe("a game of two sessions", () => {
     expect(net.h.room.log.map((entry) => entry.kind)).toEqual(["proposal"]);
     expect(a.session.pending).toBeNull();
     expect(a.session.shown).toBe(a.session.confirmed);
-    expect(a.notices.at(-1)).toMatch(/stale/);
+    expect(a.notices.at(-1)).toMatch(/other player moved first/);
     net.advance(30_000);
     expect(a.sent.filter((message) => message.type === "intent")).toHaveLength(1);
     agree(net);
@@ -110,7 +110,7 @@ describe("a game of two sessions", () => {
     const [a] = net.peers;
     net.feed(a, { type: "intent", intent: keep });
     net.feed(a, { type: "intent", intent: { type: "Pass" } });
-    expect(a.notices.at(-1)).toBe("Waiting for the room");
+    expect(a.notices.at(-1)).toBe("Waiting for the table");
   });
 });
 
@@ -344,6 +344,22 @@ describe("a resign", () => {
     expect(net.h.room.log.every((entry) => entry.check !== undefined)).toBe(true);
     net.act(a, { type: "intent", intent: keep });
     expect(a.notices.at(-1)).toBe("The game is over");
+  });
+});
+
+describe("a withdrawn resign", () => {
+  it("closes the request when the player who asked takes it back, and the game goes on", () => {
+    const net = kit.net();
+    const [a, b] = net.peers;
+    net.act(a, { type: "resign" });
+    expect(b.session.room?.proposal).toMatchObject({ seat: 0 });
+    net.act(a, { type: "reply", ok: true });
+    expect(a.notices.at(-1)).toBe("There is nothing to answer");
+    net.act(a, { type: "reply", ok: false });
+    for (const peer of [a, b]) {
+      expect(peer.session.room?.proposal).toBeNull();
+      expect(peer.session.confirmed?.lost).toBe(false);
+    }
   });
 });
 

@@ -17,16 +17,16 @@ describe("the dock's line for the other player's decision", () => {
   it("names the player in every line, in short plain words", () => {
     for (const line of Object.values(OTHER_LINES)) {
       const text = line("Samwise");
-      expect(text.startsWith("Samwise ")).toBe(true);
-      expect(text.length).toBeLessThan(60);
+      expect(text.startsWith("Waiting for Samwise ")).toBe(true);
+      expect(text.length).toBeLessThan(80);
     }
-    expect(OTHER_LINES.defense("Sam")).toBe("Sam chooses a defender");
+    expect(OTHER_LINES.defense("Sam")).toBe("Waiting for Sam to choose a defender");
   });
 
   it("reads the asked seat's name at a state, and waits by name when no window is open", () => {
     const state = blankScenario({ seatCount: 2, seed: 1, definition: fixtureDefinition(["stage"]) });
     const asked = { ...state, activeSeat: 1, window: { kind: "defense" as const, enemyId: "e", seat: 1 } };
-    expect(otherLine(asked, ["Frodo", "Sam"])).toBe("Sam chooses a defender");
+    expect(otherLine(asked, ["Frodo", "Sam"])).toBe("Waiting for Sam to choose a defender");
     expect(otherLine({ ...asked, window: null }, ["Frodo", "Sam"])).toBe("Waiting for Sam");
     expect(otherLine({ ...asked, window: null }, [])).toBe("Waiting for Player 2");
   });

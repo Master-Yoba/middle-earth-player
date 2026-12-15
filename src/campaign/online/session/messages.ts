@@ -3,6 +3,7 @@
 import type { Base, Entry, RoomView, ServerMessage } from "../protocol/index.ts";
 
 import { openBase } from "./base.ts";
+import { refusedWords } from "./refusal-words.ts";
 import { digestsOf } from "./engine.ts";
 import { drain } from "./drain.ts";
 import { draft } from "./draft.ts";
@@ -111,7 +112,7 @@ function onRefused(s: Session, message: Extract<ServerMessage, { type: "refused"
   if (isEnd(message.reason)) return draft({ ...s, ended: message.reason });
   if (message.id && s.pending?.ids.includes(message.id)) {
     const cleared: Session = { ...s, pending: null, held: s.applied };
-    const note = { type: "notice" as const, text: `The room refused the move (${message.reason})` };
+    const note = { type: "notice" as const, text: refusedWords(message.reason) };
     // A message made on an old number: the entries it missed are on their way, and `resume` makes sure of them.
     if (message.reason === "stale" && s.up) {
       const again = resumeFor(cleared, now);

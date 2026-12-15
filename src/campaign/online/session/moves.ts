@@ -23,7 +23,7 @@ export function whyNot(s: Session): string | null {
   if (s.stamp === "newer") return "Waiting for the other player to update";
   if (s.repair !== null) return "The table is being repaired";
   if (!caughtUp(s)) return "Catching up with the table";
-  if (s.pending !== null) return "Waiting for the room";
+  if (s.pending !== null) return "Waiting for the table";
   return null;
 }
 
@@ -69,10 +69,10 @@ function control(s: Session, now: number, build: (base: number, id: string) => C
 export const onResign = (s: Session, now: number): Draft => control(s, now, (base, id) => ({ type: "resign", base, id }));
 export const onOption = (s: Session, option: "openHands" | "spectators", value: boolean, now: number): Draft => control(s, now, (base, id) => ({ type: "option", base, id, option, value }));
 
-/** The answer to the other player's open proposal. */
+/** The answer to the other player's open proposal; `ok` false from the player who asked takes the request back. */
 export function onReply(s: Session, ok: boolean, now: number): Draft {
   const open = s.room?.proposal ?? null;
-  if (!open || open.seat === s.seat) return notice(s, "There is nothing to answer");
+  if (!open || (open.seat === s.seat && ok)) return notice(s, "There is nothing to answer");
   return control(s, now, (base, id) => ({ type: "reply", base, id, proposal: open.n, ok }));
 }
 

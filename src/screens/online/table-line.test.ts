@@ -8,7 +8,7 @@ const open = { lost: false, stageCleared: false, activeSeat: 0, window: { kind: 
 
 describe("dockLine", () => {
   it("names the other player's decision while they decide", () => {
-    expect(dockLine({ game: open, watching: true, seatNames: ["Aragorn", "Gimli"], stuck: null })).toBe("Aragorn chooses a defender");
+    expect(dockLine({ game: open, watching: true, seatNames: ["Aragorn", "Gimli"], stuck: null })).toBe("Waiting for Aragorn to choose a defender");
   });
 
   it("says why no move can go when the player is not watching", () => {

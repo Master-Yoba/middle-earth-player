@@ -19,7 +19,7 @@ import { NameSheet, SignInSheet } from "./sheets";
 import { useOnlineAccount } from "./use-account";
 import { useClaimReturn } from "./use-return";
 import { finishBriefingReturn } from "./return";
-import { blockedWords, CANCEL_OPEN, OPEN_HANDS_HELP, OPEN_HANDS_LABEL, OPEN_NOTE, OPEN_TABLE, OPENING_LINE, PRIVATE_LINE, SPECTATORS_HELP, SPECTATORS_LABEL, TABLE_NOT_OPENED, TABLE_TITLE } from "./words";
+import { blockedWords, CANCEL_OPEN, CHOOSE_DECK, NO_DECK_RULE, OPEN_HANDS_HELP, OPEN_HANDS_LABEL, OPEN_NOTE, OPEN_TABLE, OPENING_LINE, PRIVATE_LINE, SPECTATORS_HELP, SPECTATORS_LABEL, TABLE_NOT_OPENED, TABLE_TITLE } from "./words";
 import { worldForCatalog } from "./world-for";
 
 /** A random text for the session: a message id is never the same as one an earlier session of this seat sent. */
@@ -82,12 +82,15 @@ export function OnlineBar({ scenarioId, world, difficulty, seat, ringBearer, opt
   const [sheet, setSheet] = useState<"sign-in" | "name" | null>(null);
   const [opening, setOpening] = useState<Hosting | null>(null);
   const [said, setSaid] = useState<string | null>(null);
+  // Until Open table is tapped, a missing deck is a hint and not a fault.
+  const [tried, setTried] = useState(false);
 
   const choices: BriefingChoices = { online: true, difficulty, deckId: seat.deckId, ringBearer, openHands: options.openHands, spectators: options.spectators };
 
   async function open(): Promise<void> {
     if (opening) return;
     setSaid(null);
+    if (!dealable) return setTried(true);
     const standing = await standingOf(io);
     if (standing.kind === "sign-in") return setSheet("sign-in");
     if (standing.kind === "name") return setSheet("name");
@@ -108,11 +111,14 @@ export function OnlineBar({ scenarioId, world, difficulty, seat, ringBearer, opt
 
   return (
     <View className="gap-2">
-      {problems.map((problem, index) => (
-        <Label key={`${index}-${problem.message}`} tone="danger" testID={`briefing-error-${index}`}>
-          {problemWords(problem)}
-        </Label>
-      ))}
+      {problems.map((problem, index) => {
+        const hint = problem.rule === NO_DECK_RULE && !tried;
+        return (
+          <Label key={`${index}-${problem.message}`} tone={hint ? "muted" : "danger"} testID={`briefing-error-${index}`}>
+            {problem.rule === NO_DECK_RULE ? CHOOSE_DECK : problemWords(problem)}
+          </Label>
+        );
+      })}
       {said ? (
         <Label tone="danger" testID="online-open-said">
           {said}
@@ -121,7 +127,7 @@ export function OnlineBar({ scenarioId, world, difficulty, seat, ringBearer, opt
       <Label tone="muted" testID="online-open-note" className="text-center">
         {opening ? OPENING_LINE : OPEN_NOTE}
       </Label>
-      {opening ? <SecondaryButton testID="online-open-cancel" label={CANCEL_OPEN} tone="bone" onPress={() => opening.cancel()} /> : <PrimaryButton testID="online-open" label={OPEN_TABLE} disabled={!dealable} onPress={() => void open()} />}
+      {opening ? <SecondaryButton testID="online-open-cancel" label={CANCEL_OPEN} tone="bone" onPress={() => opening.cancel()} /> : <PrimaryButton testID="online-open" label={OPEN_TABLE} onPress={() => void open()} />}
       <SignInSheet
         visible={sheet === "sign-in"}
         onClose={() => setSheet(null)}

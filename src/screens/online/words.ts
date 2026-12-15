@@ -13,10 +13,13 @@ export const OPEN_HANDS_HELP = "Each player sees the other's hand.";
 export const SPECTATORS_LABEL = "Spectators";
 export const SPECTATORS_HELP = "Signed-in players with the link can watch.";
 export const OPEN_TABLE = "Open table";
+/** The briefing's rule name for a seat with no saved deck (`src/campaign/briefing.ts`), and what the online bar says of it. */
+export const NO_DECK_RULE = "Choose a deck";
+export const CHOOSE_DECK = "Choose a saved deck.";
 export const OPEN_NOTE = "You get a link to send to the other player, who picks a deck in the waiting room.";
 export const OPENING_LINE = "Opening the table.";
 export const CANCEL_OPEN = "Cancel";
-export const TABLE_NOT_OPENED = "The table did not open. Try again.";
+export const TABLE_NOT_OPENED = "The table did not open. Check the connection, then try again.";
 
 // --- The sign-in sheet ---
 export const SIGN_IN_TITLE = "Sign in to play online";
@@ -28,11 +31,11 @@ export const SIGN_IN_BUTTON = "Sign in";
 
 // --- The display name ---
 export const NAME_TITLE = "Pick a display name";
-export const NAME_BODY = "The other player sees this name at the table. You can change it later, but not often.";
+export const NAME_BODY = "The other player sees this name at the table. You can change it once in 7 days.";
 export const NAME_LABEL = "Display name";
 export const NAME_PLACEHOLDER = "Name";
 export const NAME_SAVE = "Save name";
-export const NAME_RULES = "3 to 20 letters or digits. One space, hyphen or apostrophe may sit inside.";
+export const NAME_RULES = "3 to 20 letters or digits. Inside the name you may use one space, and hyphens or apostrophes.";
 export const NAME_SAVING = "Saving the name.";
 
 /** What a refused display name says: the rule it broke, or the account server's own refusal. */
@@ -60,25 +63,45 @@ export const ROOM_EYEBROW = "Waiting room";
 export const CONNECTING_LINE = "Connecting to the table.";
 export const DROPPED_LINE = "The connection dropped. The app is trying again.";
 export const UPDATE_LINE = "This table needs another version of the app. Update the app, then open the link again.";
-export const FREE_SEAT = "Waiting for the other player.";
+export const NO_OTHER = "Waiting for the other player.";
+export const FREE_SEAT = NO_OTHER;
 export const YOU_MARK = "You";
 export const HOST_MARK = "Host";
 export const AWAY_MARK = "Away";
 export const READY_MARK = "Ready";
-export const NOT_READY_MARK = "Not ready";
+export const NOT_READY_MARK = "Not ready yet";
 export const NO_DECK_MARK = "No deck yet";
 export const DECK_TITLE = "Your deck";
-export const READY_BUTTON = "Ready";
-export const UNREADY_BUTTON = "Not ready";
+export const READY_BUTTON = "I'm ready";
+export const UNREADY_BUTTON = "Cancel ready";
 export const READY_NOTE = "A new deck clears both Ready marks.";
 export const DEAL_BUTTON = "Deal";
+
+/** The one line above the waiting room's buttons: what holds the table back, said to the seat that reads it (null: nothing, or a spectator). `own` is this seat's line, `problem` the sentence that names a card the decks cannot share. */
+export function lobbyLine(lobby: { wait: "seat" | "decks" | "cards" | "ready" | null; mine: 0 | 1 | null; problem: string | null; seats: readonly [{ name: string; hasDeck: boolean; ready: boolean } | null, { name: string; hasDeck: boolean; ready: boolean } | null] }): string | null {
+  const host = lobby.seats[0];
+  const own = lobby.mine === null ? null : lobby.seats[lobby.mine];
+  if (lobby.mine === null || !own) return null;
+  if (lobby.mine === 0) {
+    if (lobby.wait === "seat") return NO_OTHER;
+    if (lobby.wait === "decks") return "Both players need a deck.";
+    if (lobby.wait === "cards") return lobby.problem;
+    return lobby.wait === "ready" ? "Both players need to be ready." : null;
+  }
+  if (!own.hasDeck || !own.ready) return "Pick a deck, then tap I'm ready.";
+  if (lobby.wait === "cards") return lobby.problem;
+  if (host && !host.ready) return `Waiting for ${host.name} to be ready.`;
+  return `Waiting for ${host?.name ?? "the host"} to deal.`;
+}
 export const LEAVE_BUTTON = "Leave table";
 export const CLOSE_BUTTON = "Close table";
 export const CLOSE_TITLE = "Close this table?";
-export const CLOSE_BODY = "The room is deleted and the other player is sent out. You cannot undo it.";
+export const CLOSE_BODY = "The table is deleted and the other player is sent out. You cannot undo it.";
 export const CLOSE_KEEP = "Keep it open";
 export const CLOSE_CONFIRM = "Close table";
 export const removeLabel = (name: string): string => `Remove ${name}`;
+export const removeAsk = (name: string): { title: string; body: string; keep: string } => ({ title: `Remove ${name}?`, body: `${name} leaves the table and must use the link again.`, keep: "Keep at table" });
+export const LEAVE_ASK = { title: "Leave this table?", body: "Your seat is given up. You need the link to sit again.", keep: "Stay at table" } as const;
 export const INVITE_TITLE = "Invite link";
 export const INVITE_NOTE = "Send this link to the other player. It opens this waiting room.";
 export const COPY_LINK = "Copy link";
@@ -86,7 +109,6 @@ export const SHARE_LINK = "Share link";
 export const LINK_COPIED = "Link copied.";
 export const LINK_NOT_COPIED = "The app could not copy the link. Select the link and copy it.";
 export const TABLE_STARTING = "Loading the table.";
-export const NOT_SENT = "The table did not take that. Try again.";
 export const DECK_SENT = "Your deck is at the table.";
 
 /** Why a place at a table ended, as the waiting room says it. */
@@ -128,16 +150,16 @@ export const JOIN_BUTTON = "Join";
 export const JOIN_BAD = "That is not an invite link. Paste the whole link, or the code at its end.";
 
 // --- A player's name ---
-export const PLAYER_SHEET_LINE = "A player at this table.";
+export const PLAYER_SHEET_LINE = "A player from one of your online tables.";
 export const PLAYER_SHEET_CLOSE = "Close";
 export const playerNameHint = (name: string): string => `Open the sheet of ${name}`;
 
 
 // --- The table ---
 export const TABLE_BACK = "Scenarios";
-export const STATUS_SYNCING = "Waiting for the room.";
+export const STATUS_SYNCING = "Waiting for the table.";
 export const STATUS_REPAIRING = "Repairing the table. Please wait.";
-export const STATUS_MISMATCH = "This version plays the game differently from the other player. Continue to follow their game.";
+export const statusMismatch = (name: string | null): string => `Your app plays this game differently. Continue shows ${name ?? "the other player"}'s game in place of yours.`;
 export const STATUS_CONTINUE = "Continue";
 export const STATUS_STOPPED = "The table stopped. The two games no longer agree.";
 export const STATUS_STOPPED_WORLD = "The table stopped. The two devices have different card data.";
@@ -146,8 +168,9 @@ export const REPORT_BUTTON = "Send report";
 export const REPORT_SENT = "Report sent. Thank you.";
 export const REPORT_TOO_LARGE = "This table's report is too large to send.";
 export const RESIGN_OPEN = "Ask to resign";
-export const resignWords = (name: string): { title: string; body: string; keep: string; confirm: string } => ({ title: "Ask to resign?", body: `The game ends as a loss when ${name} agrees.`, keep: "Keep playing", confirm: RESIGN_OPEN });
-export const resignAsked = (name: string): string => `${name} asks to resign. The game ends as a loss.`;
+export const RESIGN_WITHDRAW = "Withdraw";
+export const resignWords = (name: string): { title: string; body: string; keep: string; confirm: string } => ({ title: "Ask to resign?", body: `The game ends as a loss if ${name} agrees.`, keep: "Keep playing", confirm: RESIGN_OPEN });
+export const resignAsked = (name: string): string => `${name} asks to resign. If you agree, the game ends as a loss.`;
 export const resignWaiting = (name: string): string => `Waiting for ${name} to answer your request to resign.`;
 export const RESIGN_AGREE = "Agree";
 export const RESIGN_KEEP = "Keep playing";
@@ -174,7 +197,7 @@ export function statusLine(status: Status, other: { name: string; connected: boo
     case "update":
       return updateTableLine(web);
     case "mismatch":
-      return STATUS_MISMATCH;
+      return statusMismatch(other?.name ?? null);
     case "stopped":
       return status.reason === "world" ? STATUS_STOPPED_WORLD : STATUS_STOPPED;
     case "live":
@@ -191,7 +214,9 @@ export const waitingFor = (name: string): string => `Waiting for ${name}`;
 export const WAITING_ROOM_STATE = "Waiting room";
 export const TABLE_OVER = "Finished";
 export const TABLE_STOPPED = "Stopped";
-export const NO_OTHER_PLAYER = "No other player yet";
+export const NO_OTHER_PLAYER = NO_OTHER;
+export const NO_TABLES = "No online tables yet.";
+export const LIST_FAILED = "The list did not load. Check the connection.";
 export const openTableHint = (scenario: string): string => `Open the table for ${scenario}`;
 
 // --- The result ---
@@ -199,8 +224,8 @@ export const RESULT_BACK = "Scenarios";
 export const RESULT_DONE = "Done";
 export const PLAY_AGAIN = "Play again";
 export const AGAIN_OPENING = "Opening a new table.";
-export const AGAIN_FAILED = "The new table did not open. Try again.";
-export const RESULT_CLOSED = "This game is not open.";
+export const AGAIN_FAILED = "The new table did not open. Check the connection, then try again.";
+export const RESULT_CLOSED = "This game's result was closed.";
 export const RESULT_NOT_OVER = "The game is not over yet.";
 export const againOffered = (name: string): string => `${name} opened a new table.`;
-export const JOIN_AGAIN = "Join";
+export const JOIN_AGAIN = "Join the new table";

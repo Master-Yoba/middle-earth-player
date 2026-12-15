@@ -6,7 +6,8 @@ import { setAsideLabel, setAsideSaid } from "../words/list.ts";
 import { OFFER_LINK_HINT, offerLinkLabel, offerTitle } from "../../ui/update/offer.ts";
 
 /** What the menu needs of the table's navigation: the word the table's back control names the screen it leads to. */
-export type MenuNav = { backLabel: string; backAccessibilityLabel: string };
+// `online`: an online table, whose Leave row only goes back (the game stays open for both players) and whose Resign is a request the other player must agree to.
+export type MenuNav = { backLabel: string; backAccessibilityLabel: string; online?: true };
 
 export type MenuItemId = "update" | "leave" | "log" | "setAside" | "rules" | "booklet" | "setup" | "stops" | "settings" | "debug" | "resign";
 
@@ -59,13 +60,15 @@ export function menuItems(nav: MenuNav, without?: readonly MenuItemId[], update?
     // Bug report tools (docs/design-system.md, Settings): the whole game as JSON on the clipboard, for a bug report. The table leaves the row out while the setting is off.
     { id: "debug", testID: "debug-copy", label: "Copy game state", accessibilityLabel: "Copy the game state", accessibilityHint: "Copies the whole game as text, hidden cards included", icon: null },
     // Gives the scenario up: the game is lost and its outcome opens (the table asks first). Danger, like Leave the table.
-    { id: "resign", testID: "resign-open", label: "Resign", accessibilityLabel: "Resign the scenario", accessibilityHint: "Ends the scenario as lost, after you confirm", icon: null, tone: "danger" },
+    nav.online
+      ? { id: "resign", testID: "resign-open", label: "Ask to resign", accessibilityLabel: "Ask the other player to resign", accessibilityHint: "The game ends as lost only if the other player agrees", icon: null, tone: "danger" }
+      : { id: "resign", testID: "resign-open", label: "Resign", accessibilityLabel: "Resign the scenario", accessibilityHint: "Ends the scenario as lost, after you confirm", icon: null, tone: "danger" },
     {
       id: "leave",
       testID: "table-back",
-      label: "Leave the table",
-      accessibilityLabel: `Leave the table. ${nav.backAccessibilityLabel}`,
-      accessibilityHint: "The game is saved",
+      label: nav.online ? `Back to ${nav.backLabel}` : "Leave the table",
+      accessibilityLabel: nav.online ? nav.backAccessibilityLabel : `Leave the table. ${nav.backAccessibilityLabel}`,
+      accessibilityHint: nav.online ? "The table stays open and you can come back" : "The game is saved",
       icon: null,
       glyph: "leave",
       tone: "danger",

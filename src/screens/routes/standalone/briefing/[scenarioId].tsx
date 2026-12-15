@@ -161,7 +161,7 @@ export default function StandaloneBriefing() {
             }}
             testIDPrefix="seats"
             stretch
-            accessibilityLabel="Number of players"
+            accessibilityLabel="How you play"
           />
           <OnlineReturn scenarioId={world.scenario.id} restore={restoreOnline} />
         </>

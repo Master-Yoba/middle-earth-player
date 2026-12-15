@@ -18,11 +18,12 @@ import { TableView, type OnlineBits, type OpenedTable, type TableNav } from "../
 import { dockLine } from "./table-line";
 import { OnlineOverlay } from "./table-overlay";
 import { onlineTableStore, openedOf } from "./table-store";
-import { canActOf, seatOfSnapshot, shownOf, useStoreValue, whyNotOf } from "./use-store-value";
+import { canActOf, roomOf, seatOfSnapshot, shownOf, useStoreValue, whyNotOf } from "./use-store-value";
+import { requestOf } from "./table-request";
 import { TABLE_BACK, resignWords } from "./words";
 
-// Where a move cannot go for a reason the dock says, the words of the session that are not "waiting for the room" (a move is on its way) or "catching up".
-const PASSING = new Set(["Waiting for the room"]);
+// Where a move cannot go for a reason the dock says, the words of the session that are not "waiting for the table" (a move is on its way) or "catching up".
+const PASSING = new Set(["Waiting for the table"]);
 
 export function OnlineTable({ store, code }: { store: OnlineStore; code: string }) {
   const router = useRouter();
@@ -49,13 +50,16 @@ function DealtTable({ store, table, opened, code }: { store: OnlineStore; table:
     back: "/scenarios",
     outcome: { pathname: "/online/result/[code]", params: { code } },
     booklet: campaign ? bookletOf(campaign.id, scenarioId) : null,
+    online: true,
   };
   // The dock's one line: the other player's decision, or why no move can go now (not while a move of the player's own is on its way).
   const stuck = !canAct && whyNot !== null && !PASSING.has(whyNot) ? whyNot : null;
   const line = dockLine({ game, watching, seatNames, stuck });
   const seat = useStoreValue(store, seatOfSnapshot);
   const other = seatNames.find((name, at) => at !== seat && name != null) ?? "the other player";
-  const online: OnlineBits = { line, resign: resignWords(other) };
+  const room = useStoreValue(store, roomOf);
+  const request = requestOf(room?.proposal ?? null, seat, other, (reply) => store.dispatch({ type: "reply", ok: reply }));
+  const online: OnlineBits = { line, resign: resignWords(other), request };
   return (
     <>
       <TableMusic store={table} />

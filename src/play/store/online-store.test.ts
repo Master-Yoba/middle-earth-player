@@ -43,9 +43,9 @@ describe("an online table", () => {
     expect(first.store.getState().dispatch(wrong)).toBe(false);
     expect(first.sent).toEqual([]);
     expect(first.store.getState().refusal).not.toBeNull();
-    const second = table(0, () => "Waiting for the room");
+    const second = table(0, () => "Waiting for the table");
     expect(second.store.getState().dispatch({ type: "Pass" })).toBe(false);
-    expect(second.store.getState().refusal).toBe("Waiting for the room");
+    expect(second.store.getState().refusal).toBe("Waiting for the table");
   });
 
   it("answers nothing while the other player decides", () => {

@@ -11,6 +11,7 @@ import { onOption, onReply, onResign } from "./proposals.ts";
 import { forget, messageLimit, rateKindOf, spend } from "./rates.ts";
 import { onRepairDigest, onStampReport, onStateCheck, onStateCopy } from "./repair.ts";
 import { onReport } from "./reports.ts";
+import { onContinueAlone, onEndTable, onGiveSeat, onTakeSeat } from "./seats.ts";
 import { onResume, onSignal } from "./resume.ts";
 import type { Connection, Result, RoomState } from "./types.ts";
 import { byteLength, isLive, sendTo, withConnection } from "./view.ts";
@@ -36,6 +37,14 @@ function handle(ctx: Ctx, message: ClientMessage): Result {
       return onCloseTable(ctx);
     case "again":
       return onAgain(ctx, message);
+    case "giveSeat":
+      return onGiveSeat(ctx);
+    case "takeSeat":
+      return onTakeSeat(ctx);
+    case "endTable":
+      return onEndTable(ctx);
+    case "continueAlone":
+      return onContinueAlone(ctx);
     case "resume":
       return onResume(ctx, message);
     case "intent":

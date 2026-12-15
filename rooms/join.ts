@@ -92,6 +92,8 @@ function joinedFor(room: RoomState, socket: string, connection: LiveConnection):
 /** Gives a joining account its place by the seat list as it is now. A second connection of one account takes over the first. */
 function place(room: RoomState, head: Head, socket: string, answer: Extract<Redeemed, { ok: true }>): Result {
   const known = head.seats.findIndex((record) => record.publicId === answer.publicId);
+  // A player who gave the seat away does not sit down again: the seat is the other player's to take.
+  if (known >= 0 && head.given === known) return dropSocket(room, socket, "gave");
   const earlier = liveSockets(room).filter(([other, connection]) => other !== socket && connection.publicId === answer.publicId);
   let state = room;
   const effects: Effect[] = [];

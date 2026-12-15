@@ -61,6 +61,8 @@ export const PENDING_SOCKET_MS = 30 * SECOND;
 export const MAX_PENDING_SOCKETS = 16;
 /** A room is deleted this long after its last move. */
 export const ROOM_LIFETIME_MS = 30 * DAY;
+/** A seat with no connection this long can be taken by the other player (docs/plans/online-multiplayer.md, Decisions, Recommended by the agent: An absent player). */
+export const ABSENT_SEAT_MS = 7 * DAY;
 /** The room writes its last-move time at most this often, so a move does not rewrite the room's head. */
 export const TOUCH_GRANULARITY_MS = HOUR;
 
@@ -90,5 +92,8 @@ export const CLOSE_CODES = {
   timeout: 4014,
   removed: 4015,
   left: 4016,
+  gave: 4017,
+  taken: 4018,
+  ended: 4019,
 } as const;
 export type CloseReason = keyof typeof CLOSE_CODES;

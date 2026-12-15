@@ -20,6 +20,7 @@ export function gateReason(head: Head): Refusal | null {
   if (head.phase === "lobby") return "not_started";
   if (head.phase === "over") return "over";
   if (head.stopped !== null) return "stopped";
+  if (head.given !== undefined) return "given";
   if (head.repair !== null) return "repair";
   return null;
 }

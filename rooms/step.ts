@@ -2,7 +2,7 @@
 // I/O: the shell passes the time, and a seed and a code for a request that opens a room. The effects come back in the order the shell applies them: every store first, then the rest as the handlers made them.
 import { onMessage } from "./messages.ts";
 import { onAccount, onClosed, onRowAnswer, onTicket, connect } from "./join.ts";
-import { markHostAway, nextDeadline, onAlarm } from "./lifetime.ts";
+import { markHostAway, markSeatsAway, nextDeadline, onAlarm } from "./lifetime.ts";
 import type { Effect, Result, RoomInput, RoomState, StoreOp } from "./types.ts";
 import { rowOf, sameRow } from "./view.ts";
 
@@ -30,7 +30,7 @@ function route(room: RoomState, input: RoomInput, now: number): Result {
 
 /** What follows from the new state whatever the input was: the head stored when it changed, the room's row written when it changed, the alarm set for the nearest deadline (the last move moves it at most once an hour), and the stores first. */
 function finish(before: RoomState, out: Result, now: number): Result {
-  const next = markHostAway(out.room, now);
+  const next = markSeatsAway(markHostAway(out.room, now), now);
   const ops: StoreOp[] = out.effects.flatMap((effect) => (effect.type === "store" ? effect.ops : []));
   const rest: Effect[] = out.effects.filter((effect) => effect.type !== "store");
   const wiped = ops.some((op) => op.op === "wipe");

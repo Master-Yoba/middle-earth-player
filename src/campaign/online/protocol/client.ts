@@ -24,6 +24,14 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("remove") }),
   /** The host closes the waiting room: every socket is closed with `closed` and the room is deleted. */
   z.strictObject({ type: z.literal("closeTable") }),
+  /** A seat of a game in play gives itself to the other player: the sender's sockets close with `gave`, the room takes no entry until the other seat answers, and the other player may go on alone with both seats (`takeSeat`) or end the game (`endTable`). */
+  z.strictObject({ type: z.literal("giveSeat") }),
+  /** The other player takes the seat that was given, or one with no connection for `ABSENT_SEAT_MS`, and goes on with both seats on its own device: the room closes (every socket with `taken`) and is deleted. */
+  z.strictObject({ type: z.literal("takeSeat") }),
+  /** The player who was given a seat ends the game instead of going on: the room closes (every socket with `ended`) and is deleted. */
+  z.strictObject({ type: z.literal("endTable") }),
+  /** On a stopped table a seat says it went on alone from its own device's state. When both seats did, the room closes. */
+  z.strictObject({ type: z.literal("continueAlone") }),
   /** A table that was dealt names the code of the new waiting room its player opened for the same two players. The room tells both seats; the first code stands. */
   z.strictObject({ type: z.literal("again"), code: RoomCodeSchema }),
   /** The client's last number and `tableDigest` there (null at 0 or when it holds none): the room answers with the entries after it, in pages, or `rewind`. */

@@ -17,6 +17,8 @@ export interface SeatRecord {
   world: string | null;
   /** The newer stamp this seat replayed the log on with every check matching. */
   report: Stamp | null;
+  /** When this seat's last connection ended in a game in play, or null while it is connected. Absent in a record stored before seats could be taken. */
+  awaySince?: number | null;
 }
 
 export type RepairStage = "replay" | "state" | "check";
@@ -60,6 +62,10 @@ export interface Head {
   reported?: readonly string[];
   /** The code of the waiting room a seat opened for a new game with the same players (the `again` message). */
   next?: string;
+  /** The seat that was given up to the other player (rooms/seats.ts). While it is set the room takes no entry, and the giver cannot connect again. */
+  given?: Seat;
+  /** The seats that went on alone from a stopped table, each from its own device (rooms/seats.ts). When both did, the room closes. */
+  alone?: readonly Seat[];
 }
 
 /** A connection (a socket). It is also the socket's attachment: it survives a sleep, and holds no more than a seat and a public id once the ticket was answered. */

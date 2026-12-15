@@ -28,6 +28,9 @@ export const RefusalSchema = z.enum([
   "no_change",
   "bad_state",
   "not_in_repair",
+  "given",
+  "not_absent",
+  "not_stopped",
 ]);
 export type Refusal = z.infer<typeof RefusalSchema>;
 
@@ -35,7 +38,7 @@ export const StopReasonSchema = z.enum(["difference", "check", "world"]);
 export type StopReason = z.infer<typeof StopReasonSchema>;
 
 /** A seat as the table shows it. A deck is never sent before the deal: only whether the seat has one and its face (the heroes and the threat). */
-export const SeatViewSchema = z.strictObject({ seat: SeatSchema, publicId: PublicIdSchema, displayName: z.string(), ready: z.boolean(), hasDeck: z.boolean(), face: FaceSchema.nullable(), connected: z.boolean() });
+export const SeatViewSchema = z.strictObject({ seat: SeatSchema, publicId: PublicIdSchema, displayName: z.string(), ready: z.boolean(), hasDeck: z.boolean(), face: FaceSchema.nullable(), connected: z.boolean(), awaySince: z.int().nullable().optional() });
 export type SeatView = z.infer<typeof SeatViewSchema>;
 
 export const RepairStageSchema = z.enum(["replay", "state", "check"]);
@@ -59,6 +62,8 @@ export const RoomViewSchema = z.strictObject({
   proposal: z.strictObject({ n: z.int().min(1), seat: SeatSchema, what: ProposalWhatSchema }).nullable(),
   /** The code of the waiting room a seat opened for a new game with the same players, once one did (the `again` message). */
   next: RoomCodeSchema.optional(),
+  /** The seat that was given up to the other player (`giveSeat`), once one was. The room takes no entry while it is set. */
+  given: SeatSchema.optional(),
 });
 export type RoomView = z.infer<typeof RoomViewSchema>;
 

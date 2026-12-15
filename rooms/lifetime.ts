@@ -19,6 +19,21 @@ export function markHostAway(room: RoomState, now: number): RoomState {
   return { ...room, head: { ...head, hostAwaySince: now } };
 }
 
+/** The seats of a game in play note when their last connection ended, and forget it when one comes back (rooms/seats.ts, `onTakeSeat` reads it). */
+export function markSeatsAway(room: RoomState, now: number): RoomState {
+  const head = room.head;
+  if (!head || head.phase !== "playing") return room;
+  let changed = false;
+  const seats = head.seats.map((record, at) => {
+    const here = seatConnected(room, at as 0 | 1);
+    const since = record.awaySince ?? null;
+    if (here ? since === null : since !== null) return record;
+    changed = true;
+    return { ...record, awaySince: here ? null : now };
+  });
+  return changed ? { ...room, head: { ...head, seats } } : room;
+}
+
 /** The time of the nearest deadline, or null when the room has none. */
 export function nextDeadline(room: RoomState): number | null {
   const head = room.head;

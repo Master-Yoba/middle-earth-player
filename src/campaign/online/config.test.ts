@@ -6,7 +6,10 @@ import { describe, expect, it } from "vitest";
 import { EFFECTS } from "../../effects/index.ts";
 import { loadCampaign, loadScenario } from "../../../scripts/data/load-scenarios.ts";
 import { temporaryCatalog } from "../../../test/harness/temp-catalog.ts";
-import { loadWorld } from "../world.ts";
+import { dealtCodes, loadWorld } from "../world.ts";
+import { resumeStandalone } from "../standalone.ts";
+import { handOverGame } from "./hand-over.ts";
+import { freshActive } from "./session/base.ts";
 
 import { ENGINE_VERSION } from "../../rules/engine/version.ts";
 import { ONLINE_DECK_ID, onlineConfig, onlineLoadout, openSpecOf } from "./config.ts";
@@ -68,5 +71,13 @@ describe("the configuration of an online table", () => {
     const state = config.open({ decks, seed: 7 }, { scenarioId: "a-shadow-of-the-past", difficulty: "Normal" } as RoomView);
     expect(state.seatCount).toBe(2);
     expect(config.dealt()?.loadout.seats.map((seat) => seat.deckId)).toEqual([ONLINE_DECK_ID, ONLINE_DECK_ID]);
+
+    // The game one device keeps when the room closes opens as a two-handed standalone game (hand-over.ts).
+    const dealt = config.dealt();
+    expect(dealt).not.toBeNull();
+    if (!dealt) return;
+    const game = handOverGame({ code: "r", campaignId: campaign.id, loadout: dealt.loadout, active: freshActive(config, 7) });
+    const world = loadWorld(catalog, campaign, loadScenario("a-shadow-of-the-past"), EFFECTS, dealtCodes(game.loadout));
+    expect(resumeStandalone(game, world).ok).toBe(true);
   });
 });

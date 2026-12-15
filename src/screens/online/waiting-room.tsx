@@ -15,6 +15,7 @@ import { OnlineTable } from "./table-view";
 import { openTable } from "./table";
 import { useOnlineAccount } from "./use-account";
 import { useClaimReturn } from "./use-return";
+import { useSeatEnd } from "./use-seat-flow";
 import { blockedOf, roomOf, seatOfSnapshot, shownOf, statusOfSnapshot, useStoreValue } from "./use-store-value";
 import { finishInviteReturn } from "./return";
 import { statusLine, blockedWords, CONNECTING_LINE, DROPPED_LINE, endedWords, NAME_BODY, NAME_TITLE, SIGN_IN_BUTTON, SIGN_IN_INVITE_BODY, TABLE_STARTING, UPDATE_LINE } from "./words";
@@ -51,6 +52,7 @@ function Room({ store, code, at }: { store: OnlineStore; code: string; at: "lobb
   const [said, setSaid] = useState<string | null>(null);
   const signedIn = state.kind === "signed-in";
 
+  useSeatEnd(store);
   // The store connects once for this screen's key; a screen shown again by React Activity finds it running.
   useEffect(() => {
     store.start();

@@ -18,6 +18,33 @@ import { REPORT_SENT, REPORT_TOO_LARGE } from "./words";
 /** The statuses where the player can still give the seat: the game is in play and the player holds one. */
 const IN_PLAY = new Set(["live", "syncing", "repairing", "waiting", "mismatch", "disconnected"]);
 
+/**
+ * The room closed this player's place with `taken` (the game goes on here), `gave` or `ended`: the table leaves. The game goes on as a standalone one when it was taken, and the table's copy is deleted when it was not.
+ * It lives above the table (waiting-room.tsx), which the screen replaces with a line once a place has ended.
+ */
+export function useSeatEnd(store: OnlineStore): void {
+  const router = useRouter();
+  const { user } = useDatabases();
+  const status = useStoreValue(store, statusOfSnapshot);
+  const ended: EndReason | null = status.kind === "ended" ? status.reason : null;
+  const leave = useEffectEvent((why: EndReason) => {
+    if (why === "taken") {
+      const id = handOver(user, store);
+      if (id) {
+        router.replace({ pathname: "/standalone/table/[gameId]", params: { gameId: id } });
+        return;
+      }
+    }
+    if (why !== "taken" && why !== "gave" && why !== "ended") return;
+    const code = store.session.room?.code;
+    if (code) finishTable(user, code);
+    router.replace("/scenarios");
+  });
+  useEffect(() => {
+    if (ended !== null) leave(ended);
+  }, [ended]);
+}
+
 /** The time, read again each minute: a week of absence is long, so the offer to take a seat needs no finer clock. */
 function useMinute(): number {
   const [now, setNow] = useState(() => Date.now());
@@ -51,7 +78,6 @@ export function useSeatFlow(store: OnlineStore, line: string | null, other: stri
   const now = useMinute();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [report, setReport] = useState<"idle" | "sent" | "large">("idle");
-  const ended: EndReason | null = status.kind === "ended" ? status.reason : null;
 
   const leaveRoom = () => {
     const code = store.session.room?.code;
@@ -63,14 +89,6 @@ export function useSeatFlow(store: OnlineStore, line: string | null, other: stri
     if (id) router.replace({ pathname: "/standalone/table/[gameId]", params: { gameId: id } });
     return id !== null;
   };
-  // The room closed this player's place with `taken` (the game goes on here), `gave` or `ended`.
-  const onEnded = useEffectEvent((why: EndReason) => {
-    if (why === "taken" && toStandalone()) return;
-    if (why === "taken" || why === "gave" || why === "ended") leaveRoom();
-  });
-  useEffect(() => {
-    if (ended !== null) onEnded(ended);
-  }, [ended]);
 
   const holds = seat !== null && room?.phase === "playing" && IN_PLAY.has(status.kind) && room.given === undefined;
   const away = presence.find((one) => one.seat !== seat);

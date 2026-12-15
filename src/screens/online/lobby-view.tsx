@@ -27,7 +27,8 @@ import { chosenDeck, rememberDeck } from "./chosen";
 import { DeckSheet } from "./deck-sheet";
 import { deckRows } from "./deck-view";
 import { SeatTile } from "./seat-tile";
-import { DECK_TITLE, DROPPED_LINE, OPEN_HANDS_LOBBY_LINE, READY_NOTE, WATCH_LOBBY_LINE } from "./words";
+import { DECK_TITLE, DROPPED_LINE, OPEN_HANDS_LOBBY_LINE, READY_NOTE } from "./words";
+import { WATCH_LOBBY_LINE } from "./watch/words";
 
 const NO_FACES = new Map();
 

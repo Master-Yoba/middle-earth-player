@@ -54,10 +54,11 @@ export const RATES = {
   remind: { max: 10, windowMs: HOUR },
   /** Fault reports the room server hands on for an account (`RoomDesk.reportFault`): five a day. */
   report: { max: 5, windowMs: DAY },
-  /** Wrong room codes the room server reports for an account (`RoomDesk.recordWrongCode`): ten in ten minutes, then a join ticket is refused. */
-  /** Reads of the invite page's preview (`GET /rooms/preview`): the page has no account, so one count is kept for all of them (accounts/routes-lobby.ts) and one for each room code. */
+  /** Reads of the invite page's preview (`GET /rooms/preview`): the page has no account, so one count is kept for all of them (accounts/routes-lobby.ts), one for each caller (a keyed hash of its address) and one for each room code. */
   previewAll: { max: 1200, windowMs: MINUTE },
+  previewCaller: { max: 60, windowMs: MINUTE },
   previewCode: { max: 30, windowMs: MINUTE },
+  /** Wrong room codes the room server reports for an account (`RoomDesk.recordWrongCode`): ten in ten minutes, then a join ticket is refused. */
   wrongCode: { max: 10, windowMs: 10 * MINUTE },
   /** Chat reports from one account, on top of the room's own limit. */
   chatReport: { max: 5, windowMs: DAY },
@@ -104,5 +105,5 @@ export const MAX_BLOCKS = 200;
 export const CHAT_REPORT_KEEP_MS = 180 * DAY;
 /** How long a ban is kept after it ended, so the owner can answer a complaint and a banned person who signs up again is still refused while it runs. */
 export const BAN_KEEP_MS = 365 * DAY;
-/** The most chat reports the room hands on for one account in a day. */
+/** The most bytes of one chat report the room hands on. */
 export const MAX_CHAT_REPORT_BYTES = 24 * 1024;

@@ -12,7 +12,9 @@ import { useUiScale } from "../../../ui/ui-scale";
 import { SETTINGS_CHAT, SETTINGS_CHAT_DETAIL } from "../chat/words";
 import { NameSheet } from "../sheets";
 import { useOnlineAccount } from "../use-account";
-import { BLOCKED_TITLE, BLOCKS_FAILED, DISPLAY_NAME_ROW, NAME_CHANGE, NO_BLOCKS, NO_NAME_YET, REMIND_SETTING, REMIND_SETTING_DETAIL, REMIND_SETTING_FAILED, REMIND_SETTING_NO_DISCORD, SETTINGS_SIGN_IN, UNBLOCK, blockedOn, unblockHint } from "../words";
+import { dayLabel } from "../when";
+import { BLOCKED_TITLE, BLOCKS_FAILED, DISPLAY_NAME_ROW, NAME_CHANGE, NO_BLOCKS, NO_NAME_YET, SETTINGS_SIGN_IN, UNBLOCK, blockedOn, unblockHint } from "./words";
+import { REMIND_SETTING, REMIND_SETTING_DETAIL, REMIND_SETTING_FAILED, REMIND_SETTING_NO_DISCORD } from "../remind/words";
 
 type Asked = "asking" | "failed" | "done";
 
@@ -27,6 +29,7 @@ export function OnlineSettingsPage() {
   const [asked, setAsked] = useState<Asked>("asking");
   const [sheet, setSheet] = useState(false);
   const [round, setRound] = useState(0);
+  const [today] = useState(() => Date.now());
   const chatOff = useStore(tableSettings, (state) => state.settings.chatOff);
 
   useEffect(() => {
@@ -109,7 +112,7 @@ export function OnlineSettingsPage() {
         <View key={player.publicId} testID={`app-settings-online-block-${player.publicId}`} className="min-h-touch flex-row items-center justify-between gap-3">
           <View className="min-w-0 flex-1">
             <BodyText>{player.displayName ?? NO_NAME_YET}</BodyText>
-            <Label>{blockedOn(new Date(player.blockedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long" }))}</Label>
+            <Label>{blockedOn(dayLabel(player.blockedAt, today))}</Label>
           </View>
           <TextButton testID={`app-settings-online-unblock-${player.publicId}`} label={UNBLOCK} tone="accent" accessibilityHint={unblockHint(player.displayName ?? NO_NAME_YET)} onPress={() => void unblock(player)} />
         </View>

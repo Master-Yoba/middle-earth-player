@@ -5,7 +5,7 @@ import { CHAT_BUFFER, CHAT_REPEAT_MS, REPORT_CONTEXT, cleanChat, type BanNotice,
 import { refuse, result, unchanged, type Ctx } from "./out.ts";
 import type { ChatReportOut, Effect, Head, RedeemedChat, Result, RoomState, SeatChat } from "./types.ts";
 import { dropSocket } from "./join.ts";
-import { send, sendTo, socketsWhere, withHead } from "./view.ts";
+import { otherOf, send, sendTo, socketsWhere, withHead } from "./view.ts";
 
 /** How long a seat's ban is trusted before the room asks the account server again, so a ban placed while the seat is connected holds within this time (the account server cannot call the room: rooms/wrangler.toml). */
 export const CHAT_CHECK_MS = 60_000;
@@ -25,8 +25,6 @@ export function seatChatOf(redeemed: RedeemedChat | undefined, otherId: string |
 /** What a seat is told of its chat: the rules accepted and the ban that runs. */
 export const chatStateOf = (chat: SeatChat | undefined, now: number): ChatState => ({ accepted: chat?.accepted ?? false, ban: activeBan(chat?.ban, now) });
 
-const otherOf = (seat: Seat): Seat => (seat === 0 ? 1 : 0);
-
 /** The live sockets of a seat (not a spectator's). */
 const seatSockets = (room: RoomState, seat: Seat): string[] => socketsWhere(room, (connection) => connection.seat === seat);
 
@@ -43,6 +41,17 @@ export function chatLogFor(room: RoomState, head: Head, seat: Seat, socket: stri
   const hides = head.seats[seat]?.chat?.hides === true;
   const messages = hides ? room.chat.filter((line) => line.seat === seat) : room.chat;
   return messages.length === 0 ? [] : sendTo(socket, { type: "chatLog", messages: [...messages] });
+}
+
+/**
+ * A seat's move asks the account server for the seat's ban when the last check is a minute old, so a play ban holds within about a minute for a player who only plays and never writes chat (the answer
+ * is `onChatBan`). A spectator is never asked. The answer of a move is left as it is: the check is one more effect.
+ */
+export function banChecked({ room, head, conn, now }: Ctx, out: Result): Result {
+  if (conn.seat === null) return out;
+  const chat = head.seats[conn.seat]?.chat;
+  if (chat !== undefined && now - chat.checkedAt < CHAT_CHECK_MS) return out;
+  return { room: withSeatChat(out.room, conn.seat, { checkedAt: now }), effects: [...out.effects, { type: "chatCheck", publicId: conn.publicId }] };
 }
 
 /** A line of chat from a seat. */
@@ -68,12 +77,12 @@ export function onChat({ room, head, socket, conn, now }: Ctx, message: Msg<"cha
 }
 
 /** A seat accepts the chat rules; the account server keeps the time. */
-export function onChatAccept({ room, socket, conn, head }: Ctx): Result {
+export function onChatAccept({ room, socket, conn, head, now }: Ctx): Result {
   if (conn.seat === null) return refuse(room, socket, "spectator");
   const chat = head.seats[conn.seat]?.chat;
   if (chat?.accepted) return unchanged(room);
   const next = withSeatChat(room, conn.seat, { accepted: true });
-  const state = chatStateOf(next.head?.seats[conn.seat]?.chat, 0);
+  const state = chatStateOf(next.head?.seats[conn.seat]?.chat, now);
   return result(next, [{ type: "chatAccept", publicId: conn.publicId }], send(seatSockets(next, conn.seat), { type: "chatState", chat: state }));
 }
 

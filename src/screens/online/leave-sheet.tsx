@@ -5,7 +5,7 @@ import { View } from "react-native";
 import { PrimaryButton, SecondaryButton, TextButton } from "../kit/chrome";
 import { Text } from "../../ui/text";
 import { Sheet, useNight } from "./sheets";
-import { LEAVE_BACK, LEAVE_SHEET_TITLE, LEAVE_STAY, giveSeatButton, leaveSheetBody } from "./words";
+import { LEAVE_BACK, LEAVE_SHEET_TITLE, LEAVE_STAY, giveSeatButton, leaveSheetBody } from "./seat-words";
 
 export function LeaveSheet({ open, name, canGive, onBack, onGive, onStay }: { open: boolean; name: string; canGive: boolean; onBack: () => void; onGive: () => void; onStay: () => void }) {
   const night = useNight();

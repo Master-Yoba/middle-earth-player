@@ -6,6 +6,7 @@ import { fail, json } from "./http.ts";
 import { RATES } from "./limits.ts";
 import { countRequest } from "./rates.ts";
 import { isRoomCode } from "./room-code.ts";
+import { banHash } from "./store-chat.ts";
 import { listPublic, previewOf } from "./store-lobby.ts";
 
 /** `{ now, tables: [{ code, state, scenarioId, difficulty, host: { publicId, displayName }, guest, heroes, threat, options, engine, createdAt, updatedAt }] }`: `now` is the server's clock, so "waits 4 min" does not depend on the device's. */
@@ -15,8 +16,18 @@ export const getPublic = signedIn(async (call) => {
   return json({ now: call.now, tables: await listPublic(call.env.DB, call.session.accountId, call.now) });
 });
 
+/** The count of the caller: a keyed hash of its address (`CF-Connecting-IP`) under the moderation key, kept in `rates` for the minute. Null when the request names no address or the Worker holds no key. */
+async function callerKey(call: Call): Promise<string | null> {
+  const address = call.request.headers.get("cf-connecting-ip");
+  const key = call.env.BAN_KEY;
+  return address && key ? `preview-${await banHash(key, "address", address)}` : null;
+}
+
 async function overPreviewRate(call: Call, code: string): Promise<Response | null> {
-  for (const [key, kind] of [["preview-all", "previewAll"], [`preview-${code}`, "previewCode"]] as const) {
+  const caller = await callerKey(call);
+  // The caller's own count comes first, so one client that floods the preview is refused before it uses up the count of all callers.
+  const counts: (readonly [string, "previewAll" | "previewCaller" | "previewCode"])[] = [...(caller ? ([[caller, "previewCaller"]] as const) : []), ["preview-all", "previewAll"], [`preview-${code}`, "previewCode"]];
+  for (const [key, kind] of counts) {
     const rate = await countRequest(call.env.DB, key, kind, call.now);
     if (rate.ok) continue;
     const response = fail(429, "rate_limited", `At most ${RATES[kind].max} previews in each window: try again later`);

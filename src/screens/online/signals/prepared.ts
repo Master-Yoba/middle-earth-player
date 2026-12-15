@@ -65,6 +65,11 @@ export function holderOf(online: OnlineStore): PreparedHolder {
     stop() {
       if (timer) clearTimeout(timer);
       timer = null;
+      // A table hidden right after a drop shows no dropped line when it is shown again.
+      if (line !== null) {
+        line = null;
+        tell();
+      }
     },
   };
   held.set(online, made);

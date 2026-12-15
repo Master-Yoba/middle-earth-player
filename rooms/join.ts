@@ -111,7 +111,7 @@ function place(room: RoomState, head: Head, socket: string, answer: Extract<Rede
     // A seat that comes back takes its chat as the account server says it now: the rules, the ban, the players it blocked.
     const chat = seatChatOf(answer.chat, seats[1 - known]?.publicId ?? null, now);
     seats = seats.map((record, at) => (at === known ? { ...record, displayName: answer.displayName, chat } : record));
-  } else if (!watchOnly && head.phase === "lobby" && head.seats.length < 2) {
+  } else if (!watchOnly && head.phase === "lobby" && head.seats.length < 2 && !head.unwatched?.includes(answer.publicId)) {
     seat = 1;
     seats = [...seats, { publicId: answer.publicId, displayName: answer.displayName, ready: false, face: null, world: null, report: null, chat: seatChatOf(answer.chat, head.seats[0]?.publicId ?? null, now) }];
   } else if (head.unwatched?.includes(answer.publicId)) {

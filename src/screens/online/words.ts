@@ -1,8 +1,10 @@
 // Every sentence of the online screens that the account module does not own (docs/architecture.md, Online session, The screens): the briefing's Online choice, the sign-in and display-name sheets, the waiting room, the
-// Join with a link control and the name sheet. Plain functions of their inputs, so a test reads each one. Refusals of the account server are `refusalText` (account/words.ts).
+// Join with a link control and the name sheet. Plain functions of their inputs, so a test reads each one. Refusals of the account server are `refusalText` (account/words.ts). A feature's own words are beside it: `chat/`, `public/`,
+// `block/`, `watch/`, `remind/` and `seat-words.ts`.
 import type { NameFault, Reason, Refusal } from "../account/api";
 import { refusalText } from "../account/words";
 import { bannedSentence } from "./chat/words";
+import { dayLabel } from "./when";
 import type { EndReason, Status } from "../../campaign/online";
 
 // --- The briefing ---
@@ -50,9 +52,9 @@ export const NAME_FROM_DISCORD = "Filled in from your Discord name.";
 export const NAME_SAVING = "Saving the name.";
 
 /** What a refused display name says: the rule it broke, or the account server's own refusal. */
-export function nameWords(refusal: Refusal): string {
+export function nameWords(refusal: Refusal, now: number = Date.now()): string {
   if (refusal.reason === "bad_request" && refusal.fault) return faultWords(refusal.fault);
-  if (refusal.reason === "name_too_soon" && refusal.nextChangeAt !== undefined) return `You changed your name a short time ago. You can change it again on ${new Date(refusal.nextChangeAt).toLocaleDateString()}.`;
+  if (refusal.reason === "name_too_soon" && refusal.nextChangeAt !== undefined) return `You changed your name a short time ago. You can change it again on ${dayLabel(refusal.nextChangeAt, now)}.`;
   return refusalText(refusal.reason, refusal.retryAfter);
 }
 
@@ -255,29 +257,6 @@ export function statusLine(status: Status, other: { name: string; connected: boo
   }
 }
 
-// --- Leaving a game in play ---
-export const LEAVE_SHEET_TITLE = "Leave this table?";
-export const leaveSheetBody = (name: string): string => `The table stays open, and you can come back. If you do not plan to come back, give your seat to ${name}. ${name} then plays the two seats without you.`;
-export const LEAVE_BACK = "Back to Scenarios";
-export const giveSeatButton = (name: string): string => `Give my seat to ${name}`;
-export const LEAVE_STAY = "Stay at the table";
-export const givenTitle = (name: string): string => `${name} gave you their seat`;
-export const GIVEN_NOTE = "You play the two seats on this device. The game leaves the online table, and its run is yours alone.";
-export const GIVEN_WAIT_NOTE = "This device is still loading the game. You can continue when it has finished.";
-export const CONTINUE_TWO_HANDED = "Continue two-handed";
-export const END_GAME_HERE = "End the game here";
-export const END_GAME_ARMED = "Tap again: the game ends and is deleted";
-export const TAKE_SEAT = "Take the seat";
-export const takeSeatNote = (name: string, days: number): string => `${name} is away for ${days} days. If you take the seat, you play both seats on this device.`;
-export const takeConfirmNote = (name: string): string => `${name} loses the seat at this table. You play both seats on this device.`;
-export const TAKE_CANCEL = "Cancel";
-export const STOPPED_TITLE = "The table stopped";
-export const STOPPED_ALONE_NOTE = "The two games no longer agree. You can go on alone from your game, as a two-handed game.";
-export const STOPPED_ALONE_WORLD_NOTE = "The two devices have different card data. You can go on alone from your game, as a two-handed game.";
-export const STOPPED_PLAIN = "The two games no longer agree.";
-export const STOPPED_PLAIN_WORLD = "The two devices have different card data.";
-export const CONTINUE_ALONE = "Continue alone";
-
 // --- The Online tables list ---
 export const YOUR_TURN = "Your turn";
 export const waitingFor = (name: string): string => `Waiting for ${name}`;
@@ -313,117 +292,3 @@ export const INVITE_PAGE_NOTE = "Have the app on this phone? Open the table ther
 export const OPEN_IN_APP = "Open in the app";
 export const PLAY_IN_BROWSER = "Play in the browser";
 export const APP_NOT_OPENED = "Nothing opened? The app is not on this phone. Play in the browser, or install the app first.";
-
-// --- Public tables ---
-export const PUBLIC_TITLE = "Public tables";
-export const PUBLIC_HINT = "Opens the list of tables any signed-in player can join.";
-export const TAB_JOIN = "Can join now";
-export const TAB_ALL = "All";
-export const TAB_PLAY = "In play";
-export const filtersButton = (active: number): string => (active === 0 ? "Filters" : `Filters \u00B7 ${active}`);
-export const removeFilterHint = (label: string): string => `Remove the filter ${label}`;
-export const matchLine = (shown: number, total: number): string => `${shown} of ${total} ${total === 1 ? "table matches" : "tables match"}.`;
-export const OPEN_PUBLIC = "Open a public table";
-export const JOIN_ROW = "Join";
-export const UPDATE_TO_JOIN = "Update to join";
-export const updateHint = (scenario: string): string => `${scenario} needs a newer version of the app. Opens the update.`;
-export const JUST_FILLED = "Just filled";
-export const NO_LONGER_OPEN = "No longer open";
-/** The other player of a table that just filled, after the host's heroes. */
-export const withGuest = (name: string): string => `with ${name}`;
-export const joinHint = (scenario: string, host: string): string => `Join the table of ${host} for ${scenario}`;
-export const tableLine = (number: number | null, difficulty: string | null): string => [number === null ? null : `Scenario ${number}`, difficulty].filter((part) => part !== null).join(" \u00B7 ");
-export const JOIN_THIS = "Join this table";
-export const WATCH = "Watch";
-export const startingThreat = (threat: number): string => `Starting threat ${threat}`;
-export const handsMark = (on: boolean): string => `Open hands ${on ? "on" : "off"}`;
-export const spectatorsMark = (on: boolean): string => `Spectators ${on ? "on" : "off"}`;
-export const SAME_VERSION = "Same version as yours";
-export const NEWER_VERSION = "Newer version than yours";
-const COUNT_WORDS = ["no", "one", "two", "three", "four"] as const;
-export const fitsNote = (heroes: number): string => `You need a deck with none of ${heroes === 1 ? "this hero" : `these ${COUNT_WORDS[Math.min(heroes, 4)]} heroes`}. You pick it in the waiting room.`;
-export const NEEDS_UPDATE_NOTE = "This table plays a newer version than this app. Update to join.";
-export const EMPTY_TITLE = "No table waits for a player now";
-export const EMPTY_BODY = "Open a public table. It shows here and, if you let it, in #tables on Discord.";
-export const inPlayHead = (count: number): string => `In play \u00B7 ${count}`;
-export const YOUR_TABLES = "Your tables";
-export const EMPTY_NOTE = "A table whose host is away does not show. A table that fills stays in the list for a moment, marked Just filled, so the rows do not jump.";
-export const NO_MATCH_TITLE = "No table matches your filters";
-export const noMatchBody = (waiting: number): string => `${waiting} ${waiting === 1 ? "table waits" : "tables wait"} for a player. Clear the filters to see ${waiting === 1 ? "it" : "them"}, or open a table with these choices.`;
-export const CLEAR_ALL = "Clear all filters";
-export const OPEN_LIKE_THIS = "Open a table like this";
-export const FILTERS_KEPT = "The filters stay until you clear them. The app keeps them on this device.";
-export const PUBLIC_FAILED = "The list of public tables did not load. Check the connection.";
-export const SIGN_IN_FOR_PUBLIC = "Sign in to see the public tables and to join one.";
-export const FILTERS_TITLE = "Filters";
-export const SCENARIO_FILTER = "Scenario";
-export const ANY_SCENARIO = "Any scenario";
-export const DIFFICULTY_FILTER = "Difficulty";
-export const ANY_WORD = "Any";
-export const ON_WORD = "On";
-export const OFF_WORD = "Off";
-export const FITS_LABEL = "Fits my deck";
-export const fitsHelp = (deck: string): string => `Only tables whose host has none of the heroes of ${deck}.`;
-export const FITS_NO_DECK = "Save a deck to use this filter.";
-export const HIDE_UPDATE_LABEL = "Hide tables that need an update";
-export const HIDE_UPDATE_HELP = "Tables that play a newer version than this app.";
-export const ORDER_LABEL = "Order";
-export const ORDER_LONGEST = "Waits longest";
-export const ORDER_NEWEST = "Newest";
-export const showTables = (count: number): string => `Show ${count} ${count === 1 ? "table" : "tables"}`;
-export const PICK_SCENARIO = "Pick a scenario";
-
-// --- Settings: Online play ---
-export const ONLINE_SETTINGS_TITLE = "Online play";
-export const ONLINE_SETTINGS_SUMMARY = "Display name, chat, blocked players";
-export const DISPLAY_NAME_ROW = "Display name";
-export const NAME_CHANGE = "Change";
-export const NO_NAME_YET = "No name yet";
-export const BLOCKED_TITLE = "Blocked players";
-export const UNBLOCK = "Unblock";
-export const unblockHint = (name: string): string => `Unblock ${name}`;
-export const NO_BLOCKS = "You blocked no one. Block a player from their name at a table.";
-export const BLOCKS_FAILED = "The list of blocked players did not load. Check the connection.";
-export const SETTINGS_SIGN_IN = "Sign in on the Saves page to use online play.";
-export const blockedOn = (when: string): string => `Blocked ${when}`;
-
-// --- Spectators (docs/plans/online-multiplayer.md, 13) ---
-export const WATCHING_MARK = "Watching";
-export const spectatorCount = (count: number): string => `${count} ${count === 1 ? "spectator" : "spectators"}`;
-export const WATCH_NOTE = "You watch this table. You cannot make a move.";
-export const STOP_WATCHING = "Stop watching";
-export const viewArea = (name: string): string => `View ${name}'s area`;
-export const WATCH_LOBBY_LINE = "You watch this table. It starts when the host deals.";
-export const spectatorsRow = (count: number, on: boolean): string => `Spectators \u00B7 ${count > 0 ? count : on ? "On" : "Off"}`;
-export const SPECTATORS_SHEET_TITLE = "Spectators";
-export const SPECTATORS_SHEET_BODY = "These players watch the table. A spectator sees a hand only when Open hands is on.";
-export const NO_SPECTATORS_YET = "No one watches this table.";
-export const REMOVE_SPECTATOR = "Remove";
-export const removeSpectatorHint = (name: string): string => `Remove ${name} from the spectators. ${name} cannot watch this table again.`;
-export const spectatorsHelp = (on: boolean): string => (on ? "On: signed-in players can watch. Turning it off needs the other player to agree." : "Off: no one can watch. Turning it on needs the other player to agree.");
-export const SPECTATORS_CLOSE = "Close";
-export const spectatorsAsked = (name: string, on: boolean): string => `${name} asks to turn ${on ? "on" : "off"} Spectators.`;
-export const spectatorsAskedNote = (on: boolean): string => (on ? "Signed-in players could watch this table." : "Everyone who watches would be removed.");
-export const spectatorsWaiting = (name: string, on: boolean): string => `Waiting for ${name} to agree to turn ${on ? "on" : "off"} Spectators.`;
-export const spectatorsKeep = (on: boolean): string => (on ? "Keep Spectators off" : "Keep Spectators on");
-export const WATCH_OVER = "The game is over.";
-
-// --- Remind on Discord (docs/plans/online-multiplayer.md, 14) ---
-export const REMIND_BUTTON = "Remind on Discord";
-export const REMIND_SENDING = "Sending";
-export const REMIND_SENT = "Reminder sent";
-export const remindNote = (name: string): string => `The bot sends ${name} one message with the table's link.`;
-export const remindNext = (when: string): string => `You can send the next one ${when}.`;
-/** The short label of the button where a longer line does not fit (the take-seat panel): why a reminder cannot go. */
-export const REMIND_SHORT = { cannot_remind: "Cannot get reminders", no_discord: "No Discord sign-in", dms_closed: "Messages closed", remind_too_soon: "Sent not long ago", forbidden: "No second player" } as const;
-export const REMIND_FAILED = "The reminder did not go. Check the connection and try again.";
-export const REMIND_BUSY = "You tapped Remind on Discord too often. Try again later.";
-export const REMIND_NO_TABLE = "This table has no second player to remind.";
-export const remindCannot = (name: string): string => `${name} cannot get reminders.`;
-export const remindNoDiscord = (name: string): string => `${name} did not sign in with Discord.`;
-export const remindClosed = (name: string): string => `${name}'s Discord does not take a message from the bot.`;
-export const remindTooSoon = (name: string, when: string): string => `You reminded ${name} not long ago. You can send the next one ${when}.`;
-export const REMIND_SETTING = "Let players remind me on Discord";
-export const REMIND_SETTING_DETAIL = "A player at your table can make the bot send you one message.";
-export const REMIND_SETTING_NO_DISCORD = "Only an account signed in with Discord can get a reminder.";
-export const REMIND_SETTING_FAILED = "The setting did not save. Check the connection.";

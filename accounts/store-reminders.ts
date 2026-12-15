@@ -2,6 +2,7 @@
 // one message; a send that failed gives the time back, so a Discord failure does not use the limit up.
 import type { D1Db } from "./env.ts";
 import { REMIND_GAP_MS } from "./limits.ts";
+import { blockedBetween } from "./store-blocks.ts";
 
 export type Claim = { ok: true; previous: number | null } | { ok: false; nextAt: number };
 
@@ -68,13 +69,6 @@ export async function pairAt(db: D1Db, code: string, senderId: string): Promise<
   const seats = await db.prepare("SELECT account_id FROM room_seats WHERE room_code = ?").bind(code).all<{ account_id: string }>();
   const ids = seats.results.map((seat) => seat.account_id);
   const target = ids.includes(senderId) ? (ids.find((id) => id !== senderId) ?? null) : null;
-  let blocked = false;
-  if (target !== null) {
-    const row = await db
-      .prepare("SELECT 1 AS found FROM blocks WHERE (blocker_id = ?1 AND blocked_id = ?2) OR (blocker_id = ?2 AND blocked_id = ?1)")
-      .bind(senderId, target)
-      .first<{ found: number }>();
-    blocked = row !== null;
-  }
+  const blocked = target !== null && (await blockedBetween(db, senderId, target));
   return { scenarioId: room.scenario_id, state: room.state, target, blocked };
 }

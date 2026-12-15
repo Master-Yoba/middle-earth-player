@@ -1,9 +1,10 @@
 // The Remind on Discord control (docs/plans/online-multiplayer.md, 14; docs/design-system.md, Online play): what a player sees where they wait for the other, from the state of their last tap. A reminder goes only on a tap: this file
 // words and decides, it sends nothing. The answers of the account server map to one state, and a refusal that hides a block or a switched-off setting reads as "cannot get reminders". Pure: the hook (remind/state.ts) sends.
+import { dayLabel, timeOfDay } from "../when";
 import type { Refusal } from "../../account/api";
 import type { DockButton } from "../../../play/choice/table-choice";
 import type { OnlineRequest } from "../../table/view";
-import { REMIND_BUSY, REMIND_BUTTON, REMIND_FAILED, REMIND_NO_TABLE, REMIND_SHORT, REMIND_SENDING, REMIND_SENT, remindCannot, remindClosed, remindNext, remindNoDiscord, remindNote, remindTooSoon } from "../words";
+import { REMIND_BUSY, REMIND_BUTTON, REMIND_FAILED, REMIND_NO_TABLE, REMIND_SHORT, REMIND_SENDING, REMIND_SENT, remindCannot, remindClosed, remindNext, remindNoDiscord, remindNote, remindTooSoon } from "./words";
 
 export type RemindState =
   | { kind: "idle" }
@@ -31,10 +32,10 @@ export function whenWords(nextAt: number, now: number): string {
   const at = new Date(nextAt);
   const today = new Date(now);
   const tomorrow = new Date(now + 86_400_000);
-  const time = at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  const time = timeOfDay(nextAt);
   if (sameDay(at, today)) return `today at ${time}`;
   if (sameDay(at, tomorrow)) return `tomorrow at ${time}`;
-  return `on ${at.toLocaleDateString("en-GB", { day: "numeric", month: "long" })} at ${time}`;
+  return `on ${dayLabel(nextAt, now)} at ${time}`;
 }
 
 /** A state whose time has passed is idle again: the limit lets the next tap through. */

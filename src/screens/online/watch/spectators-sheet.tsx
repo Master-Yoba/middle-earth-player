@@ -9,7 +9,8 @@ import { rowSurface } from "../../../ui/surfaces";
 import { Text } from "../../../ui/text";
 import { useTableTokens } from "../../../ui/use-table-tokens";
 import { Sheet, useNight } from "../sheets";
-import { NO_SPECTATORS_YET, REMOVE_SPECTATOR, SPECTATORS_CLOSE, SPECTATORS_LABEL, SPECTATORS_SHEET_BODY, SPECTATORS_SHEET_TITLE, removeSpectatorHint, spectatorsHelp } from "../words";
+import { NO_SPECTATORS_YET, REMOVE_SPECTATOR, SPECTATORS_CLOSE, SPECTATORS_SHEET_BODY, SPECTATORS_SHEET_TITLE, removeSpectatorHint, spectatorsHelp } from "./words";
+import { SPECTATORS_LABEL } from "../words";
 
 export function SpectatorsSheet({ open, watchers, on, onRemove, onToggle, onClose }: { open: boolean; watchers: readonly Watcher[]; on: boolean; onRemove: (publicId: string) => void; onToggle: (value: boolean) => void; onClose: () => void }) {
   const night = useNight();

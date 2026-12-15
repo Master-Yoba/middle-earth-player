@@ -9,7 +9,8 @@ import { TextButton } from "../kit/chrome";
 import { Text } from "../../ui/text";
 import { UpdateNeededSheet } from "../update/needed-sheet";
 import { spectatorCountOf, useStoreValue, watchingOf } from "./use-store-value";
-import { HANDS_OPEN_MARK, REPORT_BUTTON, REPORT_SENT, REPORT_TOO_LARGE, STATUS_CONTINUE, UPDATE_BUTTON, WATCHING_MARK, spectatorCount, statusLine } from "./words";
+import { HANDS_OPEN_MARK, REPORT_BUTTON, REPORT_SENT, REPORT_TOO_LARGE, STATUS_CONTINUE, UPDATE_BUTTON, statusLine } from "./words";
+import { WATCHING_MARK, spectatorCount } from "./watch/words";
 
 const WEB = Platform.OS === "web";
 

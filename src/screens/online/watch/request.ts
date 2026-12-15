@@ -2,7 +2,7 @@
 // (and back) and Stop watching. Pure: the table view passes what each press does in.
 import type { DockButton } from "../../../play/choice/table-choice";
 import type { OnlineRequest } from "../../table/view";
-import { STOP_WATCHING, WATCH_NOTE, WATCH_OVER, viewArea } from "../words";
+import { STOP_WATCHING, WATCH_NOTE, WATCH_OVER, viewArea } from "./words";
 
 export const WATCH_VIEW_ID = "online-watch-view";
 export const WATCH_STOP_ID = "online-watch-stop";

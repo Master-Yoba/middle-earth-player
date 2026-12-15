@@ -9,7 +9,8 @@ import { useDatabases } from "../data/databases";
 import { Label, NoticeSheet, PrimaryButton, SecondaryButton, TextButton } from "../kit/chrome";
 import { finishTable } from "./table";
 import { roomOf, useStoreValue } from "./use-store-value";
-import { CLOSE_BODY, CLOSE_BUTTON, CLOSE_CONFIRM, CLOSE_KEEP, CLOSE_TITLE, DEAL_BUTTON, LEAVE_ASK, LEAVE_BUTTON, READY_BUTTON, STOP_WATCHING, UNREADY_BUTTON, lobbyLine, removeAsk, removeLabel } from "./words";
+import { CLOSE_BODY, CLOSE_BUTTON, CLOSE_CONFIRM, CLOSE_KEEP, CLOSE_TITLE, DEAL_BUTTON, LEAVE_ASK, LEAVE_BUTTON, READY_BUTTON, UNREADY_BUTTON, lobbyLine, removeAsk, removeLabel } from "./words";
+import { STOP_WATCHING } from "./watch/words";
 
 /** Sends the intent that ends this player's place and, once the room's answer closes the socket, deletes the copy and stops the store. The screen leaves at once. */
 function endPlace(store: OnlineStore, user: Parameters<typeof finishTable>[0], code: string | null, intent: "leave" | "closeTable"): void {

@@ -138,9 +138,13 @@ export class FakeBot implements BotService {
   tables: BotTable[] = [];
   tableAnswer: BotTableOutcome | null = null;
 
+  /** Runs while a table post is made, before the bot answers: a test writes the table's next row there. */
+  duringTable: (() => Promise<void>) | null = null;
+
   async postTable(input: BotTable): Promise<BotTableOutcome> {
     if (this.down) throw new Error("the bot is down");
     this.tables.push(input);
+    await this.duringTable?.();
     return this.tableAnswer ?? { ok: true, channelId: "tables", messageId: `table-${this.tables.length}` };
   }
 

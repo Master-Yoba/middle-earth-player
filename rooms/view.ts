@@ -92,3 +92,6 @@ export function withConnection(room: RoomState, socket: string, connection: Conn
 export function withHead(room: RoomState, change: Partial<Head>): RoomState {
   return room.head ? { ...room, head: { ...room.head, ...change } } : room;
 }
+
+/** The other seat of a table. */
+export const otherOf = (seat: Seat): Seat => (seat === 0 ? 1 : 0);

@@ -955,9 +955,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: .github/scripts/publish-installs.sh
 
-  # Adds the desktop app to a release that went out without it, from the installers a later attempt of that release's run
-  # built and launched (docs/releasing.md, Add the desktop app to a release). A rerun of an old run uses that run's workflow,
-  # which may not know how to add them, so this is started on its own. Nothing is built or tagged.
   # The update server's files (docs/releasing.md, Updates for installed apps): the desktop export and the phone bundles, signed with the owner's keys and copied to the owner's R2 bucket. It runs only after the
   # release is made, only for a real release, and only while the owner has set the UPDATES_BUCKET variable; unset, it is skipped and nothing is published. It never holds or fails the release (continue-on-error),
   # and only the highest released version publishes, so an older build never replaces a newer one.
@@ -1032,6 +1029,9 @@ jobs:
             aws s3 cp "$out/desktop/latest.json" "s3://$BUCKET/desktop/latest.json" --endpoint-url "$R2_ENDPOINT" --no-progress
           fi
 
+  # Adds the desktop app to a release that went out without it, from the installers a later attempt of that release's run
+  # built and launched (docs/releasing.md, Add the desktop app to a release). A rerun of an old run uses that run's workflow,
+  # which may not know how to add them, so this is started on its own. Nothing is built or tagged.
   add-desktop:
     if: ${{ inputs.add_desktop_from_run != '' }}
     runs-on: ubuntu-latest

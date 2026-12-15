@@ -4,7 +4,8 @@
 // channel is not configured, and a failed call is not an error of the row's write: the table is listed either way.
 import type { Env } from "./env.ts";
 import { inviteLink } from "./invite-link.ts";
-import type { RoomWrite } from "./store-rooms.ts";
+import { ROOM_ROW_MS } from "./limits.ts";
+import { purgeRooms, type RoomWrite } from "./store-rooms.ts";
 
 interface PostRow {
   post_state: number;
@@ -40,7 +41,9 @@ export async function syncPost(env: Env, row: RoomWrite): Promise<void> {
     if (!(await claim(env, row.code, 0, 1))) return;
     const answer = await env.BOT.postTable({ scenarioId: row.scenarioId, difficulty: row.difficulty, hostName: post.host_name, spectators: row.options.spectators, link: inviteLink(env.WEB_ORIGIN, row.code) }).catch(() => null);
     if (answer?.ok) {
-      await env.DB.prepare("UPDATE rooms SET post_channel_id = ?, post_message_id = ? WHERE code = ?").bind(answer.channelId, answer.messageId, row.code).run();
+      // The table may have filled or closed while the post was made (a second write moved the state on with no ids to delete): the post is then deleted at once.
+      const kept = await env.DB.prepare("UPDATE rooms SET post_channel_id = ?, post_message_id = ? WHERE code = ? AND post_state = 1").bind(answer.channelId, answer.messageId, row.code).run();
+      if (kept.meta.changes === 0) await take(env, answer.channelId, answer.messageId);
       return;
     }
     // A bot with no channel is off for good; a failed call tries again at the table's next write.
@@ -57,4 +60,26 @@ export async function syncPost(env: Env, row: RoomWrite): Promise<void> {
 export async function dropPost(env: Env, code: string): Promise<void> {
   const post = await read(env, code);
   if (post?.post_state === 1) await take(env, post.post_channel_id, post.post_message_id);
+}
+
+/** Deletes the standing posts of the rooms a query names (a room row that goes without `dropPost`). */
+async function dropStanding(env: Env, query: string, ...binds: (string | number)[]): Promise<void> {
+  const standing = await env.DB.prepare(query).bind(...binds).all<{ post_channel_id: string | null; post_message_id: string | null }>();
+  for (const post of standing.results) await take(env, post.post_channel_id, post.post_message_id).catch(() => undefined);
+}
+
+/** Before an account is deleted: deletes the posts of the tables that go with it (the rooms where all its seats are its own). */
+export function dropPostsOfAccount(env: Env, accountId: string): Promise<void> {
+  return dropStanding(
+    env,
+    "SELECT post_channel_id, post_message_id FROM rooms WHERE post_state = 1 AND EXISTS (SELECT 1 FROM room_seats WHERE room_code = rooms.code AND account_id = ?) AND NOT EXISTS (SELECT 1 FROM room_seats WHERE room_code = rooms.code AND account_id <> ?)",
+    accountId,
+    accountId,
+  );
+}
+
+/** The daily purge's: deletes the posts of the rooms whose rows `purgeRooms` removes, then removes them. */
+export async function purgeRoomsWithPosts(env: Env, now: number): Promise<void> {
+  await dropStanding(env, "SELECT post_channel_id, post_message_id FROM rooms WHERE post_state = 1 AND updated_at <= ?", now - ROOM_ROW_MS).catch(() => undefined);
+  await purgeRooms(env.DB, now);
 }

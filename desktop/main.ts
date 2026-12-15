@@ -26,7 +26,7 @@ registerAppScheme();
 const installedRoot = app.isPackaged ? path.join(process.resourcesPath, "web") : (process.env["MIDDLE_EARTH_PLAYER_WEB_ROOT"] ?? path.join(__dirname, "..", "web"));
 // A downloaded update the player applied (desktop/updates.ts) is served in the installer's place, and only a whole one later than this app; the installer's export is the fallback.
 const updateDir = path.join(app.getPath("userData"), "update");
-const webRoot = !dev && UPDATE_PUBLIC_KEY !== "" ? (activeRoot(updateDir, app.getVersion()) ?? installedRoot) : installedRoot;
+const webRoot = !dev && UPDATE_PUBLIC_KEY !== "" ? (activeRoot(updateDir, app.getVersion(), UPDATE_PUBLIC_KEY) ?? installedRoot) : installedRoot;
 
 let window: BrowserWindow | null = null;
 

@@ -127,6 +127,18 @@ describe("removing a spectator", () => {
     expect(h.last(other, "joined")?.you.role).toBe("spectator");
   });
 
+  it("does not let a removed spectator take the free seat of a waiting room with a join ticket", () => {
+    const h = new Harness();
+    const alice = h.client("alice");
+    const watcher = h.client("watcher");
+    h.connect(alice, { open: { ...SPEC, options: { openHands: false, spectators: true } } });
+    h.connect(watcher, { watch: true });
+    h.say(alice, { type: "removeSpectator", publicId: watcher.publicId });
+    h.connect(watcher);
+    expect(watcher.closed).toBe("unwatched");
+    expect(h.room.head?.seats).toHaveLength(1);
+  });
+
   it("is refused for an account that does not watch, and either seat may remove", () => {
     const { h, alice, bob, watcher } = watching();
     h.say(alice, { type: "removeSpectator", publicId: bob.publicId });

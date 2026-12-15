@@ -66,7 +66,7 @@ describe("the desktop update", () => {
     expect(readFileSync(path.join(dir, "1.5.0", "_expo/entry.js"), "utf8")).toBe(FILES["_expo/entry.js"]);
     // Nothing is served and nothing restarts until the tap.
     expect(existsSync(path.join(dir, "active.json"))).toBe(false);
-    expect(activeRoot(dir, "1.4.0")).toBeNull();
+    expect(activeRoot(dir, "1.4.0", KEY)).toBeNull();
     expect(relaunched).toBe(0);
   });
 
@@ -75,14 +75,14 @@ describe("the desktop update", () => {
     await u.check();
     expect(await u.apply()).toBe(true);
     expect(relaunched).toBe(1);
-    expect(activeRoot(dir, "1.4.0")).toBe(path.join(dir, "1.5.0"));
+    expect(activeRoot(dir, "1.4.0", KEY)).toBe(path.join(dir, "1.5.0"));
   });
 
   it("ignores an applied update once the installed app is as new, and removes it", async () => {
     const u = updater(release("1.5.0", FILES));
     await u.check();
     await u.apply();
-    expect(activeRoot(dir, "1.5.0")).toBeNull();
+    expect(activeRoot(dir, "1.5.0", KEY)).toBeNull();
     expect(existsSync(path.join(dir, "1.5.0"))).toBe(false);
   });
 
@@ -91,7 +91,43 @@ describe("the desktop update", () => {
     await u.check();
     await u.apply();
     rmSync(path.join(dir, "1.5.0", "_expo/entry.js"));
-    expect(activeRoot(dir, "1.4.0")).toBeNull();
+    expect(activeRoot(dir, "1.4.0", KEY)).toBeNull();
+  });
+
+  it("checks the signature and every hash at start: a swapped pointer or a changed file of the same size is not served", async () => {
+    const u = updater(release("1.5.0", FILES));
+    await u.check();
+    await u.apply();
+    expect(activeRoot(dir, "1.4.0", KEY)).toBe(path.join(dir, "1.5.0"));
+    // The pointer swapped for another manifest of the same files, with the old signature.
+    const pointer = path.join(dir, "active.json");
+    const text = readFileSync(pointer, "utf8");
+    writeFileSync(pointer, text.replace("1.5.0", "9.9.9"));
+    expect(activeRoot(dir, "1.4.0", KEY)).toBeNull();
+  });
+
+  it("does not serve a file whose bytes changed at the same size", async () => {
+    const u = updater(release("1.5.0", FILES));
+    await u.check();
+    await u.apply();
+    writeFileSync(path.join(dir, "1.5.0", "_expo/entry.js"), "console.log(2)");
+    expect(activeRoot(dir, "1.4.0", KEY)).toBeNull();
+  });
+
+  it("does not serve a pointer with no signature, or one signed by another key", async () => {
+    const u = updater(release("1.5.0", FILES));
+    await u.check();
+    await u.apply();
+    const other = generateKeyPairSync("ed25519").publicKey.export({ format: "der", type: "spki" }).subarray(-32).toString("base64");
+    expect(activeRoot(dir, "1.4.0", other)).toBeNull();
+  });
+
+  it("does not serve a pointer with no signature file", async () => {
+    const u = updater(release("1.5.0", FILES));
+    await u.check();
+    await u.apply();
+    rmSync(path.join(dir, "active.sig"));
+    expect(activeRoot(dir, "1.4.0", KEY)).toBeNull();
   });
 
   it("refuses a manifest whose signature does not match, and writes nothing", async () => {

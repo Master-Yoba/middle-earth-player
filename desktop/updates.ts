@@ -40,6 +40,7 @@ export type UpdaterOptions = {
 };
 
 const ACTIVE = "active.json";
+const ACTIVE_SIGNATURE = "active.sig";
 export const REQUEST_TIMEOUT_MS = 30_000;
 const sha256 = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
 
@@ -54,12 +55,24 @@ function readActive(dir: string): Active | null {
   }
 }
 
-// A version folder is whole when every file of the manifest is there with its size. A folder that is not (a download cut off, a file removed) is never served.
+// The pointer as the start reads it: `active.json` only when its bytes carry the update server's signature (`active.sig`, written beside it by `apply`), so a pointer swapped in the profile is never served.
+function readSigned(dir: string, publicKey: string): Active | null {
+  try {
+    const bytes = readFileSync(path.join(dir, ACTIVE));
+    const signature = readFileSync(path.join(dir, ACTIVE_SIGNATURE), "utf8");
+    return verifySignature(bytes, signature, publicKey) ? parseManifest(bytes.toString("utf8")) : null;
+  } catch {
+    return null;
+  }
+}
+
+// A version folder is whole when every file of the manifest is there with its size and its SHA-256. A folder that is not (a download cut off, a file removed or changed) is never served.
 function complete(dir: string, manifest: DesktopManifest): boolean {
   return Object.entries(manifest.files).every(([file, entry]) => {
+    if (!safePath(file)) return false;
     const full = path.join(dir, manifest.version, file);
     try {
-      return statSync(full).isFile() && statSync(full).size === entry.size;
+      return statSync(full).isFile() && statSync(full).size === entry.size && sha256(readFileSync(full)) === entry.sha256;
     } catch {
       return false;
     }
@@ -67,11 +80,11 @@ function complete(dir: string, manifest: DesktopManifest): boolean {
 }
 
 /**
- * The export folder this start serves: the newest downloaded version that the player applied, when it is later than the installed app and whole, else null (the installer's export).
- * Folders of other versions are removed. Runs once at start, before the window loads.
+ * The export folder this start serves: the version the player applied, when its pointer carries the update server's signature (`publicKey`), it is later than the installed app and every file is there
+ * with its size and SHA-256, else null (the installer's export). Folders of other versions are removed. Runs once at start, before the window loads.
  */
-export function activeRoot(dir: string, running: string): string | null {
-  const active = readActive(dir);
+export function activeRoot(dir: string, running: string, publicKey: string): string | null {
+  const active = readSigned(dir, publicKey);
   if (!active || !laterVersion(active.version, running) || !complete(dir, active)) {
     prune(dir, null);
     return null;
@@ -83,7 +96,7 @@ export function activeRoot(dir: string, running: string): string | null {
 function prune(dir: string, keep: string | null): void {
   if (!existsSync(dir)) return;
   for (const name of readdirSync(dir)) {
-    if (name === ACTIVE || name === keep) continue;
+    if (name === ACTIVE || name === ACTIVE_SIGNATURE || name === keep) continue;
     rmSync(path.join(dir, name), { recursive: true, force: true });
   }
 }
@@ -95,7 +108,7 @@ export function createUpdater(options: UpdaterOptions): Updater {
   const enabled = options.publicKey !== "";
   let state: UpdateState = { enabled, phase: "idle", version: null, engine: null, protocol: null, checkedAt: null, progress: null };
   // The staged update, once downloaded whole: its manifest and the text that was signed (written to `active.json` by `apply`).
-  let staged: { manifest: DesktopManifest; text: string } | null = null;
+  let staged: { manifest: DesktopManifest; text: string; signature: string } | null = null;
   let running: Promise<UpdateState> | null = null;
 
   const set = (change: Partial<UpdateState>): void => {
@@ -186,7 +199,7 @@ export function createUpdater(options: UpdaterOptions): Updater {
       set({ phase: "failed", progress: null });
       return state;
     }
-    staged = { manifest, text };
+    staged = { manifest, text, signature };
     set({ phase: "ready", progress: 1 });
     return state;
   }
@@ -202,7 +215,10 @@ export function createUpdater(options: UpdaterOptions): Updater {
     },
     apply: async () => {
       if (!enabled || state.phase !== "ready" || staged === null) return false;
-      // The folder points to this version from the next start; the pointer is the signed text, so a changed pointer fails the same checks.
+      // The folder points to this version from the next start; the pointer is the signed text with its signature beside it, and the start checks both and every file's hash (`activeRoot`).
+      const sig = path.join(options.dir, ACTIVE_SIGNATURE);
+      writeFileSync(`${sig}.part`, staged.signature);
+      renameSync(`${sig}.part`, sig);
       const pointer = path.join(options.dir, ACTIVE);
       writeFileSync(`${pointer}.part`, staged.text);
       renameSync(`${pointer}.part`, pointer);

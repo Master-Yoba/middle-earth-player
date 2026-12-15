@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RoomDesk } from "./room-desk.ts";
+import { purgeRoomsWithPosts } from "./table-post.ts";
 import { FakeBot, makeKit, send, signIn, stubProviders, type Kit } from "./test-kit.ts";
 
 let kit: Kit;
@@ -88,6 +89,33 @@ describe("the post of an open table", () => {
     await write({ code: other, seats: [host] });
     expect(kit.db.rows(`SELECT post_state FROM rooms WHERE code = '${other}'`)).toEqual([{ post_state: 2 }]);
     expect(bot.tables).toHaveLength(3);
+  });
+
+  it("deletes a post at once when the table filled while the post was being made", async () => {
+    const host = await player("g-1", "Bree-Anna");
+    const guest = await player("g-2", "Gimli");
+    bot.duringTable = async () => {
+      bot.duringTable = null;
+      // Only the row is written here (the post of the second write runs after the first call ends).
+      await desk.writeRoom({ code: CODE, state: "full", isPublic: true, announce: true, scenarioId: "a-journey-along-the-anduin", difficulty: "Normal", hostConnected: true, heroes: [], threat: null, options: { openHands: false, spectators: true }, engine: 27, seats: [host, guest] });
+    };
+    await write({ seats: [host] });
+    expect(bot.removed).toEqual([{ channelId: "tables", messageId: "table-1" }]);
+    expect(kit.db.rows("SELECT post_state, post_message_id FROM rooms")).toEqual([{ post_state: 2, post_message_id: null }]);
+  });
+
+  it("deletes the post of a table that the daily purge or the deletion of its host's account removes", async () => {
+    const host = await player("g-1", "Bree-Anna");
+    await write({ seats: [host] });
+    kit.db.sqlite.exec("UPDATE rooms SET updated_at = 1");
+    await purgeRoomsWithPosts(kit.env, Date.now());
+    expect(bot.removed).toHaveLength(1);
+    expect(kit.db.rows("SELECT code FROM rooms")).toEqual([]);
+    const other = `U${"0".repeat(20)}1`;
+    await write({ code: other, seats: [host] });
+    const { token } = await signIn(kit.env, "google", "g-1");
+    expect((await send(kit.env, "DELETE", "/account", { token })).status).toBe(204);
+    expect(bot.removed).toHaveLength(2);
   });
 
   it("leaves the row written when the bot is down", async () => {

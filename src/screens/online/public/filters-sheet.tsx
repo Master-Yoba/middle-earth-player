@@ -10,7 +10,8 @@ import { Text } from "../../../ui/text";
 import { useTableTokens } from "../../../ui/use-table-tokens";
 import { DIFFICULTIES, type Filters, type OpenHandsFilter, type Order } from "./list";
 import { useNight } from "../sheets";
-import { ANY_SCENARIO, ANY_WORD, CLEAR_ALL, DIFFICULTY_FILTER, FILTERS_TITLE, FITS_LABEL, FITS_NO_DECK, HIDE_UPDATE_HELP, HIDE_UPDATE_LABEL, OFF_WORD, ON_WORD, OPEN_HANDS_LABEL, ORDER_LABEL, ORDER_LONGEST, ORDER_NEWEST, PICK_SCENARIO, SCENARIO_FILTER, fitsHelp, showTables } from "../words";
+import { ANY_SCENARIO, ANY_WORD, CLEAR_ALL, DIFFICULTY_FILTER, FILTERS_TITLE, FITS_LABEL, FITS_NO_DECK, HIDE_UPDATE_HELP, HIDE_UPDATE_LABEL, OFF_WORD, ON_WORD, ORDER_LABEL, ORDER_LONGEST, ORDER_NEWEST, PICK_SCENARIO, SCENARIO_FILTER, fitsHelp, showTables } from "./words";
+import { OPEN_HANDS_LABEL } from "../words";
 
 const SHEET_SHARE = 0.9;
 const HANDS: readonly OpenHandsFilter[] = ["any", "on", "off"];

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { CHAT_BUFFER, CHAT_REPEAT_MS, MAX_CHAT_CHARS, RATES, type BanNotice, type ClientMessage } from "../src/campaign/online/protocol/index.ts";
 import { CHAT_CHECK_MS, seatChatOf } from "./chat.ts";
-import { Harness, SPEC, type Client } from "./test-kit.ts";
+import { Harness, SPEC, startedGame, type Client } from "./test-kit.ts";
 
 const line = (text: string): ClientMessage => ({ type: "chat", text });
 const WATCHED = { ...SPEC, options: { openHands: false, spectators: true } };
@@ -210,6 +210,21 @@ describe("a ban", () => {
     h.say(alice, line("three"));
     expect(h.refusals(alice)).toEqual(["chat_banned"]);
     expect(texts(h, bob)).toEqual(["one", "two"]);
+  });
+
+  it("from online play closes a seat that only plays: its move asks the account server once a minute", () => {
+    const { h, alice, bob } = startedGame();
+    h.say(alice, { type: "intent", base: 0, id: "a1", intent: {} });
+    expect(h.chatChecks).toEqual([]);
+    h.advance(CHAT_CHECK_MS);
+    h.banOf = { alice: { ...ban, scope: "play" } };
+    h.say(bob, { type: "intent", base: 1, id: "b1", intent: {} });
+    expect(h.chatChecks).toEqual([bob.publicId]);
+    expect(alice.closed).toBeNull();
+    h.advance(CHAT_CHECK_MS);
+    h.say(alice, { type: "intent", base: 2, id: "a2", intent: {} });
+    expect(h.chatChecks).toEqual([bob.publicId, alice.publicId]);
+    expect(alice.closed).toBe("banned");
   });
 
   it("from online play closes the seat's sockets with `banned`", () => {

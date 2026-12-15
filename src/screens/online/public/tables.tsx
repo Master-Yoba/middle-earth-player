@@ -29,7 +29,8 @@ import { useClaimReturn } from "../use-return";
 import { finishInviteReturn } from "../return";
 import { usePublicList } from "./use-list";
 import { YourTables } from "./your-tables";
-import { CLEAR_ALL, EMPTY_BODY, EMPTY_NOTE, EMPTY_TITLE, FILTERS_KEPT, NO_MATCH_TITLE, OPEN_LIKE_THIS, OPEN_PUBLIC, PUBLIC_FAILED, PUBLIC_TITLE, SIGN_IN_BUTTON, SIGN_IN_FOR_PUBLIC, TAB_ALL, TAB_JOIN, TAB_PLAY, YOUR_TABLES, filtersButton, inPlayHead, matchLine, noMatchBody, removeFilterHint } from "../words";
+import { CLEAR_ALL, EMPTY_BODY, EMPTY_NOTE, EMPTY_TITLE, FILTERS_KEPT, NO_MATCH_TITLE, OPEN_LIKE_THIS, OPEN_PUBLIC, PUBLIC_FAILED, PUBLIC_TITLE, SIGN_IN_FOR_PUBLIC, TAB_ALL, TAB_JOIN, TAB_PLAY, YOUR_TABLES, filtersButton, inPlayHead, matchLine, noMatchBody, removeFilterHint } from "./words";
+import { SIGN_IN_BUTTON } from "../words";
 
 const KEY = "online-lobby-filters";
 const TABS: readonly { id: StateTab; label: string }[] = [

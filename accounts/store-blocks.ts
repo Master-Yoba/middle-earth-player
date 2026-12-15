@@ -50,15 +50,23 @@ export async function blockedFrom(db: D1Db, roomCode: string, accountId: string)
   return row !== null;
 }
 
+/** The join condition of `blocks` for a block in either direction between a player (a placeholder, written twice: bind it twice for `?`) and the seat table `seat` (its `account_id`). */
+export const blockEitherWay = (player: string, seat: string): string =>
+  `(blocks.blocker_id = ${player} AND blocks.blocked_id = ${seat}.account_id) OR (blocks.blocked_id = ${player} AND blocks.blocker_id = ${seat}.account_id)`;
+
+/** Whether either of two accounts blocked the other. */
+export async function blockedBetween(db: D1Db, one: string, other: string): Promise<boolean> {
+  const row = await db.prepare("SELECT 1 AS found FROM blocks WHERE (blocker_id = ?1 AND blocked_id = ?2) OR (blocker_id = ?2 AND blocked_id = ?1)").bind(one, other).first<{ found: number }>();
+  return row !== null;
+}
+
 /**
  * Whether a player who is no seat of a room is blocked from watching it: a block in either direction between the account and either seat's account (docs/plans/online-multiplayer.md, 13). A watcher blocked by a player, or who
  * blocked one, gets no ticket, and nothing tells which of the two it was.
  */
 export async function blockedAround(db: D1Db, roomCode: string, accountId: string): Promise<boolean> {
   const row = await db
-    .prepare(
-      "SELECT 1 AS found FROM room_seats JOIN blocks ON (blocks.blocker_id = room_seats.account_id AND blocks.blocked_id = ?1) OR (blocks.blocked_id = room_seats.account_id AND blocks.blocker_id = ?1) WHERE room_seats.room_code = ?2 LIMIT 1",
-    )
+    .prepare(`SELECT 1 AS found FROM room_seats JOIN blocks ON ${blockEitherWay("?1", "room_seats")} WHERE room_seats.room_code = ?2 LIMIT 1`)
     .bind(accountId, roomCode)
     .first<{ found: number }>();
   return row !== null;

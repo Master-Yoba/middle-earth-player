@@ -12,7 +12,8 @@ import { useTableTokens } from "../../../ui/use-table-tokens";
 import { PlayerName } from "../player-name";
 import { fitsDeck, needsUpdate, waitLabel } from "./list";
 import { heroesOfTable, markOf, type RowFacts } from "./row";
-import { HOST_MARK, JOIN_THIS, NEEDS_UPDATE_NOTE, NEWER_VERSION, SAME_VERSION, UPDATE_TO_JOIN, WATCH, fitsNote, handsMark, spectatorsMark, startingThreat, tableLine } from "../words";
+import { HOST_MARK } from "../words";
+import { JOIN_THIS, NEEDS_UPDATE_NOTE, NEWER_VERSION, SAME_VERSION, UPDATE_TO_JOIN, WATCH, fitsNote, handsMark, spectatorsMark, startingThreat, tableLine } from "./words";
 
 const HERO = { width: 96, height: 132 };
 

@@ -101,10 +101,12 @@ describe("the bot", () => {
     await Promise.all(waited);
     return { response, body: response.headers.get("content-type") === "application/json" ? ((await response.json()) as any) : await response.text() };
   }
+  // The channel the reports are posted in (`MODERATION_CHANNEL_ID`): Manage Messages moderates there only.
+  const channel = "mods";
   const moderator = { user: { id: "9", username: "elrond", global_name: null }, permissions: "8192" };
   const player = { ...moderator, permissions: "1024" };
-  const slash = (name: string, options: { name: string; value: unknown }[], member = moderator, guild = "1") => ({ type: 2, token: "t", guild_id: guild, channel: { id: "5", type: 0 }, member, data: { type: 1, name, options } });
-  const press = (customId: string, member = moderator) => ({ type: 3, token: "t", guild_id: "1", channel: { id: "5", type: 0 }, member, message: { content: modText(report) }, data: { custom_id: customId } });
+  const slash = (name: string, options: { name: string; value: unknown }[], member = moderator, guild = "1") => ({ type: 2, token: "t", guild_id: guild, channel: { id: channel, type: 0 }, member, data: { type: 1, name, options } });
+  const press = (customId: string, member = moderator) => ({ type: 3, token: "t", guild_id: "1", channel: { id: channel, type: 0 }, member, message: { content: modText(report) }, data: { custom_id: customId } });
 
   function stub(account: { status?: number; body?: unknown } = { body: { ok: true, until: 1_800_000_000_000 } }) {
     const calls: { url: string; auth: string | null; body: any }[] = [];
@@ -128,10 +130,19 @@ describe("the bot", () => {
     expect(edit?.body.content).toMatch(/^Banned from chat until /);
   });
 
+  it("lets an administrator moderate anywhere, and refuses Manage Messages outside the moderation channel", async () => {
+    stub();
+    const options = [{ name: "public_id", value: PID }, { name: "scope", value: "chat" }, { name: "reason", value: "abuse" }];
+    const elsewhere = { ...slash("ban", options), channel: { id: "5", type: 0 } };
+    expect((await run(elsewhere)).body.data.content).toContain("moderation channel");
+    const admin = { ...moderator, permissions: "8" };
+    expect((await run({ ...elsewhere, member: admin })).body).toMatchObject({ type: 5 });
+  });
+
   it("refuses a member without Manage Messages, another server and a bad signature, and calls nothing", async () => {
     const calls = stub();
     const options = [{ name: "public_id", value: PID }, { name: "scope", value: "chat" }, { name: "reason", value: "abuse" }];
-    expect((await run(slash("ban", options, player))).body.data.content).toContain("Manage Messages permission can moderate chat");
+    expect((await run(slash("ban", options, player))).body.data.content).toContain("moderation channel, can moderate chat");
     expect((await run(slash("ban", options, moderator, "2"))).body.data.content).toContain("only work on the Middle-Earth Player server");
     expect((await run(press(buttonId("ban", report), player))).body.data.content).toContain("Manage Messages");
     const other = (await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"])) as CryptoKeyPair;

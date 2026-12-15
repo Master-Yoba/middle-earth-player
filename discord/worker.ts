@@ -80,6 +80,19 @@ function moderatorRefusal(env: Env, interaction: Interaction, what = "create an 
   return null;
 }
 
+// Who may moderate chat: an Administrator anywhere in the server, or a member with Manage Messages in the moderation channel (`MODERATION_CHANNEL_ID`) where the reports are posted. Manage Messages elsewhere in
+// the server is not enough, so the commands are not open to every channel moderator (PRIVACY.md).
+function chatModeratorRefusal(env: Env, interaction: Interaction): string | null {
+  const refused = serverRefusal(env, interaction);
+  if (refused) return refused;
+  const permissions = interaction.member?.permissions;
+  const bits = permissions && /^\d+$/.test(permissions) ? BigInt(permissions) : 0n;
+  if ((bits & ADMINISTRATOR) !== 0n) return null;
+  const channel = env.MODERATION_CHANNEL_ID;
+  if ((bits & MANAGE_MESSAGES) !== 0n && channel && interaction.channel?.id === channel) return null;
+  return "Only an administrator, or a member with the Manage Messages permission in the moderation channel, can moderate chat.";
+}
+
 // Whether the channel or thread a submitted form names is in the interaction's server. The id travels in the form's
 // custom id, which a changed client can rewrite, so the bot asks Discord where it is before it reads or posts there.
 // A channel the bot may not see (403) is treated as one that is not in the server.
@@ -176,7 +189,7 @@ const isModRequest = (interaction: Interaction): boolean =>
 
 // A moderator's command or button on a chat report (moderate.ts): the answer is deferred and private, the work follows it, so the three seconds hold.
 function moderation(env: Env, interaction: Interaction, context: Context): Response {
-  const refused = moderatorRefusal(env, interaction, "moderate chat");
+  const refused = chatModeratorRefusal(env, interaction);
   if (refused) return note(refused);
   if (interaction.type === MESSAGE_COMPONENT) {
     const call = buttonCall(interaction.data?.custom_id ?? "");

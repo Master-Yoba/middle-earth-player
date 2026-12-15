@@ -2,6 +2,7 @@
 // id (never an account id), a display name, the scenario, the heroes' card codes, the options and the times. No deck, no seat ticket and no email is in a row.
 import type { D1Db } from "./env.ts";
 import { JUST_FILLED_MS, MAX_PUBLIC_TABLES } from "./limits.ts";
+import { blockEitherWay } from "./store-blocks.ts";
 import type { RoomState } from "./store-rooms.ts";
 
 /** One row of the public list. `guest` is the second seat's name once there is one (a table that just filled, or is in play). */
@@ -67,7 +68,7 @@ export async function listPublic(db: D1Db, readerId: string, now: number): Promi
   WHERE rooms.is_public = 1 AND host.display_name IS NOT NULL
     AND ((rooms.state = 'open' AND rooms.host_connected = 1) OR (rooms.state = 'full' AND rooms.updated_at > ?) OR (rooms.state = 'playing' AND rooms.spectators = 1))
     AND NOT EXISTS (SELECT 1 FROM room_seats AS mine WHERE mine.room_code = rooms.code AND mine.account_id = ?)
-    AND NOT EXISTS (SELECT 1 FROM room_seats AS seated JOIN blocks ON (blocks.blocker_id = ? AND blocks.blocked_id = seated.account_id) OR (blocks.blocked_id = ? AND blocks.blocker_id = seated.account_id) WHERE seated.room_code = rooms.code)
+    AND NOT EXISTS (SELECT 1 FROM room_seats AS seated JOIN blocks ON ${blockEitherWay("?", "seated")} WHERE seated.room_code = rooms.code)
   ORDER BY rooms.created_at, rooms.code LIMIT ?`,
     )
     .bind(now - JUST_FILLED_MS, readerId, readerId, readerId, MAX_PUBLIC_TABLES)

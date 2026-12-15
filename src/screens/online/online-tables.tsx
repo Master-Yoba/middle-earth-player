@@ -14,7 +14,8 @@ import { Label, ListRow, PrimaryButton, SearchField, Section } from "../kit/chro
 import { RemindRow } from "./remind/row";
 import { tableRows } from "./table-list";
 import { useOnlineAccount } from "./use-account";
-import { ONLINE_TABLES_TITLE, PUBLIC_HINT, PUBLIC_TITLE, JOIN_BAD, LIST_FAILED, NO_TABLES, openTableHint, JOIN_BUTTON, JOIN_LABEL, JOIN_PLACEHOLDER, JOIN_TITLE } from "./words";
+import { ONLINE_TABLES_TITLE, JOIN_BAD, LIST_FAILED, NO_TABLES, openTableHint, JOIN_BUTTON, JOIN_LABEL, JOIN_PLACEHOLDER, JOIN_TITLE } from "./words";
+import { PUBLIC_HINT, PUBLIC_TITLE } from "./public/words";
 
 export function OnlineTables() {
   const router = useRouter();

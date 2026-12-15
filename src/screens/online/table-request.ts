@@ -3,41 +3,9 @@
 // stopped table are dock decisions the same way. Pure: the table view passes what each press does in.
 import type { DockButton } from "../../play/choice/table-choice";
 import type { OnlineRequest } from "../table/view";
-import {
-  CONTINUE_ALONE,
-  CONTINUE_TWO_HANDED,
-  END_GAME_ARMED,
-  END_GAME_HERE,
-  GIVEN_NOTE,
-  GIVEN_WAIT_NOTE,
-  LEAVE_BUTTON,
-  REPORT_BUTTON,
-  RESIGN_AGREE,
-  RESIGN_KEEP,
-  RESIGN_WITHDRAW,
-  HANDS_AGREE,
-  HANDS_ASKED_NOTE,
-  HANDS_KEEP,
-  HANDS_WITHDRAW,
-  handsAsked,
-  handsWaiting,
-  spectatorsAsked,
-  spectatorsAskedNote,
-  spectatorsKeep,
-  spectatorsWaiting,
-  STOPPED_ALONE_NOTE,
-  STOPPED_ALONE_WORLD_NOTE,
-  STOPPED_PLAIN,
-  STOPPED_PLAIN_WORLD,
-  STOPPED_TITLE,
-  TAKE_SEAT,
-  givenTitle,
-  resignAsked,
-  resignWaiting,
-  takeConfirmNote,
-  TAKE_CANCEL,
-  takeSeatNote,
-} from "./words";
+import { CONTINUE_ALONE, CONTINUE_TWO_HANDED, END_GAME_ARMED, END_GAME_HERE, GIVEN_NOTE, GIVEN_WAIT_NOTE, STOPPED_ALONE_NOTE, STOPPED_ALONE_WORLD_NOTE, STOPPED_PLAIN, STOPPED_PLAIN_WORLD, STOPPED_TITLE, TAKE_SEAT, givenTitle, takeConfirmNote, TAKE_CANCEL, takeSeatNote } from "./seat-words";
+import { LEAVE_BUTTON, REPORT_BUTTON, RESIGN_AGREE, RESIGN_KEEP, RESIGN_WITHDRAW, HANDS_AGREE, HANDS_ASKED_NOTE, HANDS_KEEP, HANDS_WITHDRAW, handsAsked, handsWaiting, resignAsked, resignWaiting } from "./words";
+import { spectatorsAsked, spectatorsAskedNote, spectatorsKeep, spectatorsWaiting } from "./watch/words";
 
 const KEEP: DockButton = { label: RESIGN_KEEP, action: { kind: "close" }, arm: false, testID: "online-resign-keep" };
 const AGREE: DockButton = { label: RESIGN_AGREE, action: { kind: "close" }, arm: true, armed: "Tap again: the game ends as a loss", testID: "online-resign-agree" };

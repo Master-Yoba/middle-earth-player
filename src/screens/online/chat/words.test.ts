@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { CONTACT_ADDRESS } from "../../account/contact";
 import { blockedWords } from "../words";
-import { banBlock, banSentence, bannedSentence, REPORT_REASONS, RULES_LINES, timeLabel } from "./words";
+import { banBlock, banSentence, bannedSentence, REPORT_REASONS, RULES_LINES } from "./words";
 
 describe("banSentence", () => {
   it("names the scope, the end, the reason, the moderator's words and the contact", () => {
@@ -21,10 +21,6 @@ describe("the chat words", () => {
   it("has a word for each report reason and three lines of rules", () => {
     expect(Object.keys(REPORT_REASONS).sort()).toEqual(["abuse", "hate", "minor", "other", "privacy", "spam", "threat"]);
     expect(RULES_LINES).toHaveLength(3);
-  });
-
-  it("writes a time as hours and minutes", () => {
-    expect(timeLabel(Date.UTC(2027, 0, 5, 14, 2))).toMatch(/^\d\d:\d\d$/);
   });
 });
 

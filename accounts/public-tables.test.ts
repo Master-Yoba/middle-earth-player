@@ -179,4 +179,15 @@ describe("GET /rooms/preview", () => {
     expect(over.status).toBe(429);
     expect(over.headers.get("retry-after")).not.toBeNull();
   });
+
+  it("counts each caller by a keyed hash of its address, so one client cannot use up the count of all", async () => {
+    kit.env.BAN_KEY = "test-ban-key";
+    let n = 100;
+    const from = (address: string) => send(kit.env, "GET", `/rooms/preview?code=${code((n += 1))}`, { headers: { "cf-connecting-ip": address } });
+    for (let at = 0; at < RATES.previewCaller.max; at += 1) await from("203.0.113.7");
+    expect((await from("203.0.113.7")).status).toBe(429);
+    // Another caller still reads, and the count of all callers took only the first caller's requests.
+    expect((await from("203.0.113.8")).status).toBe(404);
+    expect(kit.db.rows<{ key: string }>("SELECT key FROM rates").map((row) => row.key).join()).not.toContain("203.0.113");
+  });
 });

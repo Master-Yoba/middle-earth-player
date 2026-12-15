@@ -15,7 +15,8 @@ import { Sheet, useNight } from "../sheets";
 import { BLOCK_FAILED, blockArmed, blockButton, blockedDone } from "../words";
 import { reportable, toggled } from "./picks";
 import { linesOf, reportedOf, useChat } from "./use-chat";
-import { REPORT_BODY, REPORT_CANCEL, REPORT_CLOSE, REPORT_DONE, REPORT_FAILED, REPORT_NO_MESSAGES, REPORT_NOTE, REPORT_REASON, REPORT_REASONS, REPORT_SEND, REPORT_SENDING, reportPicked, reportTitle, timeLabel } from "./words";
+import { REPORT_BODY, REPORT_CANCEL, REPORT_CLOSE, REPORT_DONE, REPORT_FAILED, REPORT_NO_MESSAGES, REPORT_NOTE, REPORT_REASON, REPORT_REASONS, REPORT_SEND, REPORT_SENDING, reportPicked, reportTitle } from "./words";
+import { timeOfDay } from "../when";
 
 /** How long Send report waits for the room's answer before it says the report did not go. */
 export const REPORT_WAIT_MS = 8_000;
@@ -93,7 +94,7 @@ export function ReportSheet({ visible, chat, seat, name, publicId, initial, io, 
             <Pressable key={line.id} testID={`chat-report-line-${line.id}`} accessibilityRole="checkbox" accessibilityState={{ checked: picked.includes(line.id) }} accessibilityLabel={line.text} onPress={() => setPicked(toggled(picked, line.id))} style={{ minHeight: 48 * s, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 * s, paddingHorizontal: 12 * s }}>
               <View className="min-w-0 flex-1">
                 <Text className={`font-display text-body ${ink}`}>{line.text}</Text>
-                <Text className={`text-label ${muted}`}>{`${name} · ${timeLabel(line.at)}`}</Text>
+                <Text className={`text-label ${muted}`}>{`${name} · ${timeOfDay(line.at)}`}</Text>
               </View>
               <Box on={picked.includes(line.id)} />
             </Pressable>

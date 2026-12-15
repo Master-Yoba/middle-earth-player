@@ -25,7 +25,7 @@ import { callback, proceed, signIn } from "./routes-signin.ts";
 import { purgeChat } from "./store-chat.ts";
 import { purgePending } from "./store-pending.ts";
 import { purgeReminders } from "./store-reminders.ts";
-import { purgeRooms } from "./store-rooms.ts";
+import { purgeRoomsWithPosts } from "./table-post.ts";
 import { purgeSafetyCopies } from "./store-saves.ts";
 
 export { RoomDesk } from "./room-desk.ts";
@@ -110,6 +110,6 @@ export default {
   /** The daily run (wrangler.toml, `triggers`): deletes what expired, so no row or file outlives its time. */
   async scheduled(_event: unknown, env: Env, context: Context): Promise<void> {
     const now = Date.now();
-    context.waitUntil(Promise.all([purgePending(env.DB, now), purgeRates(env.DB, now), purgeRooms(env.DB, now), purgeReminders(env.DB, now), purgeChat(env.DB, now), purgeSafetyCopies(env, now)]));
+    context.waitUntil(Promise.all([purgePending(env.DB, now), purgeRates(env.DB, now), purgeRoomsWithPosts(env, now), purgeReminders(env.DB, now), purgeChat(env.DB, now), purgeSafetyCopies(env, now)]));
   },
 };

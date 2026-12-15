@@ -2,6 +2,7 @@
 import type { BanNotice, ReportReason } from "../../../campaign/online/protocol";
 
 import { CONTACT_ADDRESS } from "../../account/contact";
+import { dayLabel } from "../when";
 
 export const CHAT_TITLE = "Table chat";
 export const CHAT_PILL = "Chat";
@@ -69,10 +70,6 @@ const REASON_WORDS: Readonly<Record<ReportReason, string>> = {
   other: "a breach of the chat rules",
 };
 
-const DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-
-/** The time a line carries, as the device shows it ("14:02"). */
-export const timeLabel = (at: number): string => new Date(at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
 /**
  * The sentence a banned player reads (docs/online-chat-duties.md, a statement of reasons): what is closed, until when, the reason, the moderator's words and where to write. The same words stand where the ticket is refused and in the chat panel.
@@ -80,7 +77,7 @@ export const timeLabel = (at: number): string => new Date(at).toLocaleTimeString
  */
 export function banSentence(ban: BanNotice, contact: string = CONTACT_ADDRESS): string {
   const what = ban.scope === "play" ? "You cannot play online" : "You cannot use chat";
-  const until = ban.until === null ? "" : ` until ${DATE.format(new Date(ban.until))} (UTC)`;
+  const until = ban.until === null ? "" : ` until ${dayLabel(ban.until, undefined, true)} (UTC)`;
   const why = `A moderator closed it for ${REASON_WORDS[ban.reason]}.`;
   const said = ban.text.trim() === "" ? "" : ` ${ban.text.trim()}`;
   return `${what}${until}. ${why}${said} A person made this decision. To ask for a review, write to ${contact}.`;

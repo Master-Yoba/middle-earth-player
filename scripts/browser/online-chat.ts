@@ -93,6 +93,15 @@ export default async function (app: App, log?: { notice: (line: string) => void 
   await hostPage.waitForTimeout(800);
   say(`host sees ${await count(hostPage, "chat-line-2")} reply (id 2): "${await textOf(hostPage, "chat-line-2")}"`);
   await app.shot(hostPage, "07-panel-both-light");
+  // Mute: the pill says so while the table's chat is muted; the panel then opens again and unmutes.
+  await app.tap(hostPage, "chat-mute");
+  await app.tap(hostPage, "chat-close");
+  await hostPage.waitForTimeout(500);
+  say(`the pill while muted: "${await textOf(hostPage, "chat-pill")}"`);
+  await app.shot(hostPage, "07b-pill-muted-light");
+  await app.tap(hostPage, "chat-pill");
+  await hostPage.waitForTimeout(400);
+  await app.tap(hostPage, "chat-mute");
   await guestPage.setViewportSize({ width: 1280, height: 800 });
   await guestPage.waitForTimeout(1200);
   await app.shot(guestPage, "08-panel-desktop");

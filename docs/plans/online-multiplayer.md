@@ -83,6 +83,8 @@ Numbers and rules the agent proposed. The user agreed the 4 KB intent, the log l
 - **Chat storage.** Table chat is deleted with its room.
 - **An absent player.** After seven days with no connection from a seat, the other player can take it (section 15).
 - **Update host.** The project serves the phone and desktop updates from its own bucket, and signs them. Expo's service is faster to start with and is a third party in `PRIVACY.md`.
+- **Block and a link.** A player who blocked someone can still follow a link to that player's table: the link is a private way in, and a block hides lists and refuses the blocked player's join (agent recommendation, no source settles it). A refused join says "This table is full", so the blocked player is not told.
+- **A public table's Discord post.** A table is posted once, when it opens with Announce on; the post is edited when the table fills or starts and deleted when it closes, and a table that frees a seat again is not posted again (agent recommendation).
 - **A display name.** 3 to 20 characters, unique when case and look-alike characters are folded, changed at most once in seven days.
 
 ## What the plan rests on
@@ -290,15 +292,7 @@ The first step two people can play, on every platform. The plumbing is built and
 
 ## 10. Lobby and public tables
 
-Not built. The lobby is a list, with no object and no socket of its own. The design is design A of Approved on 2026-12-15.
-
-- The public tables are the public rows of the account server's table of rooms (section 6). The app reads the list over HTTP every few seconds while the lobby is open, and the answer is cached for that time.
-- A row shows the scenario, the difficulty, the host's name and heroes, the options, the waiting time and Update to join when the stamps differ. The filters, the chips, "Just filled", the empty states and the desktop detail pane are those of Approved on 2026-12-15; the filters are kept on the device.
-- A room writes its row when it opens, fills, starts and closes, and when its host connects or disconnects. The list leaves out a table whose host is away.
-- **Block.** A player's list of public ids, on the account server. The list leaves out a blocked player's tables, and that player cannot join the blocker's table.
-- **Announce on Discord.** When the host allows it, the bot posts the open table in a channel of the project's server, through the account server as a feat post goes today, and removes the post when the table fills or closes.
-
-Exit: tests cover a table through each state in the list, a host who disconnects, and a block; a browser shot shows the list.
+Built (design A of Approved on 2026-12-15): `docs/architecture.md`, Accounts, Public tables, says how. Open: a deployed run (the account server, the room server and the bot need their Cloudflare and Discord credentials; `TABLES_CHANNEL_ID` in `docs/discord-issues.md`), and the later features that share the screens: Watch for a table in play needs section 13's spectator seat, the Discord reminder switch in Settings needs section 14, and the chat and Report on the name sheet need section 11.
 
 ## 11. Chat and moderation
 

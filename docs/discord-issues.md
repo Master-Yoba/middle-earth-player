@@ -173,6 +173,8 @@ This step turns on Feat posts.
 
 1. Make a text channel for the posts, for example `#feats`. In **Edit Channel → Permissions** give the bot's role **View Channel**, **Send Messages**, **Embed Links** and **Attach Files** there, and no one else **Send Messages** if only the bot should post.
 2. Right-click the channel and select **Copy Channel ID** (Developer Mode is on), then in the `discord` folder run `npx wrangler secret put FEATS_CHANNEL_ID` and paste the ID. Until it is set, the bot refuses every post and the app says the channel is not set up.
+
+   Public tables use a second channel: copy its ID the same way and run `npx wrangler secret put TABLES_CHANNEL_ID`. The bot needs View Channel, Send Messages and Embed Links there. Until it is set, no table is posted and nothing else changes.
 3. `GUILD_ID` must be set as well (Deploy the Worker): the membership check reads that server.
 
 ### Set the fault reports channel

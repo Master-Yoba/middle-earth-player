@@ -2,7 +2,7 @@
 
 Two players play one standalone scenario from two devices, each on one seat of the two-seat engine. A small server puts their intents in order; each device runs the reducer. Nothing is built. The app today is for one human and has no server in the play loop (`docs/brief.md`, Product and Non-goals; `docs/architecture.md`, Processes), so section 1 changes those lines before any code.
 
-Sections 1 to 15 are run by `orchestrator` in order. Section 9 ends the first playable step: a private table by invite link, on every platform. The orchestrator stops there (section 9, Stop). Each later section adds one thing.
+Sections 1 to 9 are built, except what section 9 lists as not built. The user approved every other section on 2026-12-15 (Decisions, Approved on 2026-12-15). They are built in this order: the invite links of section 9, then sections 15, 13, 10, 14, 12, 11 and 5. Each adds one thing.
 
 ## Decisions
 
@@ -44,14 +44,30 @@ The user agreed these on 2026-12-13.
 - **An online game is in each player's History and earns feats** as a two-handed game does.
 - **Phones get engine updates over the air**, and the desktop app takes a newer version without a new installer.
 
+### Approved on 2026-12-15
+
+The user approved these on 2026-12-15 (user instruction, 2026-12-15). Where a line elsewhere says otherwise, this group wins.
+
+- **Everything is built.** The invite links that open the app (the rest of section 9), then section 15 (leaving a table and giving the seat), 13 (Open hands and Spectators), 10 (public tables with Block and the Discord post), 14 (Remind on Discord), 12 (live signals with Point and the prepared answer), 11 (chat with Report and Ban) and 5 (updates for installed apps), in this order.
+- **Chat is free text at the table only.** No lobby chat. The legal duties work of section 11 still comes first.
+- **Updates.** The phone half and the desktop half are both built. The phone half's check on a device is the user's.
+- **Public tables, design A.** One rich row for each table: scenario, difficulty, host name, the host's heroes, options and waiting time. A state filter: Can join now, All, In play. Filters sit behind one Filters button on a phone and in a row of menus on a desktop: scenario, difficulty (multi-choice), Open hands (Any, On, Off), Fits my deck, Hide tables that need an update, and the order (Waits longest, Newest). Active filters show as removable chips with "N of M tables match". Filters are kept on the device. A table that fills stays a moment, marked "Just filled". A table whose host is away is not listed. An empty list shows Open a public table. A list the filters empty shows "No table matches your filters" with Clear all filters and Open a table like this. On a desktop a detail pane shows the selected table: host, heroes large, options, Join this table and Watch.
+- **Marks.** The other player's live marks are the spirit blue token. The player's own pick stays silver.
+- **Chat.** A panel at the right of the table. When it is closed, a new message shows as a one-line preview.
+- **The name sheet.** Block and Report are on it. Report is also on a long press of a message. A blocked player is not told.
+- **Settings.** One Online play section (display name, the Discord reminder switch, blocked players) and a separate Updates section.
+- **Leaving a table.** One sheet offers Back to Scenarios, Give my seat and Stay at the table.
+- **Spectators.** A player can remove a spectator. A change of the Spectators option during a game needs the other player's agreement.
+- **The default display name** is the Discord name, fitted to the name rules, shown in the name step for the player to save. Built.
+
 ### For the user to decide
 
-On these four points the user agreed another rule on 2026-12-13, and the code or the law does not allow it as agreed. The plan holds the rule below until the user decides.
+On these four points the user agreed another rule on 2026-12-13, and the code or the law does not allow it as agreed. The plan holds the rule below until the user decides. The chat point is settled in part by the group above.
 
 - **Versions.** Agreed: a room pins the engine and catalog versions, and a client on another version cannot join. The engine version changes about twice a day and a room lives for weeks, so a pinned room would end at the next release. Rule: a room carries a stamp, the engine version and the game's `world` hash (`docs/brief.md`, Persistence and shipping). A game crosses an update as a local game does (section 8, Crossing an update). While one player is on an older build the table says "Waiting for <name> to update".
 - **A player's own move.** Agreed: it shows at once, before the server answers. Rule: it shows at once when it shows nothing hidden. A move that draws or turns a card up (`showedHidden`, `src/rules/engine/undo.ts`) waits for the server, because a refused move cannot hide the card again. Only the seat the engine asks sends a move, so two moves never cross.
 - **A difference between the two devices.** Agreed: it repairs itself. A copied state makes the log untrue: the log no longer replays to the table. Rule: each device first replays the room's log. If they still differ, the room takes one device's state as the game's new start, once in a game, and the run is marked. A second difference stops the table (section 8, Repair).
-- **Text chat between strangers.** Agreed: chat in the lobby and at a table, moderated by the community. A service that lets users read each other's text has legal duties at any size (What the plan rests on). Rule: section 11 does those duties before any chat ships, and the lobby keeps its last messages for a day so a report can be checked. The cheaper choice is fixed phrases only in the lobby and at public tables, and free text only at a private table.
+- **Text chat between strangers.** A service that lets users read each other's text has legal duties at any size (What the plan rests on). Rule: free text at the table only, no lobby chat (Approved on 2026-12-15), and section 11 does those duties before any chat ships. If the duties are more than one owner can keep, the user chooses fixed phrases.
 
 ### Recommended by the agent
 
@@ -62,9 +78,9 @@ Numbers and rules the agent proposed. The user agreed the 4 KB intent, the log l
 - **Undo.** A player takes back only their own last intent, only when it showed nothing hidden, and only before the other player has moved.
 - **Resign.** Online, Resign needs the other player's OK. A player who wants out alone leaves (section 15).
 - **A change of a table option during the game.** Either player proposes it. A change that shows more (Open hands on, Spectators on) needs the other player's OK. A change that shows less applies at once.
-- **Spectators.** Eight at most. The host can remove one. The table shows a spectator the hands only while Open hands is on.
+- **Spectators.** Eight at most. A player can remove one. The table shows a spectator the hands only while Open hands is on.
 - **Reminder.** One in ten minutes for each table, and only to a player who turned on Let players remind me on Discord.
-- **Chat storage.** The lobby keeps its last 200 messages for 24 hours. Table chat is deleted with its room.
+- **Chat storage.** Table chat is deleted with its room.
 - **An absent player.** After seven days with no connection from a seat, the other player can take it (section 15).
 - **Update host.** The project serves the phone and desktop updates from its own bucket, and signs them. Expo's service is faster to start with and is a third party in `PRIVACY.md`.
 - **A display name.** 3 to 20 characters, unique when case and look-alike characters are folded, changed at most once in seven days.
@@ -119,7 +135,7 @@ Read online, 2026-12-12 and 2026-12-13:
 ## Not verified
 
 - The time from a tap on one device to the move on the other, through a Durable Object. Section 4 measures it; only the local loopback is measured.
-- The most WebSockets one Durable Object holds. It bounds the spectators and a lobby chat.
+- The most WebSockets one Durable Object holds. It bounds the spectators.
 - Whether an active object's WebSockets close when a code update resets it: the documents say they do; not tried. The clients connect again either way (section 7, Presence).
 - Workers Analytics Engine on the project's own account: the documents list it on the free plan; the deployed Worker confirms it.
 - How the shell's tests run in workerd through `@cloudflare/vitest-plugin`, which takes Vitest 5 (section 7, Tests). Not run.
@@ -181,7 +197,7 @@ Exit: the numbers are in the commit body (`Measure:`), and the host, the digest,
 
 ## 5. Updates for the installed apps
 
-Not built. Every platform plays from the first step, so the phone and desktop apps must reach the web app's version without a new install.
+Not built. Every platform plays from the first step, so the phone and desktop apps must reach the web app's version without a new install. Both halves are built in this section; the phone half's check on a device is the user's (Approved on 2026-12-15).
 
 - **Phones.** `expo-updates` brings the new engine, records and catalog. It downloads an update at launch and applies it at the next start. Check now in Settings and a table's Update (section 9) apply it at once, with a reload. Measure an update's size.
 - **The update server.** A Worker in front of an R2 bucket answers the Expo Updates protocol: the manifest and the files. No third party gets a request. Each update is signed with a key the release workflow holds (`expo-updates` code signing), since an update is code the app runs.
@@ -260,28 +276,24 @@ The first step two people can play, on every platform. The plumbing is built and
 - **Briefing.** The standalone briefing's seat choice gains Online beside True solo and Two-handed (`docs/brief.md`, Screens). With Online the host picks the difficulty, one deck, public or private and the table options, then Open table.
 - **Sign-in sheet.** A signed-out player gets it here, then returns to the briefing with every choice kept. The first time, the display name.
 - **Waiting room.** Each seat with its name, heroes, starting threat and Ready. The guest picks a deck there; a changed deck clears both Ready marks. The loadout check runs on both decks together and names the card. The invite link, with Copy and Share. The host can remove the guest and Close table. A guest who leaves frees the seat. A waiting room closes 30 minutes after its host disconnects. The host deals when both are ready.
-- **Invite link.** An address of the web app that holds the room code. On Android it opens the app (an app link the release key verifies). On iOS the page has an Open in the app button that uses the app's scheme. A guest with no app plays in the browser.
+- **Invite link.** An address of the web app, `/online/<code>`, that holds the room code. On Android it opens the app (an app link the release key verifies). In a phone's browser (a touch device at compact width, no app) the page first shows the invite page: the scenario, "<host> invites you to this table.", the host row when the room can give it, Open in the app (the app's scheme, which is how iOS opens the app) and Play in the browser (the waiting room). A desktop browser skips the invite page. The choice is not remembered. A guest with no app plays in the browser.
 - **Join with a link.** The Online tables section takes a pasted invite link, for an app a link cannot open: the desktop app, and iOS when the button is not used.
 - **Update.** When a table needs a newer stamp, an installed app offers Update: it takes the update of section 5, keeps the room code and reloads into the table.
 - **Desktop.** The shell's policy and its `connect-src` allow the room server and the ticket route (`desktop/policy.ts`, `desktop/serve.ts`).
 - **Table.** The player's own seat and hand. The other seat's dial opens that play area, as the peek does in two-handed play, and never the hand. For each window kind the dock has a line for the other player's decision, with the name ("Waiting for <name> to choose a defender"). The dials read "You" and the other player's name. Resign is a request in the dock: the other player keeps playing or agrees, and the asker can withdraw.
 - **Scenarios tab.** An Online tables section at the head, read from the account server's table of rooms: the games in progress, each with its state and the other player's name, and an accent mark when it is the player's turn.
 - **Result.** The outcome screen for both. Play again opens a new waiting room with the same players. Each player's device writes a run with the seat that was theirs, judged for feats as a two-handed run. A feat check that reads what a player chose reads the seat that was theirs (`RunSetup.own`): `notPrebuilt` (the seat's deck), `heroesOnlySphere`, `oneSphere`, `heroesOnlyTrait`, `heroesNamed` and `sharedTrait` (the seat's heroes), the counts of decks and heroes, the earlier relations `otherHeroes` and `sameHeroesNormalAndNightmare`, and the profile's hero, sphere, pair and deck figures. A check that reads how the game went reads the game: finished, won, difficulty, firstOfCampaign, rounds, `threatEach`, `threatAny`, `noCharacterLost`, `noHeroLost`, `heroesLeft`, `committed`, `fact`, `coveredEveryPlayer`, `endTrait` and the destroy counts (`docs/architecture.md`, Run facts). An online run keeps no deck id, so a feat that counts saved decks counts none from it. A repaired game has no play facts, as a rebased game has none (`docs/architecture.md`, Run facts).
-- **Not built in this section.** Public tables (section 10), the Android app link, the iOS "Open in the app" page, the Open hands and Spectators options, Block and chat, and a `pnpm desktop smoke` check that joins a table (the shell refuses every host but the app's own while online play is off in published builds, so the check needs the dev override and a policy allowance for the local servers).
+- **Not built in this section.** Public tables (section 10), the Open hands and Spectators options, Block and chat, and a `pnpm desktop smoke` check that joins a table (the shell refuses every host but the app's own while online play is off in published builds, so the check needs the dev override and a policy allowance for the local servers).
 - **A name is one control.** Wherever another player's name shows, a tap opens a sheet. Sections 10 and 11 put Block and Report on it. The profile task replaces it.
 
 `docs/brief.md` (Screens), `docs/architecture.md` and `docs/design-system.md` describe the new screens. Exit: two browsers play a scenario to its result through `pnpm browser run scripts/browser/online-table.ts` (`docs/development.md`, Playing a table live), and `ux` has reviewed the screens. `pnpm desktop smoke` does not join a table yet.
 
-### Stop
-
-The orchestrator stops here. The room server's counts of differences and void numbers say whether an engine on the server is worth another look. The user plays the step with other people, on a phone, in the desktop app and in a browser, and decides whether sections 10 to 15 go on, and in which order.
-
 ## 10. Lobby and public tables
 
-Not built. The lobby is a list, with no object and no socket of its own.
+Not built. The lobby is a list, with no object and no socket of its own. The design is design A of Approved on 2026-12-15.
 
 - The public tables are the public rows of the account server's table of rooms (section 6). The app reads the list over HTTP every few seconds while the lobby is open, and the answer is cached for that time.
-- A row shows the scenario, the difficulty, the host's name and heroes, the free seat, the table options, and Update to join when the stamps differ.
+- A row shows the scenario, the difficulty, the host's name and heroes, the options, the waiting time and Update to join when the stamps differ. The filters, the chips, "Just filled", the empty states and the desktop detail pane are those of Approved on 2026-12-15; the filters are kept on the device.
 - A room writes its row when it opens, fills, starts and closes, and when its host connects or disconnects. The list leaves out a table whose host is away.
 - **Block.** A player's list of public ids, on the account server. The list leaves out a blocked player's tables, and that player cannot join the blocker's table.
 - **Announce on Discord.** When the host allows it, the bot posts the open table in a channel of the project's server, through the account server as a feat post goes today, and removes the post when the table fills or closes.
@@ -292,10 +304,9 @@ Exit: tests cover a table through each state in the list, a host who disconnects
 
 Not built.
 
-- **Duties first.** Before any chat ships: Ofcom's check and its illegal content risk assessment, and the Digital Services Act's contact point, terms and report route, each read against its text. The result is a doc in the repository and the lines of `PRIVACY.md`. If the duties are more than one owner can keep, the user chooses the fixed phrases of Decisions.
+- **Duties first.** The chat is at the table only. Before any chat ships: Ofcom's check and its illegal content risk assessment, and the Digital Services Act's contact point, terms and report route, each read against its text. The result is a doc in the repository and the lines of `PRIVACY.md`. If the duties are more than one owner can keep, the user chooses fixed phrases.
 - **Rules.** The player accepts a short text before the first chat message; the server keeps the time.
-- **Lobby chat.** If the user keeps it, one Durable Object that carries only the chat, with the storage limit of Decisions.
-- **Chat.** Text only: no pictures, and no link that opens. Each message has an id and is stored: a table's with its room, the lobby's within the limit of Decisions. A blocked player's messages are not shown.
+- **Chat.** Text only: no pictures, and no link that opens. Each message has an id and is stored with its room. A blocked player's messages are not shown.
 - **Report.** A report names stored message ids, or a display name. The server reads the messages from its own storage and sends them, the two public ids and the room to a moderators' channel on Discord.
 - **Ban.** A Discord command bans an account, for the owner and for a moderator role (`docs/discord-issues.md`, Choose who can use it). A ban closes the account's sockets and refuses a new ticket. It is kept as a keyed hash of the provider's id, so it outlasts the account's deletion; `PRIVACY.md` says so.
 - **Names.** A moderator can reset a display name.

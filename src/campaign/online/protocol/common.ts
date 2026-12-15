@@ -1,0 +1,67 @@
+// The values both directions of the protocol use (docs/architecture.md, Room server, Protocol). An intent, a deck and a state copy are opaque JSON: the room never reads them, it only measures their bytes.
+import { z } from "zod";
+
+import { MAX_DIGEST_ITEMS } from "./limits.ts";
+
+export const JsonSchema = z.json();
+export type Json = z.infer<typeof JsonSchema>;
+
+/** A seat: 0 is the host's, 1 the guest's. */
+export const SeatSchema = z.union([z.literal(0), z.literal(1)]);
+export type Seat = z.infer<typeof SeatSchema>;
+
+/** A client's own id for a message the room stores, so a resend is answered and not stored twice. */
+export const MessageIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
+/** A player's public id (accounts/store-profiles.ts): 128 random bits as base64url. */
+export const PublicIdSchema = z.string().regex(/^[A-Za-z0-9_-]{22}$/);
+/** A room code (accounts/room-code.ts): 128 random bits as base64url. */
+export const RoomCodeSchema = z.string().regex(/^[A-Za-z0-9_-]{22}$/);
+/** The same shapes `accounts/store-rooms.ts` accepts in a room's row. */
+export const ScenarioIdSchema = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/);
+export const DifficultySchema = z.string().regex(/^[A-Za-z0-9 _-]{1,24}$/).nullable();
+
+/** The table options a host sets (docs/brief.md has the words). Each shows more when it is on. */
+export const OptionsSchema = z.strictObject({ openHands: z.boolean(), spectators: z.boolean() });
+export type Options = z.infer<typeof OptionsSchema>;
+export const OptionNameSchema = z.enum(["openHands", "spectators"]);
+export type OptionName = z.infer<typeof OptionNameSchema>;
+
+/** What a game replays on: the engine version, and the game's `world` hash (null until both clients sent it and the two agree). */
+export const StampSchema = z.strictObject({ engine: z.int().min(0), world: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/).nullable() });
+export type Stamp = z.infer<typeof StampSchema>;
+
+/** What a client says when it opens a room; the room adds the seed and the code. */
+export const OpenSpecSchema = z.strictObject({
+  scenarioId: ScenarioIdSchema,
+  difficulty: DifficultySchema,
+  engineVersion: z.int().min(0),
+  isPublic: z.boolean(),
+  options: OptionsSchema,
+});
+export type OpenSpec = z.infer<typeof OpenSpecSchema>;
+
+/** A proposal needs the other player's OK. */
+export const ProposalWhatSchema = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("option"), option: OptionNameSchema, value: z.boolean() }),
+  z.strictObject({ kind: z.literal("resign") }),
+]);
+export type ProposalWhat = z.infer<typeof ProposalWhatSchema>;
+
+/** One digest of a number: the online digest (16 hex digits) and `tableDigest` (a 32-bit number), or the word that the sender's engine refused the intent. */
+export const DigestItemSchema = z.union([
+  z.strictObject({ n: z.int().min(1), online: z.string().regex(/^[0-9a-f]{16}$/), table: z.int().min(0).max(0xffffffff) }),
+  z.strictObject({ n: z.int().min(1), refused: z.literal(true) }),
+]);
+export type DigestItem = z.infer<typeof DigestItemSchema>;
+export const DigestItemsSchema = z.array(DigestItemSchema).min(1).max(MAX_DIGEST_ITEMS);
+
+/** The kinds of a stored entry. `n` is the entry's number: dense, from 1, never reused. */
+const EntryBase = { n: z.int().min(1), seat: SeatSchema, id: MessageIdSchema, check: z.int().min(0).max(0xffffffff).optional(), void: z.literal(true).optional() };
+export const EntrySchema = z.discriminatedUnion("kind", [
+  z.strictObject({ ...EntryBase, kind: z.literal("intent"), intent: JsonSchema }),
+  z.strictObject({ ...EntryBase, kind: z.literal("undo"), takes: z.int().min(1) }),
+  z.strictObject({ ...EntryBase, kind: z.literal("proposal"), what: ProposalWhatSchema }),
+  z.strictObject({ ...EntryBase, kind: z.literal("reply"), proposal: z.int().min(1), ok: z.boolean() }),
+  z.strictObject({ ...EntryBase, kind: z.literal("option"), option: OptionNameSchema, value: z.boolean() }),
+]);
+export type Entry = z.infer<typeof EntrySchema>;

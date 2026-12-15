@@ -1,0 +1,48 @@
+// Every message a client sends to the room (docs/architecture.md, Room server, Protocol). JSON text on the wire. The first message is `hello`; the room reads nothing before it. A message that
+// names `base` was made on that log number: the room accepts it only while that is the log's last number.
+import { z } from "zod";
+
+import { DigestItemsSchema, JsonSchema, MessageIdSchema, OpenSpecSchema, OptionNameSchema, StampSchema } from "./common.ts";
+import { MAX_BATCH_ITEMS } from "./limits.ts";
+
+const Base = z.int().min(0);
+
+/** What the room reads first, before the rest of the hello: only the version, so a client or a room of another version is told which side must update, whatever else changed. */
+export const HelloProbeSchema = z.looseObject({ type: z.literal("hello"), protocol: z.int() });
+
+export const ClientMessageSchema = z.discriminatedUnion("type", [
+  /** The first message. `open` is present exactly when the socket's ticket is an `open` ticket. */
+  z.strictObject({ type: z.literal("hello"), protocol: z.int(), open: OpenSpecSchema.optional() }),
+  /** A seat's deck (up to `MAX_DECK_BYTES` as JSON). A changed deck clears both Ready marks. */
+  z.strictObject({ type: z.literal("deck"), deck: JsonSchema }),
+  z.strictObject({ type: z.literal("ready"), ready: z.boolean() }),
+  /** The host deals when both seats have a deck and are ready. */
+  z.strictObject({ type: z.literal("deal") }),
+  /** The client's last number and `tableDigest` there (null at 0 or when it holds none): the room answers with the entries after it, in pages, or `rewind`. */
+  z.strictObject({ type: z.literal("resume"), last: z.int().min(0), digest: z.int().min(0).max(0xffffffff).nullable() }),
+  z.strictObject({ type: z.literal("intent"), base: Base, id: MessageIdSchema, intent: JsonSchema }),
+  /** A run of one seat's automatic answers: each takes the next number. */
+  z.strictObject({ type: z.literal("answers"), base: Base, items: z.array(z.strictObject({ id: MessageIdSchema, intent: JsonSchema })).min(1).max(MAX_BATCH_ITEMS) }),
+  /** The digests of numbers the sender has reduced. `world` is the game's world hash and goes with the seat's first digest. */
+  z.strictObject({ type: z.literal("digest"), world: StampSchema.shape.world.unwrap().optional(), items: DigestItemsSchema }),
+  /** Takes back the sender's own last intent `takes`. `quiet` says the client showed nothing hidden with it; the room cannot check that. */
+  z.strictObject({ type: z.literal("undo"), base: Base, id: MessageIdSchema, takes: z.int().min(1), quiet: z.literal(true) }),
+  /** A table option. A change that shows more (on) is a proposal the other seat answers; a change that shows less (off) is applied at once. */
+  z.strictObject({ type: z.literal("option"), base: Base, id: MessageIdSchema, option: OptionNameSchema, value: z.boolean() }),
+  /** Resign is a proposal the other seat answers. */
+  z.strictObject({ type: z.literal("resign"), base: Base, id: MessageIdSchema }),
+  /** The other seat's answer to the open proposal `proposal`. */
+  z.strictObject({ type: z.literal("reply"), base: Base, id: MessageIdSchema, proposal: z.int().min(1), ok: z.boolean() }),
+  /** A live signal: not stored, not ordered, passed to the other connections. `n` is the log number it was made on. */
+  z.strictObject({ type: z.literal("signal"), n: z.int().min(0), data: JsonSchema }),
+  /** A repair's second try: the digest of number `n` after the sender replayed the room's log. */
+  z.strictObject({ type: z.literal("repairDigest"), item: DigestItemsSchema.element }),
+  /** A repair's last try: the host's stored state after number `n`, up to `MAX_STATE_COPY_BYTES` as JSON. */
+  z.strictObject({ type: z.literal("stateCopy"), n: z.int().min(0), state: JsonSchema }),
+  /** The guest's answer to `rebase`: whether its `checkState` passed. */
+  z.strictObject({ type: z.literal("stateCheck"), n: z.int().min(0), ok: z.boolean() }),
+  /** A client that replayed the room's log on a newer stamp says whether every check matched. The room raises its stamp when both seats say so on one stamp. */
+  z.strictObject({ type: z.literal("stampReport"), stamp: StampSchema, clean: z.boolean() }),
+]);
+export type ClientMessage = z.infer<typeof ClientMessageSchema>;
+export type ClientMessageType = ClientMessage["type"];

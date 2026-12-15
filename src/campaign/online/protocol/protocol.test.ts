@@ -1,0 +1,67 @@
+// The protocol's schemas (docs/architecture.md, Room server, Protocol): a message of each kind parses, an extra field or a wrong shape does not, and the folder imports nothing of the engine or the UI.
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+import { ClientMessageSchema, EntrySchema, HelloProbeSchema, PROTOCOL_VERSION, ServerMessageSchema, type ClientMessage } from "./index.ts";
+
+const digest = { n: 3, online: "0123456789abcdef", table: 42 };
+const clientSamples: ClientMessage[] = [
+  { type: "hello", protocol: PROTOCOL_VERSION, open: { scenarioId: "a-journey-to-rhosgobel", difficulty: "Normal", engineVersion: 27, isPublic: false, options: { openHands: false, spectators: true } } },
+  { type: "deck", deck: { heroes: ["x"] } },
+  { type: "ready", ready: true },
+  { type: "deal" },
+  { type: "resume", last: 0, digest: null },
+  { type: "intent", base: 4, id: "i-1", intent: { type: "Pass" } },
+  { type: "answers", base: 4, items: [{ id: "a-1", intent: { type: "Pass" } }] },
+  { type: "digest", world: "w1", items: [digest, { n: 4, refused: true }] },
+  { type: "undo", base: 4, id: "u-1", takes: 4, quiet: true },
+  { type: "option", base: 4, id: "o-1", option: "openHands", value: true },
+  { type: "resign", base: 4, id: "r-1" },
+  { type: "reply", base: 4, id: "p-1", proposal: 5, ok: true },
+  { type: "signal", n: 4, data: { x: 1 } },
+  { type: "repairDigest", item: digest },
+  { type: "stateCopy", n: 4, state: { a: [1] } },
+  { type: "stateCheck", n: 4, ok: true },
+  { type: "stampReport", stamp: { engine: 28, world: "w2" }, clean: true },
+];
+
+describe("client messages", () => {
+  it.each(clientSamples.map((message) => [message.type, message] as const))("reads %s", (_, message) => {
+    expect(ClientMessageSchema.safeParse(JSON.parse(JSON.stringify(message))).success).toBe(true);
+  });
+
+  it("refuses an extra field, a wrong type and an unknown kind", () => {
+    expect(ClientMessageSchema.safeParse({ type: "ready", ready: true, extra: 1 }).success).toBe(false);
+    expect(ClientMessageSchema.safeParse({ type: "ready", ready: "yes" }).success).toBe(false);
+    expect(ClientMessageSchema.safeParse({ type: "chat", text: "hi" }).success).toBe(false);
+    expect(ClientMessageSchema.safeParse({ type: "intent", base: 1, id: "has space", intent: {} }).success).toBe(false);
+    expect(ClientMessageSchema.safeParse({ type: "undo", base: 1, id: "u", takes: 1, quiet: false }).success).toBe(false);
+  });
+
+  it("reads only the version of a hello of another protocol", () => {
+    const future = { type: "hello", protocol: PROTOCOL_VERSION + 1, somethingNew: [1] };
+    expect(ClientMessageSchema.safeParse(future).success).toBe(false);
+    expect(HelloProbeSchema.safeParse(future).success).toBe(true);
+  });
+});
+
+describe("server messages", () => {
+  it("reads a refusal, an entry and a page", () => {
+    const entry = { n: 1, seat: 0, id: "i-1", kind: "intent", intent: { type: "Pass" } };
+    expect(EntrySchema.safeParse(entry).success).toBe(true);
+    expect(ServerMessageSchema.safeParse({ type: "refused", reason: "protocol", update: "app" }).success).toBe(true);
+    expect(ServerMessageSchema.safeParse({ type: "entries", from: 1, entries: [entry], last: true }).success).toBe(true);
+    expect(ServerMessageSchema.safeParse({ type: "refused", reason: "nonsense" }).success).toBe(false);
+  });
+});
+
+describe("the folder", () => {
+  it("imports nothing but zod and its own files", () => {
+    for (const file of readdirSync(import.meta.dirname).filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"))) {
+      const imports = [...readFileSync(path.join(import.meta.dirname, file), "utf8").matchAll(/from "([^"]+)"/g)].map((match) => match[1]);
+      for (const from of imports) expect(from === "zod" || from?.startsWith("./"), `${file} imports ${from}`).toBe(true);
+    }
+  });
+});

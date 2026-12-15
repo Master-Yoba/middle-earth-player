@@ -30,8 +30,8 @@ function Line({ children, testID, danger }: { children: string; testID: string; 
   );
 }
 
-/** `handsOpen`: the table's Open hands option is on and the table is not peeking (the peek's banner says it then): a quiet line says the hands are open when the connection has nothing to say. */
-export function OnlineOverlay({ store, handsOpen }: { store: OnlineStore; handsOpen: boolean }) {
+/** `handsOpen`: the table's Open hands option is on and the table is not peeking (the peek's banner says it then): a quiet line says the hands are open when the connection has nothing to say. `peeking`: the peek's banner holds the top of the table, so the lines sit below it. */
+export function OnlineOverlay({ store, handsOpen, peeking }: { store: OnlineStore; handsOpen: boolean; peeking: boolean }) {
   const insets = useSafeAreaInsets();
   const status = useStoreValue(store, statusOf);
   const seat = useStoreValue(store, seatOf);
@@ -49,7 +49,7 @@ export function OnlineOverlay({ store, handsOpen }: { store: OnlineStore; handsO
     setReport("sent");
   };
   return (
-    <View pointerEvents="box-none" testID="online-overlay" style={{ position: "absolute", top: insets.top + 64, left: insets.left + 12, right: insets.right + 12, alignItems: "center", gap: 6 }}>
+    <View pointerEvents="box-none" testID="online-overlay" style={{ position: "absolute", top: insets.top + (peeking ? 108 : 64), left: insets.left + 12, right: insets.right + 12, alignItems: "center", gap: 6 }}>
       {watching || spectators > 0 ? (
         <View testID="online-watch-marks" className="flex-row items-center gap-2">
           {watching ? <Line testID="online-watching-mark">{WATCHING_MARK}</Line> : null}

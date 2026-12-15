@@ -95,7 +95,7 @@ function DealtTable({ store, table, opened, code }: { store: OnlineStore; table:
     <>
       <TableMusic store={table} />
       <TableView session={opened} store={table} clock={clock} nav={nav} intents={() => store.session.active?.intents ?? null} online={online} />
-      <OnlineOverlay store={store} handsOpen={openHands && !peeking} />
+      <OnlineOverlay store={store} handsOpen={openHands && !peeking} peeking={peeking} />
       {spectating ? null : (
         <SpectatorsSheet
           open={listOpen}

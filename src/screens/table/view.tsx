@@ -136,7 +136,8 @@ export function TableView({ session, store, clock, nav, intents, online }: { ses
   const threatOf = useMemo(() => threatSelector(), []);
   const threats = useStore(store, (state) => threatOf(state.game));
   const seatNames = useStore(store, (state) => state.seatNames);
-  const mySeat = useStore(store, (state) => state.mySeat);
+  // A spectator is no seat: the dials name both players (the store keeps the home seat the table is drawn from).
+  const mySeat = useStore(store, (state) => (state.spectating ? null : state.mySeat));
   const peek = usePeek(store);
   // The last move's line rings the cards it names on the canvas, which reads them from here (beat-store.ts).
   const [beats] = useState(createBeats);

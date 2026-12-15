@@ -89,8 +89,8 @@ export async function step(page: Page, mine: boolean): Promise<boolean> {
 /** Two players at a dealt table: the host's page (in `app.context`) and the guest's (in `second`), both at the table's size, and the invite link. */
 export type Table = { hostPage: Page; guestPage: Page; second: BrowserContext; link: string; host: Player; guest: Player; tamper: { on: boolean; away: string | null } };
 
-/** The options of a table: the app's theme for each player, `openHands` (the host turns the briefing's Open hands switch on), `stage` (called with the page at the briefing's switch, the host's waiting room and the guest's), and whether the guest's digests can be spoiled on the wire (`tamper.on`), which makes the two devices differ as a build with other rules would. */
-export type TableOptions = { shots?: boolean; host?: Scheme; guest?: Scheme; openHands?: boolean; stage?: (stage: "briefing" | "host-lobby" | "guest-lobby", page: Page) => Promise<void> };
+/** The options of a table: the app's theme for each player, `openHands` (the host turns the briefing's Open hands switch on), `spectators` (the Spectators switch), `public` (a public table, listed), `stage` (called with the page at the briefing's switch, the host's waiting room and the guest's), and whether the guest's digests can be spoiled on the wire (`tamper.on`), which makes the two devices differ as a build with other rules would. */
+export type TableOptions = { shots?: boolean; host?: Scheme; guest?: Scheme; openHands?: boolean; spectators?: boolean; public?: boolean; stage?: (stage: "briefing" | "host-lobby" | "guest-lobby", page: Page) => Promise<void> };
 
 const flip = (hex: string): string => `${hex[0] === "0" ? "1" : "0"}${hex.slice(1)}`;
 
@@ -136,6 +136,8 @@ export async function startTable(app: App, say: (line: string) => void, names: r
   await app.tap(hostPage, "seats-online");
   if (shots) await app.shot(hostPage, "00-briefing-online");
   if (options.openHands) await app.tap(hostPage, "online-open-hands");
+  if (options.spectators) await app.tap(hostPage, "online-spectators");
+  if (options.public) await app.tap(hostPage, "online-visibility-public");
   await options.stage?.("briefing", hostPage);
   await app.tap(hostPage, "deck-pick-0-stealth-and-steadfastness");
   await app.tap(hostPage, "ringbearer-141001");
@@ -170,6 +172,7 @@ export async function startTable(app: App, say: (line: string) => void, names: r
   const guestPage = await second.newPage();
   guestPage.on("dialog", (dialog) => void dialog.accept());
   await guestPage.goto(new URL(new URL(link).pathname, app.base).toString());
+  await guestPage.locator('[data-testid="pictures-ask-play"]').click({ timeout: 2500 }).catch(() => undefined);
   await guestPage.waitForSelector('[data-testid="online-ready"]', { timeout: 30000 }).catch(async () => say(`guest lobby ids: ${(await app.testIds(guestPage)).join(" ")}`));
   await app.tap(guestPage, "deck-pick-0-wisdom-and-wizardry").catch(() => undefined);
   await app.tap(guestPage, "online-ready");

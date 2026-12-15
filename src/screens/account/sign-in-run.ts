@@ -3,7 +3,7 @@
 // opens the provider's page by way of the server with the hash of a verifier, the browser comes back with a claim, and the verifier and the claim together collect the session.
 import { collectGrant, endOnServer, joinAccounts, makeLink, NO_SESSION, removeAccount, whoAmI, type ApiResult } from "./api";
 import type { Grant } from "./answers";
-import { ACCOUNT_HOST } from "./host";
+import { accountOrigin } from "./host";
 import { forgetLivePosts } from "./live-posts";
 import type { AccountIo } from "./io";
 import type { Provider } from "./facts";
@@ -87,7 +87,7 @@ async function begin(io: AccountIo, provider: Provider, adding: boolean, link: s
   if (link !== null) query.set("link", link);
   if (place !== "saves" && io.returnKind !== "poll") query.set("place", place);
   try {
-    await io.open(`${ACCOUNT_HOST}/sign-in/${provider}?${query}`);
+    await io.open(`${accountOrigin()}/sign-in/${provider}?${query}`);
     return null;
   } catch {
     await io.pending.take();

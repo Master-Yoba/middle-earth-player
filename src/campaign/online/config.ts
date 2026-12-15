@@ -24,6 +24,9 @@ export function onlineLoadout(scenarioId: string, difficulty: Difficulty, decks:
 /** What a host says when it opens a room: the scenario and difficulty, this build's engine version, private or public and the table options. */
 export const openSpecOf = (scenarioId: string, difficulty: Difficulty, options: Options, isPublic = false): OpenSpec => ({ scenarioId, difficulty, engineVersion: ENGINE_VERSION, isPublic, options });
 
+/** The difficulty a room names, or Normal when it names none this build knows. */
+export const difficultyOfRoom = (name: string | null): Difficulty => ((DIFFICULTIES as readonly (string | null)[]).includes(name) ? (name as Difficulty) : "Normal");
+
 const NO_CONTEXT: ReduceContext = { effects: [], cards: new Map() };
 
 export type OnlineConfigDeps = { worldFor: WorldFor; nonce: string; openSpec?: OpenSpec; difficulty?: Difficulty };
@@ -47,7 +50,7 @@ export function onlineConfig(deps: OnlineConfigDeps): SessionConfig {
       // A guest learns the scenario and its difficulty from the room's picture, which comes with the deal.
       if (room) {
         held.scenarioId = room.scenarioId;
-        held.difficulty = (DIFFICULTIES as readonly (string | null)[]).includes(room.difficulty) ? (room.difficulty as Difficulty) : "Normal";
+        held.difficulty = difficultyOfRoom(room.difficulty);
       }
       const decks = deal.decks.map((deck) => OnlineDeckSchema.safeParse(deck));
       const first = decks[0];

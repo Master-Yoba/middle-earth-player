@@ -1,0 +1,15 @@
+// One field of an online store's snapshot, read with `useSyncExternalStore` (docs/architecture.md, Online session, The screens). `pick` is a module-level function, so the store hands the same selector back on every render and
+// the screen re-renders only when its field changes.
+import { useSyncExternalStore } from "react";
+
+import type { OnlineSnapshot, OnlineStore } from "../../campaign/online";
+
+export function useStoreValue<T>(store: OnlineStore, pick: (snapshot: OnlineSnapshot) => T): T {
+  const selected = store.select(pick);
+  return useSyncExternalStore(selected.subscribe, selected.getSnapshot);
+}
+
+export const roomOf = (snapshot: OnlineSnapshot) => snapshot.room;
+export const statusOfSnapshot = (snapshot: OnlineSnapshot) => snapshot.status;
+export const seatOfSnapshot = (snapshot: OnlineSnapshot) => snapshot.seat;
+export const blockedOf = (snapshot: OnlineSnapshot) => snapshot.blocked;

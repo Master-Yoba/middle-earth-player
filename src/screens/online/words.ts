@@ -24,6 +24,7 @@ export const SIGN_IN_BODY = "An online table needs an account, so the table know
 export const SIGN_IN_PRIVACY = "The server keeps the id that Google or Discord gives it and your display name. It keeps no email and no picture.";
 export const SIGN_IN_INVITE_BODY = "An online table needs an account, so the table knows who sits where. You come back to this table.";
 export const SIGN_IN_CLOSE = "Not now";
+export const SIGN_IN_BUTTON = "Sign in";
 
 // --- The display name ---
 export const NAME_TITLE = "Pick a display name";

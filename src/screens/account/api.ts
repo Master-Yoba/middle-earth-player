@@ -5,7 +5,7 @@ import type { PostOutcome, PostRequest } from "../../campaign/feats/share/post.t
 import { parseFileHeaders, parseGrant, parseJoined, parseLink, parsePostAnswer, parsePosts, parseProfile, parseTables, parseTicket, parseWho, type Grant, type Profile, type TableRow, type Ticket } from "./answers";
 import type { FeatRow, PrintedTick } from "../data/feat-merge";
 import { asRecord, parseFeatRows, parseSaveField, type SaveFacts } from "./facts";
-import { ACCOUNT_HOST } from "./host";
+import { accountOrigin } from "./host";
 import type { AccountIo, AccountResponse } from "./io";
 import { forgetLivePosts } from "./live-posts";
 import type { Stored } from "./stored";
@@ -61,7 +61,7 @@ async function send(io: AccountIo, call: Call, signal: AbortSignal): Promise<Acc
     if (call.token) headers["authorization"] = `Bearer ${call.token}`;
     if (call.json !== undefined) headers["content-type"] = "application/json";
     const body = call.json !== undefined ? JSON.stringify(call.json) : call.bytes;
-    return await io.fetch(`${ACCOUNT_HOST}${call.route}`, { method: call.method, headers, ...(body !== undefined ? { body } : {}), signal });
+    return await io.fetch(`${accountOrigin()}${call.route}`, { method: call.method, headers, ...(body !== undefined ? { body } : {}), signal });
   } catch {
     return "offline";
   }

@@ -3,7 +3,7 @@
 // the header of the ticket request, `src/screens/account/api.ts`). Nothing is queued: a socket that does not open is a rejection, and the link waits and asks again.
 import type { LinkSocket, OpenSocket } from "../../campaign/online/session";
 import { askTicket, type Refusal, type TicketFor } from "../account/api";
-import { onlinePlayLive, ROOM_HOST } from "../account/host";
+import { onlinePlayLive, roomOrigin } from "../account/host";
 import type { AccountIo } from "../account/io";
 
 /** How long a socket may take to open before it is closed and the link tries again. */
@@ -21,7 +21,7 @@ export interface SocketLike {
 export type SocketConstructor = new (url: string) => SocketLike;
 
 /** The address a ticket opens: `/open` for a host's first socket, `/room/<code>` for any other (`rooms/worker.ts`). */
-export function socketUrl(request: TicketFor, ticket: string, host: string = ROOM_HOST): string {
+export function socketUrl(request: TicketFor, ticket: string, host: string = roomOrigin()): string {
   const path = request.purpose === "open" ? "/open" : `/room/${encodeURIComponent(request.room)}`;
   return `${host}${path}?ticket=${encodeURIComponent(ticket)}`;
 }

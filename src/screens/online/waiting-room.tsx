@@ -1,0 +1,95 @@
+// The online table's place, `/online/<code>` (docs/architecture.md, Online session, The screens; docs/brief.md, Screens): it makes the table's store, connects it and says what the connection is doing. While the room is in its
+// lobby it shows the waiting room (lobby-view.tsx); a refused ticket opens the sheet that fixes it (sign in, a display name); a place that ended says why. Once the room has dealt it shows the stub line that the table's own screen replaces.
+import { useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+
+import { onlineConfig, type OnlineStore } from "../../campaign/online";
+import { useDatabases } from "../data/databases";
+import { BodyText, NavBar, PrimaryButton, Screen } from "../kit/chrome";
+import { goBack } from "../nav/go-back";
+import { LobbyView } from "./lobby-view";
+import { nonceOf } from "./open-table";
+import { NameSheet, SignInSheet } from "./sheets";
+import { openTable } from "./table";
+import { useOnlineAccount } from "./use-account";
+import { useClaimReturn } from "./use-return";
+import { blockedOf, roomOf, seatOfSnapshot, statusOfSnapshot, useStoreValue } from "./use-store-value";
+import { finishInviteReturn } from "./return";
+import { blockedWords, CONNECTING_LINE, DROPPED_LINE, endedWords, NAME_BODY, NAME_TITLE, SIGN_IN_BUTTON, SIGN_IN_INVITE_BODY, TABLE_STARTING, UPDATE_LINE } from "./words";
+import { worldForCatalog } from "./world-for";
+
+function Frame({ children }: { children: string }) {
+  const router = useRouter();
+  return (
+    <Screen testID="online-table">
+      <NavBar backLabel="Scenarios" backTestID="online-table-back" onBack={() => goBack(router, "/scenarios")} />
+      <BodyText className="mt-4" testID="online-table-line">
+        {children}
+      </BodyText>
+    </Screen>
+  );
+}
+
+export function WaitingRoom({ code }: { code: string }) {
+  const { user, catalog } = useDatabases();
+  const { io } = useOnlineAccount();
+  const [store] = useState(() => openTable({ user, io, code, config: onlineConfig({ worldFor: worldForCatalog(catalog), nonce: nonceOf(io.random(9)) }) }));
+  return store ? <Room store={store} code={code} /> : null;
+}
+
+function Room({ store, code }: { store: OnlineStore; code: string }) {
+  const router = useRouter();
+  const { io, state } = useOnlineAccount();
+  const room = useStoreValue(store, roomOf);
+  const status = useStoreValue(store, statusOfSnapshot);
+  const seat = useStoreValue(store, seatOfSnapshot);
+  const blocked = useStoreValue(store, blockedOf);
+  const [sheet, setSheet] = useState<"sign-in" | "name" | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
+  const signedIn = state.kind === "signed-in";
+
+  // The store connects once for this screen's key; a screen shown again by React Activity finds it running.
+  useEffect(() => {
+    store.start();
+  }, [store]);
+  // A ticket asked before the saved sign-in was read comes back unauthorized: it goes again once the player is known to be signed in.
+  useEffect(() => {
+    if (blocked === "unauthorized" && signedIn) store.start();
+  }, [blocked, signedIn, store]);
+  // The sign-in's browser page comes back to this address with a claim.
+  useClaimReturn(
+    (claim) => {
+      void finishInviteReturn(io, claim).then((done) => setSaid(done?.failed ? done.text : null));
+    },
+    () => router.replace({ pathname: "/online/[code]", params: { code } }),
+  );
+
+  if (blocked === "unauthorized" || blocked === "no_name") {
+    const signIn = blocked === "unauthorized";
+    return (
+      <Screen testID="online-table">
+        <NavBar backLabel="Scenarios" backTestID="online-table-back" onBack={() => goBack(router, "/scenarios")} />
+        <BodyText className="mt-4" testID="online-table-line">
+          {signIn ? SIGN_IN_INVITE_BODY : NAME_BODY}
+        </BodyText>
+        {said ? (
+          <BodyText tone="danger" className="mt-3" testID="online-return-said">
+            {said}
+          </BodyText>
+        ) : null}
+        <PrimaryButton testID="online-fix" label={signIn ? SIGN_IN_BUTTON : NAME_TITLE} onPress={() => setSheet(signIn ? "sign-in" : "name")} />
+        <SignInSheet visible={sheet === "sign-in"} onClose={() => setSheet(null)} io={io} purpose={{ kind: "invite", code }} onSignedIn={() => (setSheet(null), store.start())} />
+        <NameSheet visible={sheet === "name"} onClose={() => setSheet(null)} io={io} onSaved={() => (setSheet(null), store.start())} />
+      </Screen>
+    );
+  }
+  if (blocked !== null) return <Frame>{blockedWords(blocked)}</Frame>;
+  if (status.kind === "ended") return <Frame>{endedWords(status.reason)}</Frame>;
+  if (status.kind === "update") return <Frame>{UPDATE_LINE}</Frame>;
+  if (room === null) return <Frame>{status.kind === "disconnected" ? DROPPED_LINE : CONNECTING_LINE}</Frame>;
+  if (room.phase !== "lobby" || status.kind !== "lobby") {
+    // Dropped in the lobby: the screen stays and says so. Dealt or over: the table's own screen is the next part.
+    return room.phase === "lobby" ? <LobbyView store={store} code={code} room={room} seat={seat} dropped /> : <Frame>{TABLE_STARTING}</Frame>;
+  }
+  return <LobbyView store={store} code={code} room={room} seat={seat} dropped={false} />;
+}

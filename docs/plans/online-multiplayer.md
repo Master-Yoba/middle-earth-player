@@ -254,7 +254,7 @@ Exit: a test plays two sessions against a room double through a refused move, a 
 
 ## 9. A private table, from briefing to result
 
-The first step two people can play, on every platform. The plumbing is built and off (the store, the socket opener, the table's copy in `user.db`, the account client's calls, the sign-in's return place, the desktop policy and the fault report route); the screens below are not built.
+The first step two people can play, on every platform. The plumbing is built and off (the store, the socket opener, the table's copy in `user.db`, the account client's calls, the sign-in's return place, the desktop policy and the fault report route); the briefing's Online choice, the sign-in and display-name sheets, the waiting room (private tables only) and Join with a link are built; the table screen, the Online tables list, the result, public tables, the Android app link and the iOS Open in the app page are not.
 
 - **Briefing.** The standalone briefing's seat choice gains Online beside True solo and Two-handed (`docs/brief.md`, Screens). With Online the host picks the difficulty, one deck, public or private and the table options, then Open table.
 - **Sign-in sheet.** A signed-out player gets it here, then returns to the briefing with every choice kept. The first time, the display name.

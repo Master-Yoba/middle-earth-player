@@ -1,10 +1,10 @@
 // The claim a sign-in's browser hands back in the address of an online place (docs/architecture.md, Online session, The sign-in's return): taken once, removed from the address, and given to `run`. A reload or Back never
-// claims twice (`takeOnce`). The same rules as the Saves page's (settings/online-save/claim.ts).
+// claims twice (`takeOnce`). The same rules as the Saves page's (account/address-claim.ts).
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useEffectEvent } from "react";
 import { Platform } from "react-native";
 
-import { claimParam, removeClaim, takeOnce } from "../settings/online-save/claim";
+import { claimParam, removeClaim, takeOnce } from "../account/address-claim";
 
 /** Runs `run` with the claim of the page's address, once, and takes the claim out of the address. `replacePage` is the page's own route without the claim; it is used on the web. */
 export function useClaimReturn(run: (claim: string) => void, replacePage: () => void): void {

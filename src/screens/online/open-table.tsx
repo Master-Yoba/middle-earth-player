@@ -23,7 +23,7 @@ import { blockedWords, CANCEL_OPEN, OPEN_HANDS_HELP, OPEN_HANDS_LABEL, OPEN_NOTE
 import { worldForCatalog } from "./world-for";
 
 /** A random text for the session: a message id is never the same as one an earlier session of this seat sent. */
-const nonceOf = (bytes: Uint8Array): string => [...bytes].map((byte) => byte.toString(36)).join("");
+export const nonceOf = (bytes: Uint8Array): string => [...bytes].map((byte) => byte.toString(36)).join("");
 
 export type TableOptions = { openHands: boolean; spectators: boolean };
 

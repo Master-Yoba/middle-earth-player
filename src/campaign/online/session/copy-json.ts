@@ -16,6 +16,7 @@ const shape = z.strictObject({
   room: RoomCodeSchema,
   seat: SeatSchema,
   deal: DealSchema,
+  game: z.strictObject({ scenarioId: z.string().max(64), difficulty: z.string().max(32).nullable() }),
   base: BaseSchema.nullable(),
   entries: z.array(EntrySchema).max(MAX_ENTRIES),
   active: z.unknown(),
@@ -37,7 +38,7 @@ export function parseStoredCopy(value: unknown): StoredCopy | null {
     if (!active) return null;
     const from = row.from == null ? undefined : (parseRebase(row.from) ?? null);
     if (from === null) return null;
-    return { version: 1, room: row.room, seat: row.seat, deal: row.deal, base: row.base, entries: row.entries, active: from ? { ...active, from } : active, setFrom: row.setFrom };
+    return { version: 1, room: row.room, seat: row.seat, deal: row.deal, game: row.game, base: row.base, entries: row.entries, active: from ? { ...active, from } : active, setFrom: row.setFrom };
   } catch {
     return null;
   }

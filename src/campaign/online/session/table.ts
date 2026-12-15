@@ -2,7 +2,7 @@
 import type { Base, Deal, Seat, Stamp } from "../protocol/index.ts";
 
 import { openBase, freshActive, rebasedActive } from "./base.ts";
-import type { StoredCopy } from "./copy.ts";
+import type { GameName, StoredCopy } from "./copy.ts";
 import type { Fault, Session, SessionConfig } from "./types.ts";
 
 /** The session before any socket: it has no table until the room says the game is dealt (or a copy brings the deal). */
@@ -26,7 +26,7 @@ export const stampOf = (config: SessionConfig): Stamp => ({ engine: config.stamp
 export const fault = (s: Session, found: Fault): Session => (s.faults.some((one) => one.kind === found.kind && one.n === found.n) ? s : { ...s, faults: [...s.faults, found] });
 
 /** A table that opens on a deal, or on a repair's state copy of it, with an empty log. A deal the session cannot open, or a copy that fails the check, stops it and says why. */
-export function startOver(s: Session, deal: Deal, base: Base | null): Session {
+export function startOver(s: Session, deal: Deal, base: Base | null, game?: GameName): Session {
   const common = { ...s, deal, entries: [], pending: null, stack: [], tail: {}, held: null, rebuilding: false, replay: null, mismatchAt: null, reported: false, repair: null, copySent: null };
   if (base) {
     const opened = openBase(base, s.config);
@@ -34,7 +34,7 @@ export function startOver(s: Session, deal: Deal, base: Base | null): Session {
     return { ...common, base, start: opened.state, startN: base.n, applied: base.n, confirmed: opened.state, shown: opened.state, active: rebasedActive(s.config, deal.seed, opened), setFrom: 0 };
   }
   try {
-    const opened = s.config.open(deal, s.room);
+    const opened = s.config.open(deal, s.room, game);
     return { ...common, base: null, start: opened, startN: 0, applied: 0, confirmed: opened, shown: opened, active: freshActive(s.config, deal.seed), setFrom: null };
   } catch (error) {
     return fault({ ...common, start: null, startN: 0, base: null, applied: 0, confirmed: null, shown: null, active: null, stop: "check" }, { kind: "open", n: null, reason: error instanceof Error ? error.message : String(error) });
@@ -56,6 +56,6 @@ export function sameDeal(a: Deal | null, b: Deal): boolean {
 /** The session a stored copy gives: the deal and the base are opened, the entries wait to be applied, and nothing is trusted until the room answers the resume. */
 export function sessionFromCopy(config: SessionConfig, copy: StoredCopy): Session {
   const empty = { ...emptySession(config), seat: copy.seat as Seat };
-  const started = startOver(empty, copy.deal, copy.base);
+  const started = startOver(empty, copy.deal, copy.base, copy.game);
   return { ...started, entries: copy.entries, rebuilding: false, setFrom: copy.setFrom };
 }

@@ -29,6 +29,15 @@ describe("the configuration of an online table", () => {
     expect(config.expected.scenarioId).toBe("the-hunt-for-gollum");
   });
 
+  it("takes the scenario and difficulty of a table opened from a stored copy from the copy's name of the game, and the room's picture wins when there is one", () => {
+    const asked: string[] = [];
+    const config = onlineConfig({ worldFor: (id) => (asked.push(id), null), nonce: "n" });
+    expect(() => config.open({ decks: [deck, deck], seed: 1 }, null, { scenarioId: "the-hunt-for-gollum", difficulty: "Nightmare" })).toThrow("not on this device");
+    expect(config.expected.scenarioId).toBe("the-hunt-for-gollum");
+    expect(() => config.open({ decks: [deck, deck], seed: 1 }, { scenarioId: "a-shadow-of-the-past", difficulty: "Easy" } as RoomView, { scenarioId: "the-hunt-for-gollum", difficulty: "Nightmare" })).toThrow("not on this device");
+    expect(asked).toEqual(["the-hunt-for-gollum", "a-shadow-of-the-past"]);
+  });
+
   it("makes the loadout of two decks with the first seat's Ring-bearer", () => {
     const loadout = onlineLoadout("a-shadow-of-the-past", "Easy", [{ ...deck, ringBearer: "09001" }, deck]);
     expect(loadout.ringBearer).toBe("09001");

@@ -101,6 +101,8 @@ describe("the copy the device keeps", () => {
     expect(copy.entries).toHaveLength(6);
     expect(copy.seat).toBe(1);
     expect(copy.base).toBeNull();
+    // The copy names the game, so a table opened from it (before the room's picture arrives) deals the same scenario and difficulty.
+    expect(copy.game).toEqual({ scenarioId: a.session.room!.scenarioId, difficulty: a.session.room!.difficulty });
     expect(copy.active.intents.map((intent) => intent.type)).toEqual(["Keep", "Keep", "Pass", "Pass", "Pass", "Pass"]);
     // The copy's `active` is a local game: the local replay gives the table the online session has.
     const start = encounterStart(kit.world, 2, copy.deal.seed);

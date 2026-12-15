@@ -11,6 +11,7 @@ import { dealtCodes, worldHash, type World } from "../world.ts";
 
 import { OnlineDeckSchema, seatOfOnlineDeck, type OnlineDeck } from "./deck.ts";
 import type { Deal, OpenSpec, Options, RoomView } from "./protocol/index.ts";
+import type { GameName } from "./session/copy.ts";
 import type { SessionConfig } from "./session/types.ts";
 
 /** The world of a scenario with these cards loaded (the screens' `loadWorld` over the catalog). */
@@ -46,11 +47,12 @@ export function onlineConfig(deps: OnlineConfigDeps): SessionConfig {
     },
     nonce: deps.nonce,
     ...(deps.openSpec ? { openSpec: deps.openSpec } : {}),
-    open(deal: Deal, room: RoomView | null): ScenarioState {
-      // A guest learns the scenario and its difficulty from the room's picture, which comes with the deal.
-      if (room) {
-        held.scenarioId = room.scenarioId;
-        held.difficulty = difficultyOfRoom(room.difficulty);
+    open(deal: Deal, room: RoomView | null, game?: GameName): ScenarioState {
+      // A guest learns the scenario and its difficulty from the room's picture, which comes with the deal; a table opened from a stored copy has the copy's name of the game instead.
+      const named = room ?? game;
+      if (named) {
+        held.scenarioId = named.scenarioId;
+        held.difficulty = difficultyOfRoom(named.difficulty);
       }
       const decks = deal.decks.map((deck) => OnlineDeckSchema.safeParse(deck));
       const first = decks[0];

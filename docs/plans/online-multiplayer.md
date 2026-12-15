@@ -194,7 +194,7 @@ Exit: a phone build and a desktop app of the last release each take an update an
 
 ## 6. Account server: name, public id and the room's routes
 
-Not built. A table needs a name for each player; a profile will need an id.
+Built (`docs/architecture.md`, Accounts, Online tables); the test target is not deployed. A table needs a name for each player; a profile will need an id.
 
 - **Display name.** The player picks it at the first online action and can change it, within the rule of Decisions. The server stores it and deletes it with the account.
 - **Public player id.** A random id for each account, which is neither the account id nor the provider's id. Every message that names a player carries it with the display name.

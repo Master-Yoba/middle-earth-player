@@ -91,5 +91,5 @@ export interface Context {
 
 /** The desktop app's origin (desktop/identity.ts), the second origin CORS allows. The phone sends none. */
 export const DESKTOP_ORIGIN = "app://middle-earth-player";
-/** Where `return=app` goes: the Saves page, opened through the app's scheme. */
-export const APP_RETURN = "middleearthplayer://settings/saves";
+/** The app's scheme: `return=app` goes to a route of the app after it (accounts/return-place.ts), the Saves page when the sign-in names no place. */
+export const APP_SCHEME = "middleearthplayer://";

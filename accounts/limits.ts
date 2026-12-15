@@ -37,6 +37,17 @@ export const RATES = {
   share: { max: 3, windowMs: HOUR },
   link: { max: 20, windowMs: HOUR },
   join: { max: 10, windowMs: HOUR },
+  /** Reads of the player's profile (`GET /profile`) and of their tables (`GET /rooms`): a screen that opens often. */
+  profile: { max: 300, windowMs: HOUR },
+  rooms: { max: 300, windowMs: HOUR },
+  /** Display-name changes that reached the store, refused ones too (accounts/routes-profile.ts). */
+  name: { max: 30, windowMs: HOUR },
+  /** Tickets of either purpose (accounts/routes-rooms.ts). */
+  ticket: { max: 60, windowMs: HOUR },
+  /** Tickets that open a room: twenty a day (a UTC day) for an account (docs/plans/online-multiplayer.md, Decisions, Limits of an account). */
+  opened: { max: 20, windowMs: DAY },
+  /** Wrong room codes the room server reports for an account (`RoomDesk.recordWrongCode`): ten in ten minutes, then a join ticket is refused. */
+  wrongCode: { max: 10, windowMs: 10 * MINUTE },
 } as const satisfies Record<string, Rate>;
 export type RateKind = keyof typeof RATES;
 
@@ -51,3 +62,15 @@ export const FEAT_EPOCH = Date.UTC(2020, 0, 1);
 
 /** The most game rows one upload hands to the stats Worker (accounts/save-games.ts): the newest games, so an upload makes a bounded number of service calls (`MAX_BATCH` rows each). A player's real save holds a few hundred. */
 export const MAX_STATS_ROWS = 2000;
+
+/** The most rooms one account hosts that are not closed (the table of rooms counts them; a room's first write is refused at this number). */
+export const MAX_OPEN_ROOMS = 5;
+/** How long a socket ticket lives (accounts/store-tickets.ts). It is redeemed once. */
+export const TICKET_MS = 60 * SECOND;
+/** The length of a display name, in characters (accounts/name-rules.ts). */
+export const NAME_MIN = 3;
+export const NAME_MAX = 20;
+/** The time a display name stays after a change before it may change again. The first pick is free: it does not start the time. */
+export const NAME_CHANGE_MS = 7 * DAY;
+/** How long a room's row outlives its last write. The room server deletes its rooms after 30 days with no move and removes the row then; this is the daily run's backstop. */
+export const ROOM_ROW_MS = 31 * DAY;

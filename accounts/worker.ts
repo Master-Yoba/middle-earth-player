@@ -1,6 +1,6 @@
 // The account server: a Cloudflare Worker at account.ringsplayer.app (docs/architecture.md, Accounts) that signs a player in with Google or Discord and keeps one online copy of their
-// saves. It is called by the app's Saves page and nowhere else. D1 holds the rows, R2 the files; it stores no email, no name and no picture, sets no cookie and keeps no request log
-// (wrangler.toml). A Worker module exports its handlers and nothing else, so each route is in its own file.
+// saves and the tables of online play. It is called by the app and, through the `RoomDesk` entrypoint, by the room server. D1 holds the rows, R2 the files; it stores no email and no provider name (the display name is
+// the player's own pick), sets no cookie and keeps no request log (wrangler.toml). A Worker module exports its handlers, the scheduled run and its entrypoint classes, so each route is in its own file.
 import type { Call } from "./auth.ts";
 import { originAllowed, preflight, withCors } from "./cors.ts";
 import type { Context, Env } from "./env.ts";
@@ -13,11 +13,16 @@ import { deleteAccount, join } from "./routes-account.ts";
 import { readFeatsForBot } from "./routes-bot.ts";
 import { postFeats } from "./routes-feats.ts";
 import { livePosts, postToDiscord, removeFromDiscord } from "./routes-post.ts";
+import { getProfile, putName } from "./routes-profile.ts";
+import { askTicket, getRooms } from "./routes-rooms.ts";
 import { getFacts, getFile, getPrevious, putFile } from "./routes-save.ts";
 import { createFromGrant, makeLink, signOut, whoAmI } from "./routes-session.ts";
 import { callback, proceed, signIn } from "./routes-signin.ts";
 import { purgePending } from "./store-pending.ts";
+import { purgeRooms } from "./store-rooms.ts";
 import { purgeSafetyCopies } from "./store-saves.ts";
+
+export { RoomDesk } from "./room-desk.ts";
 
 type Handler = (call: Call) => Promise<Response>;
 
@@ -34,6 +39,10 @@ const API: Record<string, Partial<Record<string, Handler>>> = {
   "/save": { GET: getFacts, PUT: putFile },
   "/save/file": { GET: getFile },
   "/save/previous": { GET: getPrevious },
+  "/profile": { GET: getProfile },
+  "/profile/name": { PUT: putName },
+  "/rooms": { GET: getRooms },
+  "/rooms/ticket": { POST: askTicket },
 };
 
 // The routes a browser is sent to, not called from a page: a top-level navigation has no CORS origin to check. `/continue` is the confirm page's own form, which posts from this origin.
@@ -89,6 +98,6 @@ export default {
   /** The daily run (wrangler.toml, `triggers`): deletes what expired, so no row or file outlives its time. */
   async scheduled(_event: unknown, env: Env, context: Context): Promise<void> {
     const now = Date.now();
-    context.waitUntil(Promise.all([purgePending(env.DB, now), purgeRates(env.DB, now), purgeSafetyCopies(env, now)]));
+    context.waitUntil(Promise.all([purgePending(env.DB, now), purgeRates(env.DB, now), purgeRooms(env.DB, now), purgeSafetyCopies(env, now)]));
   },
 };

@@ -5,6 +5,7 @@
 # and a post there answers `unavailable`. STATS, the service binding to the stats Worker's `Ingest` class (stats/ingest.ts), on both targets, each to the stats Worker of its own target (the test target's games go to the
 # stats test database, never to the permanent one). Unbound, an upload's games are not read (accounts/save-games.ts). Secrets (wrangler secret put <NAME> [--env production]; the values are never in this file): GOOGLE_CLIENT_SECRET, DISCORD_CLIENT_SECRET, GRANT_KEY (a long random string that seals
 # the sign-in's label while the app collects it) and FEATS_READ_KEY (a long random string; on production the same value as the bot's ACCOUNTS_READ_KEY, which the bot's /feats command reads an account's feats with; the test target has its own value, no bot reads it).
+# The Worker also exports `RoomDesk` (accounts/room-desk.ts), an RPC class for the room server's service binding. Nothing binds it yet: the room server's Worker does not exist, and a binding to a Worker that does not exist fails the deploy.
 # The user creates the databases and buckets named below before the first deploy and puts each database id here (docs/development.md, The account server on Cloudflare).
 name = "middle-earth-accounts"
 main = "worker.ts"

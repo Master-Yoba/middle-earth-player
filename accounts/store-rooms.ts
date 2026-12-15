@@ -1,0 +1,155 @@
+// The table of rooms in D1 (migrations/0008_rooms.sql): one row for each room with its seats, written by the room server through `RoomDesk` (room-desk.ts) and read for the player's own tables. A row holds what the
+// lobby and the Scenarios tab show and nothing else: no intent, no deck, no chat. The seats name accounts; a message outside this server names the public id (store-profiles.ts).
+import type { D1Db } from "./env.ts";
+import { MAX_OPEN_ROOMS, ROOM_ROW_MS } from "./limits.ts";
+import { isRoomCode } from "./room-code.ts";
+import { accountOfPublicId } from "./store-profiles.ts";
+
+export const ROOM_STATES = ["open", "full", "playing", "closed"] as const;
+export type RoomState = (typeof ROOM_STATES)[number];
+
+/** What the room server writes for a room: the whole row, so a write is the same whatever came before it. `seats` are public ids, the host's first. */
+export interface RoomWrite {
+  code: string;
+  state: RoomState;
+  seats: string[];
+  isPublic: boolean;
+  scenarioId: string;
+  difficulty: string | null;
+  hostConnected: boolean;
+}
+
+export type WriteOutcome = { ok: true } | { ok: false; reason: "bad_row" | "unknown_player" | "too_many_rooms" | "host_changed" };
+
+const PUBLIC_ID = /^[A-Za-z0-9_-]{22}$/;
+const SCENARIO = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const DIFFICULTY = /^[A-Za-z0-9 _-]{1,24}$/;
+
+/** The row a value says, or null when it is not one. The room server is trusted, but a call is checked as a request is. */
+export function readRoomWrite(value: unknown): RoomWrite | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  const row = value as Record<string, unknown>;
+  const { code, state, seats, isPublic, scenarioId, difficulty, hostConnected } = row;
+  if (!isRoomCode(code) || typeof state !== "string" || !(ROOM_STATES as readonly string[]).includes(state)) return null;
+  if (!Array.isArray(seats) || seats.length < 1 || seats.length > 2 || seats.some((id) => typeof id !== "string" || !PUBLIC_ID.test(id)) || new Set(seats).size !== seats.length) return null;
+  if (typeof isPublic !== "boolean" || typeof hostConnected !== "boolean") return null;
+  if (typeof scenarioId !== "string" || !SCENARIO.test(scenarioId)) return null;
+  if (difficulty !== null && (typeof difficulty !== "string" || !DIFFICULTY.test(difficulty))) return null;
+  return { code, state: state as RoomState, seats: seats as string[], isPublic, scenarioId, difficulty, hostConnected };
+}
+
+/** How many rooms the account hosts that are not closed. */
+export async function hostedOpen(db: D1Db, accountId: string): Promise<number> {
+  const row = await db
+    .prepare("SELECT COUNT(*) AS total FROM room_seats JOIN rooms ON rooms.code = room_seats.room_code WHERE room_seats.account_id = ? AND room_seats.seat = 0 AND rooms.state <> 'closed'")
+    .bind(accountId)
+    .first<{ total: number }>();
+  return row?.total ?? 0;
+}
+
+/**
+ * Writes a room: creates it or replaces its row and its seats in one batch. The first write of a room (not a closed one) is refused when the host is at `MAX_OPEN_ROOMS`, so a burst of tickets cannot open more.
+ * The host of a room does not change: a later write whose first seat is another player is refused. A public id that no account holds is refused.
+ */
+export async function writeRoom(db: D1Db, row: RoomWrite, now: number): Promise<WriteOutcome> {
+  const accounts: string[] = [];
+  for (const publicId of row.seats) {
+    const accountId = await accountOfPublicId(db, publicId);
+    if (!accountId) return { ok: false, reason: "unknown_player" };
+    accounts.push(accountId);
+  }
+  const host = accounts[0] ?? "";
+  const existing = await db.prepare("SELECT 1 AS found FROM rooms WHERE code = ?").bind(row.code).first<{ found: number }>();
+  if (existing) {
+    const first = await db.prepare("SELECT account_id FROM room_seats WHERE room_code = ? AND seat = 0").bind(row.code).first<{ account_id: string }>();
+    if (row.state !== "closed" && first?.account_id !== host) return { ok: false, reason: "host_changed" };
+  } else if (row.state !== "closed" && (await hostedOpen(db, host)) >= MAX_OPEN_ROOMS) {
+    return { ok: false, reason: "too_many_rooms" };
+  }
+  await db.batch([
+    db
+      .prepare(
+        "INSERT INTO rooms (code, state, is_public, scenario_id, difficulty, host_connected, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (code) DO UPDATE SET state = excluded.state, is_public = excluded.is_public, scenario_id = excluded.scenario_id, difficulty = excluded.difficulty, host_connected = excluded.host_connected, updated_at = excluded.updated_at",
+      )
+      .bind(row.code, row.state, row.isPublic ? 1 : 0, row.scenarioId, row.difficulty, row.hostConnected ? 1 : 0, now, now),
+    db.prepare("DELETE FROM room_seats WHERE room_code = ?").bind(row.code),
+    ...accounts.map((accountId, seat) => db.prepare("INSERT INTO room_seats (room_code, seat, account_id) VALUES (?, ?, ?)").bind(row.code, seat, accountId)),
+  ]);
+  return { ok: true };
+}
+
+/** Deletes a room's row and its seats. False when there was none. */
+export async function deleteRoom(db: D1Db, code: string): Promise<boolean> {
+  const results = await db.batch([db.prepare("DELETE FROM room_seats WHERE room_code = ?").bind(code), db.prepare("DELETE FROM rooms WHERE code = ?").bind(code)]);
+  const rooms = results[1] as { meta: { changes: number } };
+  return rooms.meta.changes > 0;
+}
+
+/** The other player of a table: where they sit, their public id and the name they picked (null until they pick one). */
+export interface TableSeat {
+  seat: number;
+  publicId: string;
+  displayName: string | null;
+}
+
+export interface Table {
+  code: string;
+  state: RoomState;
+  isPublic: boolean;
+  scenarioId: string;
+  difficulty: string | null;
+  hostConnected: boolean;
+  updatedAt: number;
+  /** The seat the account holds. */
+  mySeat: number;
+  other: TableSeat | null;
+}
+
+interface TableRow {
+  code: string;
+  state: RoomState;
+  is_public: number;
+  scenario_id: string;
+  difficulty: string | null;
+  host_connected: number;
+  updated_at: number;
+  my_seat: number;
+}
+
+/** The most tables a list holds: a player hosts five and sits as a guest in a few more. */
+const MAX_TABLES = 50;
+
+/** The rooms where one of the seats is the account's and the state is not closed, newest first, each with the other seat. */
+export async function listTables(db: D1Db, accountId: string): Promise<Table[]> {
+  const rooms = await db
+    .prepare(
+      "SELECT rooms.code, rooms.state, rooms.is_public, rooms.scenario_id, rooms.difficulty, rooms.host_connected, rooms.updated_at, mine.seat AS my_seat FROM room_seats AS mine JOIN rooms ON rooms.code = mine.room_code WHERE mine.account_id = ? AND rooms.state <> 'closed' ORDER BY rooms.updated_at DESC, rooms.code LIMIT ?",
+    )
+    .bind(accountId, MAX_TABLES)
+    .all<TableRow>();
+  const others = await db
+    .prepare(
+      "SELECT room_seats.room_code, room_seats.seat, profiles.public_id, profiles.display_name FROM room_seats JOIN profiles ON profiles.account_id = room_seats.account_id WHERE room_seats.account_id <> ? AND room_seats.room_code IN (SELECT room_code FROM room_seats WHERE account_id = ?)",
+    )
+    .bind(accountId, accountId)
+    .all<{ room_code: string; seat: number; public_id: string; display_name: string | null }>();
+  const seatOf = new Map(others.results.map((other) => [other.room_code, { seat: other.seat, publicId: other.public_id, displayName: other.display_name }]));
+  return rooms.results.map((room) => ({
+    code: room.code,
+    state: room.state,
+    isPublic: room.is_public === 1,
+    scenarioId: room.scenario_id,
+    difficulty: room.difficulty,
+    hostConnected: room.host_connected === 1,
+    updatedAt: room.updated_at,
+    mySeat: room.my_seat,
+    other: seatOf.get(room.code) ?? null,
+  }));
+}
+
+/** The daily run's backstop: deletes the rows of rooms that nothing wrote for `ROOM_ROW_MS` (the room server deletes its own rooms and their rows well before). */
+export async function purgeRooms(db: D1Db, now: number): Promise<void> {
+  const cutoff = now - ROOM_ROW_MS;
+  await db.prepare("DELETE FROM room_seats WHERE room_code IN (SELECT code FROM rooms WHERE updated_at <= ?)").bind(cutoff).run();
+  await db.prepare("DELETE FROM rooms WHERE updated_at <= ?").bind(cutoff).run();
+}

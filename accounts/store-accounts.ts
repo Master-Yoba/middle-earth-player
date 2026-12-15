@@ -90,6 +90,11 @@ export function accountRows(db: D1Db, accountId: string): D1Statement[] {
     // A sign-in of one of its identities that nobody collected yet names the identity, not the account.
     db.prepare("DELETE FROM grants WHERE EXISTS (SELECT 1 FROM identities WHERE identities.account_id = ? AND identities.provider = grants.provider AND identities.provider_id = grants.provider_id)").bind(accountId),
     db.prepare("DELETE FROM identities WHERE account_id = ?").bind(accountId),
+    // The public side: tickets, the account's seats (a room left with no seat is deleted too), then its display name and public id.
+    db.prepare("DELETE FROM room_tickets WHERE account_id = ?").bind(accountId),
+    db.prepare("DELETE FROM room_seats WHERE account_id = ?").bind(accountId),
+    db.prepare("DELETE FROM rooms WHERE NOT EXISTS (SELECT 1 FROM room_seats WHERE room_seats.room_code = rooms.code)"),
+    db.prepare("DELETE FROM profiles WHERE account_id = ?").bind(accountId),
     db.prepare("DELETE FROM feats WHERE account_id = ?").bind(accountId),
     db.prepare("DELETE FROM feat_syncs WHERE account_id = ?").bind(accountId),
     db.prepare("DELETE FROM printed_ticks WHERE account_id = ?").bind(accountId),

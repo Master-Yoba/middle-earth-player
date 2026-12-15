@@ -1,0 +1,63 @@
+// The waiting room's picture and the check of two faces together (docs/brief.md, Screens).
+import { describe, expect, it } from "vitest";
+
+import { crossProblem, parseOnlineDeck } from "./deck.ts";
+import { lobbyOf } from "./lobby.ts";
+import type { Face, RoomView } from "./protocol/index.ts";
+
+const names: Record<string, string> = { a: "Aragorn", b: "Boromir", c: "Aragorn", u: "Unique Ally" };
+const nameOf = (code: string) => names[code] ?? code;
+const face = (heroes: string[], shared: string[] = []): Face => ({ heroes, threat: 20, shared });
+
+function room(seats: Partial<RoomView["seats"][number]>[]): RoomView {
+  return {
+    code: "C".repeat(22), phase: "lobby", scenarioId: "a-shadow-of-the-past", difficulty: "Normal", isPublic: false, options: { openHands: false, spectators: false },
+    seats: seats.map((seat, at) => ({ seat: at as 0 | 1, publicId: "A".repeat(21) + at, displayName: at === 0 ? "Frodo" : "Sam", ready: false, hasDeck: false, face: null, connected: true, ...seat })),
+    spectators: 0, stamp: { engine: 1, world: null }, last: 0, stopped: null, repair: null, proposal: null,
+  };
+}
+
+describe("two faces together", () => {
+  it("names a hero both seats play, by title", () => {
+    expect(crossProblem(face(["a"]), face(["c"]), nameOf)).toBe("Both of you play Aragorn. No two players use the same hero.");
+    expect(crossProblem(face(["a"]), face(["b"]), nameOf)).toBeNull();
+  });
+  it("names a card only one player may hold", () => {
+    expect(crossProblem(face(["a"], ["u"]), face(["b"], ["u"]), nameOf)).toBe("Unique Ally can be in the deck of one player only.");
+    expect(crossProblem(face(["a"], ["u"]), face(["b"]), nameOf)).toBeNull();
+  });
+});
+
+describe("the waiting room", () => {
+  it("holds Deal until a second player sits, both have a deck and both are ready", () => {
+    expect(lobbyOf(room([{}]), 0, nameOf)).toMatchObject({ canDeal: false, waiting: "Waiting for a second player.", seats: [{ you: true }, null] });
+    expect(lobbyOf(room([{}, {}]), 0, nameOf).waiting).toBe("Both players need a deck.");
+    const decks = [{ hasDeck: true, face: face(["a"]) }, { hasDeck: true, face: face(["b"]) }];
+    expect(lobbyOf(room(decks), 0, nameOf).waiting).toBe("Both players need to mark Ready.");
+    const ready = decks.map((seat) => ({ ...seat, ready: true }));
+    expect(lobbyOf(room(ready), 0, nameOf)).toMatchObject({ canDeal: true, waiting: null });
+  });
+
+  it("lets only the host deal, and a seat mark Ready only with a deck that fits the other's", () => {
+    const decks = [{ hasDeck: true, ready: true, face: face(["a"]) }, { hasDeck: true, ready: true, face: face(["b"]) }];
+    expect(lobbyOf(room(decks), 1, nameOf)).toMatchObject({ canDeal: false, canReady: true, mine: 1 });
+    expect(lobbyOf(room([{}, {}]), 0, nameOf).canReady).toBe(false);
+    const clash = [{ hasDeck: true, face: face(["a"]) }, { hasDeck: true, face: face(["c"]) }];
+    const held = lobbyOf(room(clash), 1, nameOf);
+    expect(held.canReady).toBe(false);
+    expect(held.problem).toContain("Aragorn");
+    expect(held.waiting).toBe(held.problem);
+  });
+
+  it("gives a spectator no seat of its own", () => {
+    expect(lobbyOf(room([{}, {}]), null, nameOf)).toMatchObject({ mine: null, canReady: false, canDeal: false });
+  });
+});
+
+describe("the deck on the wire", () => {
+  it("reads a deck and refuses a value that is not one", () => {
+    expect(parseOnlineDeck({ heroes: ["a"], deck: ["b"], side: [], ringBearer: null })).not.toBeNull();
+    expect(parseOnlineDeck({ heroes: [], deck: [], side: [], ringBearer: null })).toBeNull();
+    expect(parseOnlineDeck({ heroes: ["a"], deck: [], side: [], ringBearer: null, more: 1 })).toBeNull();
+  });
+});

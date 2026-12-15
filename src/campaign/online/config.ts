@@ -1,0 +1,73 @@
+// The session's configuration for a table of the app (docs/architecture.md, Online session, The configuration): the engine's context, the opening a deal makes, what a state copy must be, and the stamp this build replays on.
+// A table is made before its game is known: a host knows the scenario, a guest learns it from the room, and the cards of both decks are known only at the deal. The configuration therefore reads the world it holds now; `know` names
+// the scenario and difficulty when the room says them, and the deal (`open`) loads the world for the two decks' cards, the way a standalone deal loads it for the briefing's. Nothing here reads a catalog: `worldFor` does.
+import type { ReduceContext, ScenarioState } from "../../rules/engine/reduce.ts";
+import { startScenario } from "../../rules/engine/reduce.ts";
+import { ENGINE_VERSION } from "../../rules/engine/version.ts";
+import type { Difficulty } from "../../catalog/scenario-data.ts";
+import { storedSeat } from "../briefing.ts";
+import { contextOf } from "../session.ts";
+import { standaloneStart, type StandaloneLoadout } from "../standalone.ts";
+import { dealtCodes, worldHash, type World } from "../world.ts";
+
+import { OnlineDeckSchema, seatOfOnlineDeck, type OnlineDeck } from "./deck.ts";
+import type { Deal, OpenSpec } from "./protocol/index.ts";
+import type { SessionConfig } from "./session/types.ts";
+
+/** The world of a scenario with these cards loaded (the screens' `loadWorld` over the catalog). */
+export type WorldFor = (scenarioId: string, codes: readonly string[]) => World | null;
+
+/** The loadout of two decks: both seats' lists as dealt, the first seat's Ring-bearer slot. */
+export function onlineLoadout(scenarioId: string, difficulty: Difficulty, decks: readonly [OnlineDeck, OnlineDeck]): StandaloneLoadout {
+  return { scenarioId, difficulty, seats: decks.map((deck) => storedSeat(seatOfOnlineDeck(deck))), ringBearer: decks[0].ringBearer };
+}
+
+const NO_CONTEXT: ReduceContext = { effects: [], cards: new Map() };
+
+export type OnlineConfig = {
+  config: SessionConfig;
+  /** The room named the scenario and its difficulty (a guest learns them from `joined`). */
+  know(scenarioId: string, difficulty: Difficulty): void;
+};
+
+export type OnlineConfigDeps = { worldFor: WorldFor; nonce: string; openSpec?: OpenSpec; difficulty?: Difficulty };
+
+/** The configuration of one table. It holds the world of the last deal it opened. */
+export function onlineConfig(deps: OnlineConfigDeps): OnlineConfig {
+  const held = { scenarioId: deps.openSpec?.scenarioId ?? "", difficulty: deps.difficulty ?? ("Normal" as Difficulty), ctx: NO_CONTEXT, world: 0 };
+  const config: SessionConfig = {
+    get ctx() {
+      return held.ctx;
+    },
+    get expected() {
+      return { scenarioId: held.scenarioId, seatCount: 2 };
+    },
+    get stamp() {
+      return { engine: ENGINE_VERSION, world: held.world };
+    },
+    nonce: deps.nonce,
+    ...(deps.openSpec ? { openSpec: deps.openSpec } : {}),
+    open(deal: Deal): ScenarioState {
+      const decks = deal.decks.map((deck) => OnlineDeckSchema.safeParse(deck));
+      const first = decks[0];
+      const second = decks[1];
+      if (!first?.success || !second?.success) throw new Error("A deck of this table is not one this app can deal.");
+      const loadout = onlineLoadout(held.scenarioId, held.difficulty, [first.data, second.data]);
+      const world = deps.worldFor(held.scenarioId, dealtCodes(loadout));
+      if (!world) throw new Error("This scenario is not on this device.");
+      const ctx = contextOf(world);
+      const state = startScenario(standaloneStart(world, 2, loadout, deal.seed), ctx);
+      // The world the table replays on: the stamp and the rules context move together, and only after the opening worked.
+      held.ctx = ctx;
+      held.world = worldHash(world, dealtCodes(loadout));
+      return state;
+    },
+  };
+  return {
+    config,
+    know(scenarioId, difficulty) {
+      held.scenarioId = scenarioId;
+      held.difficulty = difficulty;
+    },
+  };
+}

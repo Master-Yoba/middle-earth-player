@@ -9,7 +9,7 @@ import { onlineKit, type Kit } from "../../../../test/harness/online/kit.ts";
 import type { RoomView } from "../protocol/index.ts";
 import { openSession, type LinkSocket, type StoredCopy } from "../session/index.ts";
 
-import { closeAllStores, holdStore, openStores, storeOf } from "./registry.ts";
+import { closeAllStores, holdStore, openStores, rekeyStore, storeOf } from "./registry.ts";
 import { createScheduler, FRAME_BUDGET_MS, type Clocks } from "./scheduler.ts";
 import { createOnlineStore, type OnlineStore } from "./store.ts";
 
@@ -333,6 +333,19 @@ describe("the registry", () => {
     closeAllStores();
     expect(storeOf("code-1")).toBeNull();
     expect(holdStore("code-1", make)).not.toBe(a);
+    closeAllStores();
+  });
+
+  it("moves a host's table from its first key to the room's code, and leaves a code that is held", () => {
+    closeAllStores();
+    const a = holdStore("new", () => rig().store);
+    rekeyStore("new", "code-3");
+    expect(storeOf("new")).toBeNull();
+    expect(storeOf("code-3")).toBe(a);
+    const b = holdStore("new", () => rig().store);
+    rekeyStore("new", "code-3");
+    expect(storeOf("code-3")).toBe(a);
+    expect(storeOf("new")).toBe(b);
     closeAllStores();
   });
 

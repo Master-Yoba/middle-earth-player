@@ -13,6 +13,14 @@ export function holdStore(code: string, make: () => OnlineStore): OnlineStore {
   return made;
 }
 
+/** A host's table is held by a key of its own until the room answers with its code; then it is held by the code, so the route of that code finds it. Does nothing when `from` holds none or `to` holds one already. */
+export function rekeyStore(from: string, to: string): void {
+  const held = open.get(from);
+  if (!held || open.has(to)) return;
+  open.delete(from);
+  open.set(to, held);
+}
+
 /** The store of `code` when it is open, or null. */
 export const storeOf = (code: string): OnlineStore | null => open.get(code) ?? null;
 

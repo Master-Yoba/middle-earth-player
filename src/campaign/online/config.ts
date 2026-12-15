@@ -25,8 +25,8 @@ export function onlineLoadout(scenarioId: string, difficulty: Difficulty, decks:
   return { scenarioId, difficulty, seats: decks.map((deck) => storedSeat({ ...seatOfOnlineDeck(deck), deckId: ONLINE_DECK_ID })), ringBearer: decks[0].ringBearer };
 }
 
-/** What a host says when it opens a room: the scenario and difficulty, this build's engine version, private or public and the table options. */
-export const openSpecOf = (scenarioId: string, difficulty: Difficulty, options: Options, isPublic = false): OpenSpec => ({ scenarioId, difficulty, engineVersion: ENGINE_VERSION, isPublic, options });
+/** What a host says when it opens a room: the scenario and difficulty, this build's engine version, private or public (and, for a public table, whether the bot announces it on Discord) and the table options. */
+export const openSpecOf = (scenarioId: string, difficulty: Difficulty, options: Options, isPublic = false, announce = false): OpenSpec => ({ scenarioId, difficulty, engineVersion: ENGINE_VERSION, isPublic, announce: isPublic && announce, options });
 
 /** The difficulty a room names, or Normal when it names none this build knows. */
 export const difficultyOfRoom = (name: string | null): Difficulty => ((DIFFICULTIES as readonly (string | null)[]).includes(name) ? (name as Difficulty) : "Normal");

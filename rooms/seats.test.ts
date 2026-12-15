@@ -17,7 +17,7 @@ describe("giving a seat", () => {
   });
 
   it("is refused for a spectator and once a seat was given", () => {
-    const { h, alice, bob } = startedGame({ spec: { scenarioId: "a-journey-to-rhosgobel", difficulty: "Normal", engineVersion: 27, isPublic: false, options: { openHands: false, spectators: true } } });
+    const { h, alice, bob } = startedGame({ spec: { scenarioId: "a-journey-to-rhosgobel", difficulty: "Normal", engineVersion: 27, isPublic: false, announce: false, options: { openHands: false, spectators: true } } });
     const eve = h.client("eve");
     h.connect(eve);
     h.say(eve, { type: "giveSeat" });

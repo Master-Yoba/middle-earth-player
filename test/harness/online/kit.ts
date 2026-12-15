@@ -23,7 +23,7 @@ export interface Kit {
 export async function onlineKit(scenarioId = SCENARIO): Promise<Kit> {
   const world = await encounterWorld(scenarioId);
   const ctx = world.contexts.strong;
-  const spec: OpenSpec = { scenarioId, difficulty: "Normal", engineVersion: ENGINE_VERSION, isPublic: false, options: { openHands: false, spectators: false } };
+  const spec: OpenSpec = { scenarioId, difficulty: "Normal", engineVersion: ENGINE_VERSION, isPublic: false, announce: false, options: { openHands: false, spectators: false } };
   const config = (name: string, patch: Partial<SessionConfig> = {}): SessionConfig => ({
     ctx,
     open: (deal) => startScenario(encounterStart(world, 2, deal.seed), ctx),

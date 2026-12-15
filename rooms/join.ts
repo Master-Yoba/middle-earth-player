@@ -53,6 +53,7 @@ function openRoom(room: RoomState, socket: string, asked: Extract<Connection, { 
     scenarioId: spec.scenarioId,
     difficulty: spec.difficulty,
     isPublic: spec.isPublic,
+    announce: spec.isPublic && spec.announce,
     options: spec.options,
     phase: "opening",
     seats: [host],

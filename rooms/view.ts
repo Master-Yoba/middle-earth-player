@@ -60,7 +60,21 @@ export function rowOf(room: RoomState): RoomRow | null {
   const head = room.head;
   if (!head) return null;
   const state = head.phase === "over" ? "closed" : head.phase === "playing" ? "playing" : head.seats.length === 2 ? "full" : "open";
-  return { code: head.code, state, seats: head.seats.map((record) => record.publicId), isPublic: head.isPublic, scenarioId: head.scenarioId, difficulty: head.difficulty, hostConnected: seatConnected(room, 0) };
+  const face = head.seats[0]?.face ?? null;
+  return {
+    code: head.code,
+    state,
+    seats: head.seats.map((record) => record.publicId),
+    isPublic: head.isPublic,
+    scenarioId: head.scenarioId,
+    difficulty: head.difficulty,
+    hostConnected: seatConnected(room, 0),
+    heroes: face ? [...face.heroes] : [],
+    threat: face?.threat ?? null,
+    options: { openHands: head.options.openHands, spectators: head.options.spectators },
+    engine: head.stamp.engine,
+    announce: head.announce === true,
+  };
 }
 
 export const sameRow = (a: RoomRow | null, b: RoomRow | null): boolean => a === b || (a !== null && b !== null && JSON.stringify(a) === JSON.stringify(b));

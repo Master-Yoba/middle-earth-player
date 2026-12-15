@@ -46,9 +46,16 @@ export const RATES = {
   ticket: { max: 60, windowMs: HOUR },
   /** Tickets that open a room: twenty a day (a UTC day) for an account (docs/plans/online-multiplayer.md, Decisions, Limits of an account). */
   opened: { max: 20, windowMs: DAY },
+  /** Reads of the public list (`GET /rooms/public`): the lobby asks every few seconds while it is open, so a long visit stays under it. */
+  lobby: { max: 1500, windowMs: HOUR },
+  /** Blocks and unblocks, and the list of blocks. */
+  block: { max: 120, windowMs: HOUR },
   /** Fault reports the room server hands on for an account (`RoomDesk.reportFault`): five a day. */
   report: { max: 5, windowMs: DAY },
   /** Wrong room codes the room server reports for an account (`RoomDesk.recordWrongCode`): ten in ten minutes, then a join ticket is refused. */
+  /** Reads of the invite page's preview (`GET /rooms/preview`): the page has no account, so one count is kept for all of them (accounts/routes-lobby.ts) and one for each room code. */
+  previewAll: { max: 1200, windowMs: MINUTE },
+  previewCode: { max: 30, windowMs: MINUTE },
   wrongCode: { max: 10, windowMs: 10 * MINUTE },
 } as const satisfies Record<string, Rate>;
 export type RateKind = keyof typeof RATES;
@@ -79,3 +86,10 @@ export const NAME_MAX = 20;
 export const NAME_CHANGE_MS = 7 * DAY;
 /** How long a room's row outlives its last write. The room server deletes its rooms after 30 days with no move and removes the row then; this is the daily run's backstop. */
 export const ROOM_ROW_MS = 31 * DAY;
+
+/** The most public tables one list answer holds (accounts/store-lobby.ts). The filters run in the app over this list, so it is also the most a player can filter. */
+export const MAX_PUBLIC_TABLES = 100;
+/** How long a table that filled stays in the public list, marked Just filled, so the rows do not jump while a player reads. */
+export const JUST_FILLED_MS = 2 * MINUTE;
+/** The most players one account blocks. */
+export const MAX_BLOCKS = 200;

@@ -31,6 +31,18 @@ describe("the face of a seat", () => {
     expect(h.last(bob, "room")?.room.seats[0]?.face?.threat).toBe(30);
   });
 
+  it("is written to the account server's row with the options, the stamp and the announce choice, a public table only", () => {
+    const h = new Harness();
+    const alice = h.client("alice");
+    h.connect(alice, { open: { ...SPEC, isPublic: true, announce: true, options: { openHands: true, spectators: false } } });
+    h.say(alice, { type: "deck", deck: DECK_A, face: FACE });
+    expect(h.rows.at(-1)).toMatchObject({ isPublic: true, announce: true, heroes: ["01001", "01002"], threat: 29, options: { openHands: true, spectators: false }, engine: SPEC.engineVersion });
+    const quiet = new Harness();
+    const bea = quiet.client("bea");
+    quiet.connect(bea, { open: { ...SPEC, isPublic: false, announce: true } });
+    expect(quiet.rows.at(-1)).toMatchObject({ isPublic: false, announce: false });
+  });
+
   it("is refused when it is not a face", () => {
     const { h, alice } = lobby();
     h.sayText(alice, JSON.stringify({ type: "deck", deck: DECK_A, face: { heroes: [], threat: 1, shared: [] } }));

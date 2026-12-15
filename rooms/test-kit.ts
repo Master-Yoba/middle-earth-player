@@ -232,7 +232,7 @@ function expectSame(a: unknown, b: unknown): void {
   if (left !== right) throw new Error(`storage differs from the state:\n  stored ${left.slice(0, 400)}\n  state  ${right.slice(0, 400)}`);
 }
 
-export const SPEC: OpenSpec = { scenarioId: "a-journey-to-rhosgobel", difficulty: "Normal", engineVersion: 27, isPublic: false, options: { openHands: false, spectators: false } };
+export const SPEC: OpenSpec = { scenarioId: "a-journey-to-rhosgobel", difficulty: "Normal", engineVersion: 27, isPublic: false, announce: false, options: { openHands: false, spectators: false } };
 export const DECK_A: Json = { heroes: ["a"] };
 export const DECK_B: Json = { heroes: ["b"] };
 

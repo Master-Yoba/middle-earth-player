@@ -43,6 +43,8 @@ export interface Head {
   scenarioId: string;
   difficulty: string | null;
   isPublic: boolean;
+  /** Whether the bot posts the table in the project's Discord channel while it waits for a player (a head stored before the post has none: off). */
+  announce?: boolean;
   options: Options;
   /** `opening` is in memory only: the room's row is not written yet. */
   phase: "opening" | "lobby" | "playing" | "over";
@@ -131,6 +133,13 @@ export interface RoomRow {
   scenarioId: string;
   difficulty: string | null;
   hostConnected: boolean;
+  /** The host's heroes (card codes) and starting threat as the host's deck face says: what a row of the public list shows. Empty and null before the host sent a deck. */
+  heroes: string[];
+  threat: number | null;
+  options: Options;
+  /** The engine version of the room's stamp: a player on an older app sees Update to join. */
+  engine: number;
+  announce: boolean;
 }
 
 /** What the room counts in Workers Analytics Engine: a number with no id. */

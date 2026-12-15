@@ -13,6 +13,8 @@ import { deleteAccount, join } from "./routes-account.ts";
 import { readFeatsForBot } from "./routes-bot.ts";
 import { postFeats } from "./routes-feats.ts";
 import { livePosts, postToDiscord, removeFromDiscord } from "./routes-post.ts";
+import { deleteBlock, getBlocks, postBlock } from "./routes-blocks.ts";
+import { getPreview, getPublic } from "./routes-lobby.ts";
 import { getProfile, putName } from "./routes-profile.ts";
 import { askTicket, getRooms } from "./routes-rooms.ts";
 import { getFacts, getFile, getPrevious, putFile } from "./routes-save.ts";
@@ -42,6 +44,9 @@ const API: Record<string, Partial<Record<string, Handler>>> = {
   "/profile": { GET: getProfile },
   "/profile/name": { PUT: putName },
   "/rooms": { GET: getRooms },
+  "/rooms/public": { GET: getPublic },
+  "/rooms/preview": { GET: getPreview },
+  "/blocks": { GET: getBlocks, POST: postBlock, DELETE: deleteBlock },
   "/rooms/ticket": { POST: askTicket },
 };
 

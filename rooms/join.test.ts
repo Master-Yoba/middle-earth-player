@@ -18,7 +18,7 @@ describe("opening a room", () => {
     h.rowOutcome = { ok: true };
     const alice = h.client("alice");
     h.connect(alice, { open: SPEC });
-    expect(h.rows[0]).toEqual({ code: CODE, state: "open", seats: [alice.publicId], isPublic: false, scenarioId: SPEC.scenarioId, difficulty: "Normal", hostConnected: true });
+    expect(h.rows[0]).toEqual({ code: CODE, state: "open", seats: [alice.publicId], isPublic: false, scenarioId: SPEC.scenarioId, difficulty: "Normal", hostConnected: true, heroes: [], threat: null, options: { openHands: false, spectators: false }, engine: SPEC.engineVersion, announce: false });
     expect(h.counts).toEqual(["opened"]);
     expect(h.last(alice, "joined")).toMatchObject({ you: { role: "seat", seat: 0 }, deal: null, room: { phase: "lobby", code: CODE, stamp: { engine: 27, world: null } } });
     expect(h.room.head?.seed).toBe(12345);

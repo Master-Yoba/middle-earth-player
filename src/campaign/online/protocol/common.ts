@@ -51,6 +51,8 @@ export const OpenSpecSchema = z.strictObject({
   difficulty: DifficultySchema,
   engineVersion: z.int().min(0),
   isPublic: z.boolean(),
+  /** Whether the bot posts a public table in the project's Discord channel while it waits. A client built before the post sends none: off. */
+  announce: z.boolean().default(false),
   options: OpenOptionsSchema,
 });
 export type OpenSpec = z.infer<typeof OpenSpecSchema>;

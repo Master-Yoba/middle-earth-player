@@ -92,6 +92,8 @@ export function accountRows(db: D1Db, accountId: string): D1Statement[] {
     db.prepare("DELETE FROM identities WHERE account_id = ?").bind(accountId),
     // The public side: tickets, the account's seats (a room left with no seat is deleted too), then its display name and public id.
     db.prepare("DELETE FROM room_tickets WHERE account_id = ?").bind(accountId),
+    // A block goes with either of its two accounts, so no row names a player who is gone.
+    db.prepare("DELETE FROM blocks WHERE blocker_id = ? OR blocked_id = ?").bind(accountId, accountId),
     db.prepare("DELETE FROM room_seats WHERE account_id = ?").bind(accountId),
     db.prepare("DELETE FROM rooms WHERE NOT EXISTS (SELECT 1 FROM room_seats WHERE room_seats.room_code = rooms.code)"),
     db.prepare("DELETE FROM profiles WHERE account_id = ?").bind(accountId),

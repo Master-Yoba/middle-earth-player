@@ -6,12 +6,13 @@ import { MAX_OPEN_ROOMS, RATES } from "./limits.ts";
 import { readCount } from "./rates.ts";
 import { isRoomCode } from "./room-code.ts";
 import { readProfile } from "./store-profiles.ts";
+import { blockedFrom } from "./store-blocks.ts";
 import { hostedOpen, listTables } from "./store-rooms.ts";
 import { createTicket } from "./store-tickets.ts";
 
 /**
  * Body `{ purpose: "open" }` or `{ purpose: "join", room }`. The answer is `{ ticket, expiresAt }`: random, one use, 60 seconds, for the one socket of that purpose (and room). Refused with `no_name` (409) before a
- * display name is set, `room_limit` (409) when the player hosts five tables that are not closed, `rate_limited` (429, `Retry-After`) at twenty tickets that open a room in a day or ten wrong room codes in ten minutes.
+ * display name is set, `table_full` (409) when the host of the room blocked the player, `room_limit` (409) when the player hosts five tables that are not closed, `rate_limited` (429, `Retry-After`) at twenty tickets that open a room in a day or ten wrong room codes in ten minutes.
  */
 export const askTicket = signedIn(async (call) => {
   const refused = await limited(call, "ticket");
@@ -30,6 +31,8 @@ export const askTicket = signedIn(async (call) => {
     if (daily) return daily;
     return json(await createTicket(env.DB, session.accountId, "open", null, now));
   }
+  // A player the host blocked gets the sentence of a full table: the block is never told.
+  if (typeof room === "string" && (await blockedFrom(env.DB, room, session.accountId))) return fail(409, "table_full", "This table is full");
   const wrong = await readCount(env.DB, session.accountId, "wrongCode", now);
   if (!wrong.ok) {
     const response = fail(429, "rate_limited", `At most ${RATES.wrongCode.max} wrong room codes in each window: try again later`);

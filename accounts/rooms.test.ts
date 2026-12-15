@@ -40,7 +40,7 @@ async function player(provider: string, name: string | null = null): Promise<Pla
 }
 
 const ticket = (who: Player, json: unknown) => send(kit.env, "POST", "/rooms/ticket", { token: who.token, json });
-const room = (host: Player, n: number, extra: Record<string, unknown> = {}) => ({ code: code(n), state: "open", seats: [host.publicId], isPublic: false, scenarioId: "a-knife-in-the-dark", difficulty: "standard", hostConnected: true, ...extra });
+const room = (host: Player, n: number, extra: Record<string, unknown> = {}) => ({ code: code(n), state: "open", seats: [host.publicId], isPublic: false, scenarioId: "a-knife-in-the-dark", difficulty: "standard", hostConnected: true, heroes: [], threat: null, options: { openHands: false, spectators: false }, engine: 27, announce: false, ...extra });
 
 describe("POST /rooms/ticket", () => {
   it("needs a session and a purpose", async () => {
@@ -273,7 +273,7 @@ describe("RoomDesk.writeRoom and GET /rooms", () => {
   });
 
   it("holds nothing but what the lobby shows", async () => {
-    expect(rows("SELECT name FROM pragma_table_info('rooms')").map((column) => column["name"]).sort()).toEqual(["code", "created_at", "difficulty", "host_connected", "is_public", "scenario_id", "state", "updated_at"]);
+    expect(rows("SELECT name FROM pragma_table_info('rooms')").map((column) => column["name"]).sort()).toEqual(["announce", "code", "created_at", "difficulty", "engine", "heroes", "host_connected", "is_public", "open_hands", "post_channel_id", "post_message_id", "post_state", "scenario_id", "spectators", "state", "threat", "updated_at"]);
     expect(rows("SELECT name FROM pragma_table_info('room_seats')").map((column) => column["name"]).sort()).toEqual(["account_id", "room_code", "seat"]);
   });
 

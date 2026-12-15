@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { PROTOCOL_VERSION, ROOM_LIFETIME_MS, type ClientMessage, type OpenSpec, type ServerMessage } from "../../src/campaign/online/protocol/index.ts";
 
-const SPEC: OpenSpec = { scenarioId: "a-journey-to-rhosgobel", difficulty: "Normal", engineVersion: 27, isPublic: false, options: { openHands: false, spectators: false } };
+const SPEC: OpenSpec = { scenarioId: "a-journey-to-rhosgobel", difficulty: "Normal", engineVersion: 27, isPublic: false, announce: false, options: { openHands: false, spectators: false } };
 
 interface WorkerdSocket {
   accept(): void;

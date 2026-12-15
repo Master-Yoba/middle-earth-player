@@ -9,7 +9,7 @@ import type { AccountIo } from "../account/io";
 import { deleteOnlineGame, readOnlineGame, readOnlinePrepared, setOnlineState, writeOnlineGame, writeOnlinePrepared, type OnlineState, type OtherPlayer } from "../data/online-games";
 import { banBlock } from "./chat/words";
 import { followAppState } from "./lifecycle";
-import { keepPreparedIn } from "./signals/prepared";
+import { holderOf, keepPreparedIn } from "./signals/prepared";
 import { webSocketOpener, type SocketConstructor } from "./socket";
 
 type UserDb = BaseSQLiteDatabase<"sync", unknown>;
@@ -107,7 +107,16 @@ function makeStore(args: TableArgs): OnlineStore {
   });
   // The row's state follows the table: over and stopped are written when they come, though no entry came with them.
   let last: OnlineState = stateOf(opened.session);
+  let left = false;
   store.subscribe(() => {
+    // The room ended this player's place (left, gave the seat, removed, the table ended, the game handed over): a prepared answer is for a seat that is no longer at the table, so none is kept.
+    const gone = store.getSnapshot().status.kind === "ended";
+    if (gone && !left) {
+      holderOf(store).set(null, 0);
+      const room = roomOf();
+      if (room !== null) writeOnlinePrepared(args.user, room, null);
+    }
+    left = gone;
     const now = stateOf(store.session);
     if (now === last) return;
     last = now;

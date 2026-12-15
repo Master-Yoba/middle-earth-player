@@ -8,7 +8,7 @@ import { onlineKit, type Kit } from "../../../test/harness/online/kit";
 import { closeAllStores, storeOf } from "../../campaign/online";
 import type { StoredCopy } from "../../campaign/online/session/copy";
 import { reply, signedInIo } from "../account/test-io";
-import { listOnlineGames, readOnlineGame, writeOnlineGame } from "../data/online-games";
+import { listOnlineGames, readOnlineGame, readOnlinePrepared, writeOnlineGame, writeOnlinePrepared } from "../data/online-games";
 import { followAppState } from "./lifecycle";
 import type { SocketLike } from "./socket";
 import { finishTable, openTable } from "./table";
@@ -128,6 +128,22 @@ describe("openTable", () => {
     const room = { code: copy.room, phase: "over", scenarioId: "a-shadow-of-the-past", difficulty: "Normal", isPublic: false, options: { openHands: false, spectators: false }, seats: [{ seat: 0, publicId: "A".repeat(22), displayName: "Frodo", ready: true, hasDeck: true, face: null, connected: true }, { seat: 1, publicId: "B".repeat(22), displayName: "Sam", ready: true, hasDeck: true, face: null, connected: true }], spectators: 0, stamp: { engine: copy.active.engineVersion, world: null }, last: copy.entries.length, stopped: null, repair: null, proposal: null };
     socket.onmessage?.({ data: JSON.stringify({ type: "joined", you: { role: "seat", seat: copy.seat, publicId: "B".repeat(22) }, room, deal: copy.deal }) });
     expect(readOnlineGame(r.user, copy.room)).toMatchObject({ state: "over", other: { displayName: "Frodo" } });
+  });
+
+  it.each(["left", "gave", "removed", "ended", "taken"])("clears the kept prepared answer when the room ends the place with %s", async (reason) => {
+    const r = await rig();
+    writeOnlineGame(r.user, copy, { scenarioId: "a-shadow-of-the-past", other: null, state: "playing" });
+    const held = JSON.stringify({ kind: "defend", cardId: "x", round: 1 });
+    writeOnlinePrepared(r.user, copy.room, held);
+    const store = openTable(args(r, copy.room))!;
+    store.start();
+    await settle();
+    const socket = FakeWebSocket.made[0]!;
+    socket.onopen?.();
+    expect(readOnlinePrepared(r.user, copy.room)).toBe(held);
+    socket.onmessage?.({ data: JSON.stringify({ type: "refused", reason }) });
+    expect(store.getSnapshot().status.kind).toBe("ended");
+    expect(readOnlinePrepared(r.user, copy.room)).toBeNull();
   });
 
   it("finishTable stops the store, forgets it and deletes the row", async () => {

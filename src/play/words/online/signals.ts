@@ -57,6 +57,9 @@ export const PREPARE_COMMIT_OFF = "Do not commit this character";
 export const HOLD_HINT = "Hold a card to point at it or prepare an answer.";
 export const PREPARE_CLEAR = "Clear the prepared answer";
 
+/** The words of each row of the card menu; a screen reader's actions on a card use the same words. */
+export const ROW_WORDS = { view: VIEW_CARD, point: POINT_AT_CARD, defend: PREPARE_DEFEND, commit: PREPARE_COMMIT, uncommit: PREPARE_COMMIT_OFF, clear: PREPARE_CLEAR, pointPlace: POINT_AT_PLACE, openPile: OPEN_PILE } as const;
+
 /** The mark on the card a prepared answer names. */
 export const PREPARED_MARK = "Prepared";
 /** The dock's note while an answer is prepared: what it is, and when it goes. */

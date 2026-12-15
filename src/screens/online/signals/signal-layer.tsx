@@ -1,6 +1,6 @@
 // The layer of live signals over the table's canvas (docs/design-system-table.md, Live signals; docs/architecture.md, Online session): the other player's marks, this player's prepared answer, the line that says one went, and the card menu.
 // It also runs what this player's hand shows to the other seat (the view source) while it is mounted. It reads the board, the canvas's slots and the table's game itself, so a signal re-renders this layer and not the table.
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { View } from "react-native";
 import { useStore } from "zustand";
 
@@ -8,13 +8,14 @@ import type { OnlineStore } from "../../../campaign/online";
 import { tablePlace } from "../../../campaign/online/protocol";
 import { slotsOf, subscribeSlots } from "../../../play/store/slot-reads";
 import { placesOf, subscribePlaces } from "../../../play/store/spot-reads";
+import { publishReaderActions } from "../../../play/store/reader-actions";
 import { spotAt, type SpotRect } from "../../../play/layout/spots";
 import { slotBounds } from "../../../play/layout/hits";
 import { attentionOf } from "../../../play/store/attention";
 import { toggledCommit } from "../../../play/store/prepared";
 import { menuRowsOf, nameOfCard, typeOfCard, type MenuRow } from "../../../play/store/signal-facts";
 import type { ReduceContext, TableStore } from "../../../play/store/store";
-import { pointsAtCard } from "../../../play/words/online/signals";
+import { pointsAtCard, ROW_WORDS } from "../../../play/words/online/signals";
 import { Text } from "../../../ui/text";
 import { useTableTokens } from "../../../ui/use-table-tokens";
 import { CardMenu } from "./card-menu";
@@ -107,15 +108,29 @@ export function SignalLayer({ store, table, ctx, frame, seat, prepared, openHand
   const slot = menu === null ? undefined : slots.find((one) => one.id === menu);
   const rows = menu === null ? [] : menuRowsOf(game, ctx, seat, menu, watching, held);
   const moment = () => table.getState().moment?.seq ?? 0;
+  // What a row does on a card; the card menu and a screen reader's actions (store/reader-actions.ts) run the same.
+  const runRow = (id: string, row: MenuRow) => {
+    if (row === "point") return void store.point(tablePlace(id));
+    if (row === "clear") return prepared.holder.set(null, moment());
+    if (row === "defend") return prepared.holder.set({ kind: "defend", cardId: id, round: game.round }, moment());
+    if (row === "commit" || row === "uncommit") return prepared.holder.set(toggledCommit(held, id, game.round), moment());
+  };
   const onRow = (row: MenuRow) => {
     onMenuClose();
     if (menu === null) return;
     if (row === "view") return view(menu);
-    if (row === "point") return void store.point(tablePlace(menu));
-    if (row === "clear") return prepared.holder.set(null, moment());
-    if (row === "defend") return prepared.holder.set({ kind: "defend", cardId: menu, round: game.round }, moment());
-    return prepared.holder.set(toggledCommit(held, menu, game.round), moment());
+    runRow(menu, row);
   };
+  // A screen reader's custom actions on a card of the table: the menu's rows but View the card (which the reader's Show card is).
+  const run = useEffectEvent((id: string, name: string) => runRow(id, name as MenuRow));
+  useEffect(() => {
+    if (seat === null) return;
+    publishReaderActions(table, {
+      of: (id) => (game.cards[id] === undefined || game.cards[id]?.zone === "hand" ? [] : menuRowsOf(game, ctx, seat, id, watching, held).filter((row) => row !== "view").map((row) => ({ name: row, label: ROW_WORDS[row] }))),
+      run,
+    });
+    return () => publishReaderActions(table, null);
+  }, [table, seat, game, ctx, watching, held]);
 
   const onPlaceRow = (row: MenuRow) => {
     const now = spotMenu;

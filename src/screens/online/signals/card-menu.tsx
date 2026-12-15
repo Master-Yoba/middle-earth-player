@@ -3,7 +3,7 @@
 import { useRef } from "react";
 
 import type { MenuRow } from "../../../play/store/signal-facts";
-import { OPEN_PILE, POINT_AT_CARD, POINT_AT_PLACE, PREPARE_CLEAR, PREPARE_COMMIT, PREPARE_COMMIT_OFF, PREPARE_DEFEND, VIEW_CARD } from "../../../play/words/online/signals";
+import { ROW_WORDS } from "../../../play/words/online/signals";
 import { PopoverFrame, PopoverRow, type PopoverRowItem, type PressableRef } from "../../../ui/popover-frame";
 import type { Rect } from "../../../play/layout/layout";
 import { menuPlace } from "./menu-place";
@@ -13,14 +13,14 @@ const WIDTH = 236;
 const ROW_HEIGHT = 52;
 
 const ITEMS: Readonly<Record<MenuRow, PopoverRowItem>> = {
-  view: { testID: "card-menu-view", label: VIEW_CARD },
-  point: { testID: "card-menu-point", label: POINT_AT_CARD },
-  defend: { testID: "card-menu-defend", label: PREPARE_DEFEND },
-  commit: { testID: "card-menu-commit", label: PREPARE_COMMIT },
-  uncommit: { testID: "card-menu-uncommit", label: PREPARE_COMMIT_OFF },
-  pointPlace: { testID: "card-menu-point-place", label: POINT_AT_PLACE },
-  openPile: { testID: "card-menu-open-pile", label: OPEN_PILE },
-  clear: { testID: "card-menu-clear", label: PREPARE_CLEAR, tone: "accent" },
+  view: { testID: "card-menu-view", label: ROW_WORDS.view },
+  point: { testID: "card-menu-point", label: ROW_WORDS.point },
+  defend: { testID: "card-menu-defend", label: ROW_WORDS.defend },
+  commit: { testID: "card-menu-commit", label: ROW_WORDS.commit },
+  uncommit: { testID: "card-menu-uncommit", label: ROW_WORDS.uncommit },
+  pointPlace: { testID: "card-menu-point-place", label: ROW_WORDS.pointPlace },
+  openPile: { testID: "card-menu-open-pile", label: ROW_WORDS.openPile },
+  clear: { testID: "card-menu-clear", label: ROW_WORDS.clear, tone: "accent" },
 };
 
 export function CardMenu({ rect, rows, frame, onRow, onClose }: { rect: Rect | null; rows: readonly MenuRow[]; frame: { width: number; height: number }; onRow: (row: MenuRow) => void; onClose: () => void }) {

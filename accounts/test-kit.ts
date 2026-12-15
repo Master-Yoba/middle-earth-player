@@ -7,7 +7,7 @@ import path from "node:path";
 import { vi } from "vitest";
 
 import { base64url, sha256url } from "./encode.ts";
-import type { BotMessage, BotPostOutcome, BotRemind, BotRemindOutcome, BotRemoveOutcome, BotReportOutcome, BotService, BotShare, BotTable, BotTableOutcome, D1Db, D1Statement, Env, R2Bucket, StatsOutcome, StatsService } from "./env.ts";
+import type { BotChatReport, BotChatReportOutcome, BotMessage, BotPostOutcome, BotRemind, BotRemindOutcome, BotRemoveOutcome, BotReportOutcome, BotService, BotShare, BotTable, BotTableOutcome, D1Db, D1Statement, Env, R2Bucket, StatsOutcome, StatsService } from "./env.ts";
 import worker from "./worker.ts";
 
 const MIGRATIONS = readdirSync(path.join(import.meta.dirname, "migrations")).sort().map((name) => readFileSync(path.join(import.meta.dirname, "migrations", name), "utf8"));
@@ -152,6 +152,16 @@ export class FakeBot implements BotService {
     if (this.down) throw new Error("the bot is down");
     this.reports.push(input);
     return this.reportAnswer;
+  }
+
+  /** Each chat report handed to the bot; `chatReportAnswer` decides the outcome. */
+  chatReports: BotChatReport[] = [];
+  chatReportAnswer: BotChatReportOutcome = { ok: true };
+
+  async postChatReport(input: BotChatReport): Promise<BotChatReportOutcome> {
+    if (this.down) throw new Error("the bot is down");
+    this.chatReports.push(input);
+    return this.chatReportAnswer;
   }
 
   /** Each reminder handed to the bot, and the next outcome: sent by default. */

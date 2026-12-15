@@ -1,6 +1,6 @@
 // The room's SQLite tables and what a `store` effect means in them (docs/architecture.md, Room server, Storage). One function writes the ops of an effect, one reads the whole state back after a sleep.
 // Everything that must survive a sleep is here: the head (seats, options, stamp, proposal, repair, times), the decks, the log with its checks, the digests that wait, and the game's current start.
-import type { Entry, Json } from "../src/campaign/online/protocol/index.ts";
+import { CHAT_BUFFER, type ChatMessage, type Entry, type Json } from "../src/campaign/online/protocol/index.ts";
 import type { SqlStorage } from "./env.ts";
 import type { Digest, Head, RoomState, SeatDigests, StoreOp } from "./types.ts";
 
@@ -9,8 +9,9 @@ const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS log (n INTEGER PRIMARY KEY, entry TEXT NOT NULL)",
   "CREATE TABLE IF NOT EXISTS decks (seat INTEGER PRIMARY KEY, deck TEXT NOT NULL)",
   "CREATE TABLE IF NOT EXISTS digests (n INTEGER NOT NULL, seat INTEGER NOT NULL, digest TEXT NOT NULL, PRIMARY KEY (n, seat))",
+  "CREATE TABLE IF NOT EXISTS chat (id INTEGER PRIMARY KEY, seat INTEGER NOT NULL, at INTEGER NOT NULL, text TEXT NOT NULL)",
 ];
-const TABLES = ["meta", "log", "decks", "digests"];
+const TABLES = ["meta", "log", "decks", "digests", "chat"];
 
 export function createSchema(sql: SqlStorage): void {
   for (const statement of SCHEMA) sql.exec(statement);
@@ -48,6 +49,10 @@ export function applyOps(sql: SqlStorage, ops: StoreOp[]): void {
       case "dropDigests":
         sql.exec("DELETE FROM digests WHERE n <= ?", op.through);
         break;
+      case "chat":
+        sql.exec("INSERT OR REPLACE INTO chat (id, seat, at, text) VALUES (?, ?, ?, ?)", op.message.id, op.message.seat, op.message.at, op.message.text);
+        sql.exec("DELETE FROM chat WHERE id <= ?", op.message.id - CHAT_BUFFER);
+        break;
       case "wipe":
         for (const table of TABLES) sql.exec(`DELETE FROM ${table}`);
         break;
@@ -58,7 +63,7 @@ export function applyOps(sql: SqlStorage, ops: StoreOp[]): void {
 const parse = <T>(text: string | number | null | undefined): T => JSON.parse(String(text)) as T;
 
 /** The stored part of the state: the head, the decks, the log, the digests that wait and the game's start. The sockets and the alarm are the shell's. */
-export function loadStored(sql: SqlStorage): Pick<RoomState, "head" | "decks" | "log" | "base" | "pending"> {
+export function loadStored(sql: SqlStorage): Pick<RoomState, "head" | "decks" | "log" | "base" | "chat" | "pending"> {
   const meta = new Map(sql.exec("SELECT key, value FROM meta").toArray().map((row) => [String(row["key"]), row["value"]] as const));
   const decks: [Json | null, Json | null] = [null, null];
   for (const row of sql.exec("SELECT seat, deck FROM decks").toArray()) decks[Number(row["seat"]) === 0 ? 0 : 1] = parse<Json>(row["deck"]);
@@ -74,6 +79,7 @@ export function loadStored(sql: SqlStorage): Pick<RoomState, "head" | "decks" | 
     decks,
     log: sql.exec("SELECT entry FROM log ORDER BY n").toArray().map((row) => parse<Entry>(row["entry"])),
     base: base === undefined ? null : parse<{ n: number; state: Json }>(base),
+    chat: sql.exec("SELECT id, seat, at, text FROM chat ORDER BY id").toArray().map((row): ChatMessage => ({ id: Number(row["id"]), seat: Number(row["seat"]) === 0 ? 0 : 1, at: Number(row["at"]), text: String(row["text"]) })),
     pending,
   };
 }

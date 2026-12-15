@@ -39,7 +39,7 @@ describe("client messages", () => {
   it("refuses an extra field, a wrong type and an unknown kind", () => {
     expect(ClientMessageSchema.safeParse({ type: "ready", ready: true, extra: 1 }).success).toBe(false);
     expect(ClientMessageSchema.safeParse({ type: "ready", ready: "yes" }).success).toBe(false);
-    expect(ClientMessageSchema.safeParse({ type: "chat", text: "hi" }).success).toBe(false);
+    expect(ClientMessageSchema.safeParse({ type: "shout", text: "hi" }).success).toBe(false);
     expect(ClientMessageSchema.safeParse({ type: "intent", base: 1, id: "has space", intent: {} }).success).toBe(false);
     expect(ClientMessageSchema.safeParse({ type: "undo", base: 1, id: "u", takes: 1, quiet: false }).success).toBe(false);
   });

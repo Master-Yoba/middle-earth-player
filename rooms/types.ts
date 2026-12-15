@@ -1,6 +1,6 @@
 // The room's state, inputs and effects (docs/architecture.md, Room server, The pure room). `step` (step.ts) takes a state and an input and returns a new state and a list of effects; the Durable Object
 // (shell.ts) applies them. Nothing here is changed after it is built: a step makes new objects, as the engine's reducer does.
-import type { Base, CloseReason, Deal, Entry, Face, FaultReportMessage, Json, OpenSpec, Options, ProposalWhat, Seat, ServerMessage, Stamp, StopReason } from "../src/campaign/online/protocol/index.ts";
+import type { BanNotice, Base, ChatMessage, ChatReport, CloseReason, Deal, Entry, Face, FaultReportMessage, Json, OpenSpec, Options, ProposalWhat, Seat, ServerMessage, Stamp, StopReason } from "../src/campaign/online/protocol/index.ts";
 
 /** One digest a seat reported for a number. */
 export type Digest = { online: string; table: number } | { refused: true };
@@ -19,6 +19,15 @@ export interface SeatRecord {
   report: Stamp | null;
   /** When this seat's last connection ended in a game in play, or null while it is connected. Absent in a record stored before seats could be taken. */
   awaySince?: number | null;
+  /** This seat's chat (rooms/chat.ts): its rules accepted, its ban, whether it hides the other seat's lines, and when the account server last confirmed the ban. Absent in a record stored before chat. */
+  chat?: SeatChat;
+}
+
+export interface SeatChat {
+  accepted: boolean;
+  ban: BanNotice | null;
+  hides: boolean;
+  checkedAt: number;
 }
 
 export type RepairStage = "replay" | "state" | "check";
@@ -70,6 +79,8 @@ export interface Head {
   alone?: readonly Seat[];
   /** The public ids of spectators a seat removed: they cannot watch this room again (rooms/spectators.ts). At most `MAX_UNWATCHED`. */
   unwatched?: readonly string[];
+  /** The id of the last chat line (rooms/chat.ts): ids count up and never repeat in a table. */
+  chatSeq?: number;
 }
 
 /** A connection (a socket). It is also the socket's attachment: it survives a sleep, and holds no more than a seat and a public id once the ticket was answered. */
@@ -91,6 +102,8 @@ export interface RoomState {
   head: Head | null;
   /** The decks by seat as JSON, null until the seat sent one. Stored in a table of their own. */
   decks: readonly [Json | null, Json | null];
+  /** The table's recent chat lines, the newest `CHAT_BUFFER` (rooms/chat.ts). Stored in a table of its own, and deleted with the room. */
+  chat: readonly ChatMessage[];
   /** Numbers are dense from 1: the entry with number n is `log[n - 1]`. */
   log: readonly Entry[];
   /** The game's current start when a repair took a state copy. */
@@ -105,7 +118,13 @@ export interface RoomState {
 }
 
 /** The account server's answer to a ticket (accounts/room-desk.ts, `Redeemed`; scripts/rooms/contract.test.ts holds them equal). */
-export type Redeemed = { ok: true; publicId: string; displayName: string; purpose: "open" | "join" | "watch"; room: string | null } | { ok: false; reason: "invalid" };
+export interface RedeemedChat {
+  accepted: boolean;
+  ban: BanNotice | null;
+  /** The public ids of the players this account blocked (accounts/store-blocks.ts), so the room stops passing their lines. */
+  blocked: string[];
+}
+export type Redeemed = { ok: true; publicId: string; displayName: string; purpose: "open" | "join" | "watch"; room: string | null; chat: RedeemedChat } | { ok: false; reason: "invalid" };
 /** The account server's answer to a row write (accounts/store-rooms.ts, `WriteOutcome`). */
 export type WriteOutcome = { ok: true } | { ok: false; reason: "bad_row" | "unknown_player" | "too_many_rooms" | "host_changed" };
 
@@ -124,7 +143,9 @@ export type RoomInput =
   | { type: "closed"; socket: string }
   | { type: "alarm" }
   /** The account server says an account signed out or is banned. */
-  | { type: "account"; publicId: string; reason: "signed_out" | "banned" };
+  | { type: "account"; publicId: string; reason: "signed_out" | "banned" }
+  /** The account server's answer to a check of a seat's ban (`chatCheck`): the ban that runs, or null. A ban from online play closes the seat's sockets. */
+  | { type: "chatBan"; publicId: string; ban: BanNotice | null };
 
 /** The room's row on the account server (accounts/store-rooms.ts, `RoomWrite`). */
 export interface RoomRow {
@@ -158,6 +179,8 @@ export type StoreOp =
   | { op: "dropDigest"; n: number }
   | { op: "dropDigests"; through: number }
   | { op: "base"; base: Base }
+  /** One chat line; the table keeps the newest `CHAT_BUFFER`. */
+  | { op: "chat"; message: ChatMessage }
   | { op: "wipe" };
 
 export type Effect =
@@ -174,7 +197,23 @@ export type Effect =
   | { type: "wrongCode"; publicId: string }
   /** A seat's fault report, for the account server to post (accounts/room-desk.ts, `reportFault`). */
   | { type: "report"; publicId: string; report: FaultReportMessage }
+  /** A seat accepted the chat rules: the account server keeps the time. */
+  | { type: "chatAccept"; publicId: string }
+  /** Asks the account server whether a seat's ban still runs; the answer comes back as a `chatBan` input. */
+  | { type: "chatCheck"; publicId: string }
+  /** A seat's report of the other seat, read from the room's own buffer, for the account server to store and post (accounts/room-desk.ts, `reportChat`). */
+  | { type: "chatReport"; report: ChatReportOut }
   | { type: "count"; metric: Metric };
+
+/** A chat report as the room hands it on: the room's own facts, never the reporter's client's. `messages` holds the picked lines and up to `REPORT_CONTEXT` lines before the first of them, oldest first. */
+export interface ChatReportOut {
+  room: string;
+  reporter: { publicId: string; displayName: string };
+  reported: { publicId: string; displayName: string };
+  reason: ChatReport["reason"];
+  note: string | null;
+  messages: { id: number; seat: 0 | 1; name: string; at: number; text: string; picked: boolean }[];
+}
 
 export interface Result {
   room: RoomState;
@@ -183,4 +222,4 @@ export interface Result {
 
 export type { Base, Deal, Entry, Json, OpenSpec, Options, ProposalWhat, Seat, Stamp, StopReason };
 
-export const EMPTY_ROOM: RoomState = { head: null, decks: [null, null], log: [], base: null, pending: {}, connections: {}, rates: {}, alarmAt: null };
+export const EMPTY_ROOM: RoomState = { head: null, decks: [null, null], log: [], base: null, chat: [], pending: {}, connections: {}, rates: {}, alarmAt: null };

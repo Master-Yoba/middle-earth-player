@@ -75,3 +75,9 @@ export async function setName(db: D1Db, accountId: string, name: string, now: nu
   if (changes === 0) return after.nextChangeAt !== null ? { ok: false, reason: "too_soon", nextChangeAt: after.nextChangeAt } : { ok: false, reason: "taken" };
   return { ok: true, profile: after };
 }
+
+/** A moderator's reset of a display name: the name and its folded key are cleared, so the player picks another (the next ticket answers `no_name`) and the change time starts again. False for an id no account holds. */
+export async function resetName(db: D1Db, publicId: string): Promise<boolean> {
+  const done = await db.prepare("UPDATE profiles SET display_name = NULL, name_key = NULL, name_changed_at = NULL WHERE public_id = ?").bind(publicId).run();
+  return done.meta.changes > 0;
+}

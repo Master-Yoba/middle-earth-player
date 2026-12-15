@@ -7,6 +7,7 @@ import { readCount } from "./rates.ts";
 import { isRoomCode } from "./room-code.ts";
 import { readProfile } from "./store-profiles.ts";
 import { blockedAround, blockedFrom } from "./store-blocks.ts";
+import { activeBan } from "./store-chat.ts";
 import { heldBoth, hostedOpen, listTables, watchFacts } from "./store-rooms.ts";
 import { createTicket } from "./store-tickets.ts";
 
@@ -26,6 +27,9 @@ export const askTicket = signedIn(async (call) => {
   if (named ? !isRoomCode(room) : room !== undefined) return fail(400, "bad_request", named ? "room is the room code" : "An open ticket names no room");
   const profile = await readProfile(env.DB, session.accountId, now);
   if (profile.displayName === null) return fail(409, "no_name", "Pick a display name first");
+  // A player banned from online play gets no ticket, and the answer carries the ban as the statement of reasons (docs/online-chat-duties.md, What the owner must do).
+  const ban = await activeBan(env.DB, env.BAN_KEY, session.accountId, now, "play");
+  if (ban) return fail(403, "banned", "You are banned from online play", { ban });
   if (purpose === "open") {
     if ((await hostedOpen(env.DB, session.accountId)) >= MAX_OPEN_ROOMS) return fail(409, "room_limit", `At most ${MAX_OPEN_ROOMS} open tables: close one first`);
     const daily = await limited(call, "opened");

@@ -26,10 +26,14 @@ export interface Env {
   TABLES_CHANNEL_ID?: string;
   /** The channel that gets the fault reports of online tables; unset, a report is not posted. */
   FAULT_REPORTS_CHANNEL_ID?: string;
+  /** The private channel that gets the chat reports with their buttons (`#moderation`); unset, a report is only stored (docs/discord-issues.md, Moderate chat). */
+  MODERATION_CHANNEL_ID?: string;
   /** The account server's address (a variable in wrangler.toml), where `/feats` reads a member's feats; unset, `/feats` says it is not set up. */
   ACCOUNTS_URL?: string;
   /** The key of that read, the same value as the account server's `FEATS_READ_KEY` (a secret). */
   ACCOUNTS_READ_KEY?: string;
+  /** The key of the moderator's calls (`POST /bot/moderate`), the same value as the account server's `MODERATION_KEY` (a secret). */
+  ACCOUNTS_MODERATION_KEY?: string;
 }
 
 /** The part of the Worker's execution context the bot uses: work that goes on after the response is sent. */

@@ -3,6 +3,7 @@
 import { z } from "zod";
 
 import { DigestItemsSchema, FaceSchema, FaultReportSchema, JsonSchema, MessageIdSchema, OpenSpecSchema, OptionNameSchema, PublicIdSchema, RoomCodeSchema, StampSchema } from "./common.ts";
+import { ChatReportSchema, ChatTextSchema } from "./chat.ts";
 import { MAX_BATCH_ITEMS } from "./limits.ts";
 import { SignalDataSchema } from "./signals.ts";
 
@@ -54,6 +55,14 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("reply"), base: Base, id: MessageIdSchema, proposal: z.int().min(1), ok: z.boolean() }),
   /** A live signal (`signals.ts`): not stored, not ordered, passed to the other connections. `n` is the log number it was made on. */
   z.strictObject({ type: z.literal("signal"), n: z.int().min(0), data: SignalDataSchema }),
+  /** A line of table chat (`chat.ts`): the room cleans, rates and stores it, and passes it to the other seat. A seat with no accepted rules or a chat ban is refused. */
+  z.strictObject({ type: z.literal("chat"), text: ChatTextSchema }),
+  /** The seat accepts the chat rules (the account server keeps the time). */
+  z.strictObject({ type: z.literal("chatAccept") }),
+  /** The seat does not want the chat of `publicId`: the room stops passing it. Sent when the player blocks the other seat at the table. */
+  z.strictObject({ type: z.literal("chatBlock"), publicId: PublicIdSchema }),
+  /** A report of the other seat (`ChatReportSchema`): the room reads the picked messages from its own buffer and hands them on. */
+  z.strictObject({ type: z.literal("chatReport"), report: ChatReportSchema }),
   /** A repair's second try: the digest of number `n` after the sender replayed the room's log. */
   z.strictObject({ type: z.literal("repairDigest"), item: DigestItemsSchema.element }),
   /** A repair's last try: the host's stored state after number `n`, up to `MAX_STATE_COPY_BYTES` as JSON. */

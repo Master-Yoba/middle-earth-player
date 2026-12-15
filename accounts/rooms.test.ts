@@ -162,9 +162,9 @@ describe("RoomDesk.redeemTicket", () => {
   it("answers the public id, the display name, the purpose and the room, and never the account id", async () => {
     const who = await player("g-1", "Frodo");
     const open = await desk.redeemTicket(String((await ticket(who, { purpose: "open" })).at("ticket")));
-    expect(open).toEqual({ ok: true, publicId: who.publicId, displayName: "Frodo", purpose: "open", room: null });
+    expect(open).toEqual({ ok: true, publicId: who.publicId, displayName: "Frodo", purpose: "open", room: null, chat: { accepted: false, ban: null, blocked: [] } });
     const join = await desk.redeemTicket(String((await ticket(who, { purpose: "join", room: code(7) })).at("ticket")));
-    expect(join).toEqual({ ok: true, publicId: who.publicId, displayName: "Frodo", purpose: "join", room: code(7) });
+    expect(join).toEqual({ ok: true, publicId: who.publicId, displayName: "Frodo", purpose: "join", room: code(7), chat: { accepted: false, ban: null, blocked: [] } });
     const accountId = String(rows("SELECT id FROM accounts")[0]?.["id"]);
     expect(JSON.stringify([open, join])).not.toContain(accountId);
   });

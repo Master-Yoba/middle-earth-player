@@ -199,6 +199,11 @@ export function onServerMessage(s: Session, message: ServerMessage, now: number)
       return draft(withPresence(s, message));
     case "signal":
     case "reported":
+    // Chat lines stay out of the session (link.ts hands them to the chat store).
+    case "chat":
+    case "chatLog":
+    case "chatState":
+    case "chatReported":
       return draft(s);
   }
 }

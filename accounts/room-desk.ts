@@ -3,16 +3,26 @@
 // mapping of a public id to its account itself. The work is in the stores, so a test calls it with no Workers runtime (accounts/room-desk.test.ts).
 import { WorkerEntrypoint } from "cloudflare:workers";
 
+import type { BanNotice, ChatReportOut } from "./chat-types.ts";
 import type { Env } from "./env.ts";
-import { MAX_REPORT_BYTES } from "./limits.ts";
+import { MAX_CHAT_REPORT_BYTES, MAX_REPORT_BYTES } from "./limits.ts";
 import { countRequest, readCount } from "./rates.ts";
 import { accountOfPublicId, readProfile } from "./store-profiles.ts";
 import { deleteRoom, readRoomWrite, writeRoom, type WriteOutcome } from "./store-rooms.ts";
 import { reportText } from "./report-text.ts";
 import { dropPost, syncPost } from "./table-post.ts";
 import { spendTicket, type TicketPurpose } from "./store-tickets.ts";
+import { listBlocks } from "./store-blocks.ts";
+import { acceptRules, activeBan, rulesAccepted, saveReport } from "./store-chat.ts";
+import { postChatReport } from "./chat-report.ts";
 
-export type Redeemed = { ok: true; publicId: string; displayName: string; purpose: TicketPurpose; room: string | null } | { ok: false; reason: "invalid" };
+/** What the room needs to know of a seat's chat: the rules accepted, the ban that runs, and the public ids the player blocked. */
+export interface RedeemedChat {
+  accepted: boolean;
+  ban: BanNotice | null;
+  blocked: string[];
+}
+export type Redeemed = { ok: true; publicId: string; displayName: string; purpose: TicketPurpose; room: string | null; chat: RedeemedChat } | { ok: false; reason: "invalid" };
 
 /** The ticket's facts, and the ticket is spent. `invalid` is a ticket that is unknown, used, expired or of an account that is gone: the room server cannot tell which. */
 export async function redeem(env: Env, ticket: unknown, now: number): Promise<Redeemed> {
@@ -20,7 +30,12 @@ export async function redeem(env: Env, ticket: unknown, now: number): Promise<Re
   if (!facts) return { ok: false, reason: "invalid" };
   const profile = await readProfile(env.DB, facts.accountId, now).catch(() => null);
   if (!profile || profile.displayName === null) return { ok: false, reason: "invalid" };
-  return { ok: true, publicId: profile.publicId, displayName: profile.displayName, purpose: facts.purpose, room: facts.room };
+  const chat: RedeemedChat = {
+    accepted: await rulesAccepted(env.DB, facts.accountId),
+    ban: await activeBan(env.DB, env.BAN_KEY, facts.accountId, now, "chat").catch(() => null),
+    blocked: (await listBlocks(env.DB, facts.accountId)).map((row) => row.publicId),
+  };
+  return { ok: true, publicId: profile.publicId, displayName: profile.displayName, purpose: facts.purpose, room: facts.room, chat };
 }
 
 /** Counts a wrong room code for the account that holds `publicId`. `limited` is true once it has reported ten in ten minutes (this one included): its join tickets are refused until the window ends. */
@@ -48,6 +63,23 @@ export async function reportFault(env: Env, publicId: unknown, report: unknown, 
   const posted = await env.BOT.postReport({ summary, json }).catch(() => null);
   if (posted?.ok) return { ok: true };
   return { ok: false, reason: posted?.reason === "not-configured" ? "not_configured" : "unavailable" };
+}
+
+export type ChatReportResult = { ok: true } | { ok: false; reason: "unknown_player" | "rate_limited" | "too_big" };
+
+/**
+ * Stores a chat report from the room and posts it to the moderators. The room read the lines from its own buffer; the reporter is known by public id and counted (five a day), and a report too long is refused. The
+ * post is best effort: a report the bot cannot post stays stored for `CHAT_REPORT_KEEP_MS`.
+ */
+export async function reportChat(env: Env, report: ChatReportOut, now: number, wait: (work: Promise<unknown>) => void): Promise<ChatReportResult> {
+  if (JSON.stringify(report).length > MAX_CHAT_REPORT_BYTES) return { ok: false, reason: "too_big" };
+  const reporterId = await accountOfPublicId(env.DB, report.reporter.publicId);
+  if (!reporterId) return { ok: false, reason: "unknown_player" };
+  if (!(await countRequest(env.DB, reporterId, "chatReport", now)).ok) return { ok: false, reason: "rate_limited" };
+  const reportedId = await accountOfPublicId(env.DB, report.reported.publicId);
+  const id = await saveReport(env.DB, report, reporterId, reportedId, now);
+  wait(postChatReport(env, id, report).catch(() => undefined));
+  return { ok: true };
 }
 
 export class RoomDesk extends WorkerEntrypoint<Env> {
@@ -88,5 +120,24 @@ export class RoomDesk extends WorkerEntrypoint<Env> {
   /** Posts a seat's fault report to the reports channel (rooms/reports.ts hands it on once for each fault). */
   reportFault(publicId: string, report: unknown): Promise<ReportOutcome> {
     return reportFault(this.env, publicId, report, Date.now());
+  }
+
+  /** Keeps the time the player accepted the chat rules. */
+  async acceptChatRules(publicId: string): Promise<{ ok: boolean }> {
+    const accountId = typeof publicId === "string" ? await accountOfPublicId(this.env.DB, publicId) : null;
+    if (!accountId) return { ok: false };
+    await acceptRules(this.env.DB, accountId, Date.now());
+    return { ok: true };
+  }
+
+  /** The ban of the player that runs now, of either scope, or null: the room asks it at most once a minute for a seat that chats. */
+  async chatStatus(publicId: string): Promise<{ ban: BanNotice | null }> {
+    const accountId = typeof publicId === "string" ? await accountOfPublicId(this.env.DB, publicId) : null;
+    return { ban: accountId ? await activeBan(this.env.DB, this.env.BAN_KEY, accountId, Date.now()) : null };
+  }
+
+  /** Stores a seat's chat report of the other seat and posts it to the moderators. */
+  reportChat(report: ChatReportOut): Promise<ChatReportResult> {
+    return reportChat(this.env, report, Date.now(), (work) => this.ctx.waitUntil(work));
   }
 }

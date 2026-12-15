@@ -17,10 +17,12 @@ import { deleteBlock, getBlocks, postBlock } from "./routes-blocks.ts";
 import { getPreview, getPublic } from "./routes-lobby.ts";
 import { getProfile, putName } from "./routes-profile.ts";
 import { getRemind, postRemind, putRemind } from "./routes-remind.ts";
+import { moderate } from "./routes-moderate.ts";
 import { askTicket, getRooms } from "./routes-rooms.ts";
 import { getFacts, getFile, getPrevious, putFile } from "./routes-save.ts";
 import { createFromGrant, makeLink, signOut, whoAmI } from "./routes-session.ts";
 import { callback, proceed, signIn } from "./routes-signin.ts";
+import { purgeChat } from "./store-chat.ts";
 import { purgePending } from "./store-pending.ts";
 import { purgeReminders } from "./store-reminders.ts";
 import { purgeRooms } from "./store-rooms.ts";
@@ -38,6 +40,7 @@ const API: Record<string, Partial<Record<string, Handler>>> = {
   "/account": { DELETE: deleteAccount },
   "/feats": { POST: postFeats },
   "/bot/feats": { POST: readFeatsForBot },
+  "/bot/moderate": { POST: moderate },
   "/feats/post": { POST: postToDiscord, DELETE: removeFromDiscord },
   "/feats/posts": { GET: livePosts },
   "/save": { GET: getFacts, PUT: putFile },
@@ -107,6 +110,6 @@ export default {
   /** The daily run (wrangler.toml, `triggers`): deletes what expired, so no row or file outlives its time. */
   async scheduled(_event: unknown, env: Env, context: Context): Promise<void> {
     const now = Date.now();
-    context.waitUntil(Promise.all([purgePending(env.DB, now), purgeRates(env.DB, now), purgeRooms(env.DB, now), purgeReminders(env.DB, now), purgeSafetyCopies(env, now)]));
+    context.waitUntil(Promise.all([purgePending(env.DB, now), purgeRates(env.DB, now), purgeRooms(env.DB, now), purgeReminders(env.DB, now), purgeChat(env.DB, now), purgeSafetyCopies(env, now)]));
   },
 };

@@ -68,7 +68,7 @@ describe("sizes", () => {
 
   it("refuses a message of a kind it does not know, a message with an extra field and a hello twice", () => {
     const { h, alice } = startedGame();
-    h.sayText(alice, JSON.stringify({ type: "chat", text: "hi" }));
+    h.sayText(alice, JSON.stringify({ type: "shout", text: "hi" }));
     h.sayText(alice, JSON.stringify({ type: "ready", ready: true, extra: 1 }));
     h.sayText(alice, JSON.stringify({ type: "hello", protocol: 1 }));
     expect(h.refusals(alice)).toEqual(["bad_message", "bad_message", "bad_message"]);

@@ -1,6 +1,7 @@
 // The text of a socket's message, read in the order that keeps the room safe from a bad client (docs/architecture.md, Room server, Limits): size before parse, the flood limit before the kind is known, the
 // protocol version before the rest of the first message, then the schema, the size of the kind, the rate of the kind, and the handler.
 import { ClientMessageSchema, HelloProbeSchema, MAX_MESSAGE_BYTES, PING_TEXT, PROTOCOL_VERSION, type ClientMessage } from "../src/campaign/online/protocol/index.ts";
+import { onChat, onChatAccept, onChatBlock, onChatReport } from "./chat.ts";
 import { onDigest } from "./digests.ts";
 import { onAnswers, onIntent, onUndo } from "./entries.ts";
 import { askTicket, dropSocket } from "./join.ts";
@@ -66,6 +67,14 @@ function handle(ctx: Ctx, message: ClientMessage): Result {
       return onReply(ctx, message);
     case "signal":
       return onSignal(ctx, message);
+    case "chat":
+      return onChat(ctx, message);
+    case "chatAccept":
+      return onChatAccept(ctx);
+    case "chatBlock":
+      return onChatBlock(ctx, message);
+    case "chatReport":
+      return onChatReport(ctx, message);
     case "repairDigest":
       return onRepairDigest(ctx, message);
     case "stateCopy":

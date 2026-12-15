@@ -133,6 +133,18 @@ export class RoomObject extends DurableObject<Env> {
       case "report":
         void this.env.DESK.reportFault(effect.publicId, effect.report).catch(() => undefined);
         return;
+      case "chatAccept":
+        void this.env.DESK.acceptChatRules(effect.publicId).catch(() => undefined);
+        return;
+      case "chatCheck":
+        void this.env.DESK.chatStatus(effect.publicId).then(
+          (status) => this.run({ type: "chatBan", publicId: effect.publicId, ban: status.ban }),
+          () => undefined,
+        );
+        return;
+      case "chatReport":
+        void this.env.DESK.reportChat(effect.report).catch(() => undefined);
+        return;
       case "count":
         count(this.env.ANALYTICS, effect.metric);
         return;

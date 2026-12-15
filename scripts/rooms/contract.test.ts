@@ -5,10 +5,12 @@ import path from "node:path";
 
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import type { RoomDesk } from "../../accounts/room-desk.ts";
+import type { BanNotice as AccountBan, ChatReportOut as AccountChatReport } from "../../accounts/chat-types.ts";
+import type { ChatReportResult, RedeemedChat as AccountRedeemedChat, RoomDesk } from "../../accounts/room-desk.ts";
 import type { RoomWrite, WriteOutcome as AccountWriteOutcome } from "../../accounts/store-rooms.ts";
-import type { RoomDeskService } from "../../rooms/env.ts";
-import type { RoomRow, WriteOutcome } from "../../rooms/types.ts";
+import type { BanNotice } from "../../src/campaign/online/protocol/index.ts";
+import type { ChatReportOutcome, RoomDeskService } from "../../rooms/env.ts";
+import type { ChatReportOut, RedeemedChat, RoomRow, WriteOutcome } from "../../rooms/types.ts";
 import { targetPart } from "../accounts/config.ts";
 
 const read = (...parts: string[]) => readFileSync(path.resolve(import.meta.dirname, "..", "..", ...parts), "utf8");
@@ -21,6 +23,13 @@ describe("the room server's RPC to the account server", () => {
     expectTypeOf<RoomDeskService["deleteRoom"]>().toEqualTypeOf<RoomDesk["deleteRoom"]>();
     expectTypeOf<RoomDeskService["recordWrongCode"]>().toEqualTypeOf<RoomDesk["recordWrongCode"]>();
     expectTypeOf<RoomDeskService["reportFault"]>().toEqualTypeOf<RoomDesk["reportFault"]>();
+    expectTypeOf<RoomDeskService["acceptChatRules"]>().toEqualTypeOf<RoomDesk["acceptChatRules"]>();
+    expectTypeOf<RoomDeskService["chatStatus"]>().toEqualTypeOf<RoomDesk["chatStatus"]>();
+    expectTypeOf<RoomDeskService["reportChat"]>().toEqualTypeOf<RoomDesk["reportChat"]>();
+    expectTypeOf<ChatReportOutcome>().toEqualTypeOf<ChatReportResult>();
+    expectTypeOf<ChatReportOut>().toEqualTypeOf<AccountChatReport>();
+    expectTypeOf<BanNotice>().toEqualTypeOf<AccountBan>();
+    expectTypeOf<RedeemedChat>().toEqualTypeOf<AccountRedeemedChat>();
     expectTypeOf<Parameters<RoomDesk["writeRoom"]>>().toEqualTypeOf<[row: unknown]>();
     expectTypeOf<ReturnType<RoomDesk["writeRoom"]>>().toEqualTypeOf<Promise<AccountWriteOutcome>>();
   });

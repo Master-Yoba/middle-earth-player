@@ -1,6 +1,7 @@
 // A socket's way in and out: connect, the first message, the account server's answer to its ticket, the answer to the first row write, a closed socket and a sign-out or ban (docs/architecture.md, Room server,
 // The pure room). The seat is given from the seat list as it is when the answer arrives, whatever ran while the room waited for it.
 import { MAX_PENDING_SOCKETS, MAX_SPECTATORS, type CloseReason, type Seat } from "../src/campaign/online/protocol/index.ts";
+import { chatLogFor, chatStateOf, seatChatOf } from "./chat.ts";
 import { forget } from "./rates.ts";
 import { result, unchanged } from "./out.ts";
 import type { Connection, Effect, Head, LiveConnection, Redeemed, Result, RoomState, SeatRecord } from "./types.ts";
@@ -39,14 +40,14 @@ export function onTicket(room: RoomState, socket: string, answer: Redeemed, now:
     return result(dropped.room, dropped.effects, head ? [] : [{ type: "wrongCode", publicId: answer.publicId }]);
   }
   if (answer.room !== head.code) return refuseTicket(room, socket);
-  return place(room, head, socket, answer, answer.purpose === "watch");
+  return place(room, head, socket, answer, answer.purpose === "watch", now);
 }
 
 function openRoom(room: RoomState, socket: string, asked: Extract<Connection, { stage: "asked" }>, answer: Extract<Redeemed, { ok: true }>, now: number): Result {
   const spec = asked.open;
   if (!spec || asked.seed === null) return dropSocket(room, socket, "bad_message");
   if (room.head) return refuseTicket(room, socket);
-  const host: SeatRecord = { publicId: answer.publicId, displayName: answer.displayName, ready: false, face: null, world: null, report: null };
+  const host: SeatRecord = { publicId: answer.publicId, displayName: answer.displayName, ready: false, face: null, world: null, report: null, chat: seatChatOf(answer.chat, null, now) };
   const head: Head = {
     code: asked.code,
     seed: asked.seed,
@@ -70,7 +71,7 @@ function openRoom(room: RoomState, socket: string, asked: Extract<Connection, { 
 }
 
 /** The account server answered the first row write. */
-export function onRowAnswer(room: RoomState, code: string, ok: boolean, reason: string | null): Result {
+export function onRowAnswer(room: RoomState, code: string, ok: boolean, reason: string | null, now: number): Result {
   const head = room.head;
   if (!head || head.phase !== "opening" || head.code !== code) return result(room, ok ? [{ type: "deleteRow", code }] : []);
   const host = liveSockets(room).find(([, connection]) => connection.seat === 0);
@@ -79,19 +80,19 @@ export function onRowAnswer(room: RoomState, code: string, ok: boolean, reason: 
     return host ? dropSocket(without, host[0], reason === "too_many_rooms" ? "room_limit" : "closed") : unchanged(without);
   }
   const opened = withHead(room, { phase: "lobby" });
-  return result(opened, [{ type: "count", metric: "opened" }], host ? joinedFor(opened, host[0], host[1]) : []);
+  return result(opened, [{ type: "count", metric: "opened" }], host ? joinedFor(opened, host[0], host[1], now) : []);
 }
 
-function joinedFor(room: RoomState, socket: string, connection: LiveConnection): Effect[] {
+function joinedFor(room: RoomState, socket: string, connection: LiveConnection, now: number): Effect[] {
   const head = room.head;
   if (!head) return [];
   const dealt = head.phase === "playing" || head.phase === "over";
-  const you = connection.seat === null ? { role: "spectator" as const, publicId: connection.publicId } : { role: "seat" as const, seat: connection.seat, publicId: connection.publicId };
+  const you = connection.seat === null ? { role: "spectator" as const, publicId: connection.publicId } : { role: "seat" as const, seat: connection.seat, publicId: connection.publicId, chat: chatStateOf(head.seats[connection.seat]?.chat, now) };
   return sendTo(socket, { type: "joined", you, room: viewOf(room, head), deal: dealt && room.decks[0] !== null && room.decks[1] !== null ? { decks: [room.decks[0], room.decks[1]], seed: head.seed } : null });
 }
 
 /** Gives a joining account its place by the seat list as it is now. A second connection of one account takes over the first. */
-function place(room: RoomState, head: Head, socket: string, answer: Extract<Redeemed, { ok: true }>, watchOnly: boolean): Result {
+function place(room: RoomState, head: Head, socket: string, answer: Extract<Redeemed, { ok: true }>, watchOnly: boolean, now: number): Result {
   const known = head.seats.findIndex((record) => record.publicId === answer.publicId);
   // A player who gave the seat away does not sit down again: the seat is the other player's to take.
   if (known >= 0 && head.given === known) return dropSocket(room, socket, "gave");
@@ -107,10 +108,12 @@ function place(room: RoomState, head: Head, socket: string, answer: Extract<Rede
   let seats = head.seats;
   if (known >= 0) {
     seat = known as Seat;
-    if (seats[known]?.displayName !== answer.displayName) seats = seats.map((record, at) => (at === known ? { ...record, displayName: answer.displayName } : record));
+    // A seat that comes back takes its chat as the account server says it now: the rules, the ban, the players it blocked.
+    const chat = seatChatOf(answer.chat, seats[1 - known]?.publicId ?? null, now);
+    seats = seats.map((record, at) => (at === known ? { ...record, displayName: answer.displayName, chat } : record));
   } else if (!watchOnly && head.phase === "lobby" && head.seats.length < 2) {
     seat = 1;
-    seats = [...seats, { publicId: answer.publicId, displayName: answer.displayName, ready: false, face: null, world: null, report: null }];
+    seats = [...seats, { publicId: answer.publicId, displayName: answer.displayName, ready: false, face: null, world: null, report: null, chat: seatChatOf(answer.chat, head.seats[0]?.publicId ?? null, now) }];
   } else if (head.unwatched?.includes(answer.publicId)) {
     // A spectator a seat removed does not come back.
     const refused = dropSocket(state, socket, "unwatched");
@@ -130,7 +133,8 @@ function place(room: RoomState, head: Head, socket: string, answer: Extract<Rede
     state,
     effects,
     [{ type: "attach", socket, attachment: live }],
-    joinedFor(state, socket, live),
+    joinedFor(state, socket, live, now),
+    seat === null ? [] : chatLogFor(state, placed, seat, socket),
     send(allSockets(state, socket), structural ? roomMessage(state, placed) : presenceMessage(state, placed)),
   );
 }

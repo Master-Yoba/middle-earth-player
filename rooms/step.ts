@@ -1,5 +1,6 @@
 // The room's logic as one pure function (docs/architecture.md, Room server, The pure room): a state and an input in, a new state and a list of effects out. It reads no clock, draws no random number and does no
 // I/O: the shell passes the time, and a seed and a code for a request that opens a room. The effects come back in the order the shell applies them: every store first, then the rest as the handlers made them.
+import { onChatBan } from "./chat.ts";
 import { forAudience } from "./audience.ts";
 import { onMessage } from "./messages.ts";
 import { onAccount, onClosed, onRowAnswer, onTicket, connect } from "./join.ts";
@@ -19,13 +20,15 @@ function route(room: RoomState, input: RoomInput, now: number): Result {
     case "ticket":
       return onTicket(room, input.socket, input.answer, now);
     case "rowAnswer":
-      return onRowAnswer(room, input.code, input.outcome.ok, input.outcome.ok ? null : input.outcome.reason);
+      return onRowAnswer(room, input.code, input.outcome.ok, input.outcome.ok ? null : input.outcome.reason, now);
     case "closed":
       return onClosed(room, input.socket);
     case "alarm":
       return onAlarm(room, now);
     case "account":
       return onAccount(room, input.publicId, input.reason);
+    case "chatBan":
+      return onChatBan(room, input.publicId, input.ban, now);
   }
 }
 

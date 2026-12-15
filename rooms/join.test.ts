@@ -62,7 +62,7 @@ describe("joining", () => {
     const { h, alice } = opened();
     const bob = h.client("bob");
     h.connect(bob);
-    expect(h.last(bob, "joined")?.you).toEqual({ role: "seat", seat: 1, publicId: bob.publicId });
+    expect(h.last(bob, "joined")?.you).toEqual({ role: "seat", seat: 1, publicId: bob.publicId, chat: { accepted: false, ban: null } });
     expect(h.last(alice, "room")?.room.seats.map((seat) => seat.displayName)).toEqual(["alice", "bob"]);
     expect(h.rows.at(-1)?.state).toBe("full");
     expect(h.rows.at(-1)?.seats).toEqual([alice.publicId, bob.publicId]);

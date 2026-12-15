@@ -2,6 +2,7 @@
 import { z } from "zod";
 
 import { DifficultySchema, EntrySchema, FaceSchema, JsonSchema, MessageIdSchema, OptionsSchema, ProposalWhatSchema, PublicIdSchema, RoomCodeSchema, ScenarioIdSchema, SeatSchema, StampSchema } from "./common.ts";
+import { CHAT_BUFFER, ChatMessageSchema, ChatStateSchema } from "./chat.ts";
 import { CLOSE_CODES, MAX_SPECTATORS } from "./limits.ts";
 import { SignalDataSchema } from "./signals.ts";
 
@@ -32,6 +33,8 @@ export const RefusalSchema = z.enum([
   "given",
   "not_absent",
   "not_stopped",
+  "chat_rules",
+  "chat_banned",
 ]);
 export type Refusal = z.infer<typeof RefusalSchema>;
 
@@ -88,7 +91,7 @@ export const ServerMessageSchema = z.discriminatedUnion("type", [
   /** The ticket was good and the socket has its place. `you` names it. */
   z.strictObject({
     type: z.literal("joined"),
-    you: z.discriminatedUnion("role", [z.strictObject({ role: z.literal("seat"), seat: SeatSchema, publicId: PublicIdSchema }), z.strictObject({ role: z.literal("spectator"), publicId: PublicIdSchema })]),
+    you: z.discriminatedUnion("role", [z.strictObject({ role: z.literal("seat"), seat: SeatSchema, publicId: PublicIdSchema, chat: ChatStateSchema.optional() }), z.strictObject({ role: z.literal("spectator"), publicId: PublicIdSchema })]),
     room: RoomViewSchema,
     deal: DealSchema.nullable(),
   }),
@@ -116,6 +119,14 @@ export const ServerMessageSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("signal"), from: SeatSchema, n: z.int().min(0), data: SignalDataSchema }),
   /** Both seats replayed the log on this newer stamp with every check matching: it is the room's stamp now. */
   z.strictObject({ type: z.literal("stamp"), stamp: StampSchema }),
+  /** A line of chat, to both seats (the sender gets its own back, with its id). A seat that hides the sender's chat gets nothing and is not told. */
+  z.strictObject({ type: z.literal("chat"), message: ChatMessageSchema }),
+  /** The table's recent chat, to a seat that joined or came back: at most `CHAT_BUFFER` lines, the other seat's hidden for a seat that hides it. */
+  z.strictObject({ type: z.literal("chatLog"), messages: z.array(ChatMessageSchema).max(CHAT_BUFFER) }),
+  /** The chat state of the seat: its rules accepted, and its ban (a refused line names the ban here). */
+  z.strictObject({ type: z.literal("chatState"), chat: ChatStateSchema }),
+  /** The room took the sender's report of the other seat. */
+  z.strictObject({ type: z.literal("chatReported") }),
   /** The room took the sender's fault report (a repeat of one it holds is answered the same, and passed on once). */
   z.strictObject({ type: z.literal("reported") }),
 ]);

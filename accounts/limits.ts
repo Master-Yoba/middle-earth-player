@@ -59,6 +59,8 @@ export const RATES = {
   previewAll: { max: 1200, windowMs: MINUTE },
   previewCode: { max: 30, windowMs: MINUTE },
   wrongCode: { max: 10, windowMs: 10 * MINUTE },
+  /** Chat reports from one account, on top of the room's own limit. */
+  chatReport: { max: 5, windowMs: DAY },
 } as const satisfies Record<string, Rate>;
 export type RateKind = keyof typeof RATES;
 
@@ -97,3 +99,10 @@ export const JUST_FILLED_MS = 2 * MINUTE;
 export const REMIND_GAP_MS = 10 * MINUTE;
 /** The most players one account blocks. */
 export const MAX_BLOCKS = 200;
+
+/** How long a chat report is kept (migrations/0012_chat.sql): long enough to answer a complaint about a ban, no longer. docs/online-chat-duties.md, What the build keeps. */
+export const CHAT_REPORT_KEEP_MS = 180 * DAY;
+/** How long a ban is kept after it ended, so the owner can answer a complaint and a banned person who signs up again is still refused while it runs. */
+export const BAN_KEEP_MS = 365 * DAY;
+/** The most chat reports the room hands on for one account in a day. */
+export const MAX_CHAT_REPORT_BYTES = 24 * 1024;

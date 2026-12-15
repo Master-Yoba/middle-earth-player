@@ -57,6 +57,17 @@ export interface BotRemind {
 }
 export type BotRemindOutcome = { ok: true } | { ok: false; reason: "unknown-id" | "dms-closed" | "unavailable"; message: string };
 export type BotReportOutcome = { ok: true } | { ok: false; reason: "not-configured" | "unavailable"; message: string };
+/** What the bot posts for a chat report: the report's id, the two players, the table's code cut to eight characters, the reason, the reporter's note and the lines (the picked ones marked) with the time of each (discord/mod-post.ts, `ModReport`: scripts/accounts/bot-contract.test.ts holds them equal). */
+export interface BotChatReport {
+  id: number;
+  reported: { publicId: string; name: string };
+  reporter: { name: string };
+  table: string;
+  reason: string;
+  note: string | null;
+  lines: { name: string; at: number; text: string; picked: boolean }[];
+}
+export type BotChatReportOutcome = { ok: true } | { ok: false; reason: "not-configured" | "unavailable"; message: string };
 export type BotRemoveOutcome = { ok: true } | { ok: false; message: string };
 
 /** The bot Worker's RPC entrypoint (discord/rpc.ts, `FeatPoster`), bound by name in wrangler.toml. The bot token stays in that Worker. */
@@ -71,6 +82,8 @@ export interface BotService {
   remind(input: BotRemind): Promise<BotRemindOutcome>;
   /** Posts a fault report (text and the JSON file) to the reports channel. */
   postReport(input: { summary: string; json: string }): Promise<BotReportOutcome>;
+  /** Posts a chat report to the moderators' channel, with the buttons that act on it. */
+  postChatReport(input: BotChatReport): Promise<BotChatReportOutcome>;
 }
 
 /** What the stats Worker's `Ingest` answers for a batch of rows (stats/ingest.ts, `IngestOutcome`; accounts/stats-binding.test.ts holds the two equal). */
@@ -106,6 +119,10 @@ export interface Env {
   GRANT_KEY?: string;
   /** A long random string, the same as the bot's `ACCOUNTS_READ_KEY`: the bearer token of `POST /bot/feats` (routes-bot.ts). Unset, that route answers 503. */
   FEATS_READ_KEY?: string;
+  /** A long random string, the same as the bot's `ACCOUNTS_MODERATION_KEY`: the bearer token of `POST /bot/moderate` (routes-moderate.ts). Unset, that route answers 503. */
+  MODERATION_KEY?: string;
+  /** A long random string that keys the hash of a banned identity (accounts/store-chat.ts). Unset, no ban can be made or found. Changing it frees every banned identity. */
+  BAN_KEY?: string;
 }
 
 /** The part of the Worker's execution context the Worker uses. */

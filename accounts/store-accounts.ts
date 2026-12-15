@@ -99,6 +99,9 @@ export function accountRows(db: D1Db, accountId: string): D1Statement[] {
     db.prepare("DELETE FROM room_seats WHERE account_id = ?").bind(accountId),
     db.prepare("DELETE FROM rooms WHERE NOT EXISTS (SELECT 1 FROM room_seats WHERE room_seats.room_code = rooms.code)"),
     db.prepare("DELETE FROM reminders WHERE room_code NOT IN (SELECT code FROM rooms)"),
+    // Reports the account filed go with it; a report about it stays for its time with the account cut from it (docs/online-chat-duties.md, What the build keeps). Its bans stay: they hold a keyed hash, no account.
+    db.prepare("DELETE FROM chat_reports WHERE reporter_id = ?").bind(accountId),
+    db.prepare("UPDATE chat_reports SET reported_id = NULL WHERE reported_id = ?").bind(accountId),
     db.prepare("DELETE FROM profiles WHERE account_id = ?").bind(accountId),
     db.prepare("DELETE FROM feats WHERE account_id = ?").bind(accountId),
     db.prepare("DELETE FROM feat_syncs WHERE account_id = ?").bind(accountId),

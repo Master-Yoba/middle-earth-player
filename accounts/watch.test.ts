@@ -48,7 +48,7 @@ describe("a watch ticket", () => {
     await desk.writeRoom(table([host, guest], 1));
     const given = await ticket(watcher, "watch", 1);
     expect(given.status).toBe(200);
-    expect(await desk.redeemTicket(String(given.at("ticket")))).toEqual({ ok: true, publicId: watcher.publicId, displayName: "Bree-Anna", purpose: "watch", room: code(1) });
+    expect(await desk.redeemTicket(String(given.at("ticket")))).toEqual({ ok: true, publicId: watcher.publicId, displayName: "Bree-Anna", purpose: "watch", room: code(1), chat: { accepted: false, ban: null, blocked: [] } });
     await desk.writeRoom(table([host, guest], 2, { options: { openHands: false, spectators: false } }));
     expect((await ticket(watcher, "watch", 2)).at("error")).toBe("no_spectators");
     await desk.writeRoom(table([host, guest], 3, { state: "closed" }));

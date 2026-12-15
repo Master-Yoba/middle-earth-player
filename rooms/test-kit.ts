@@ -1,8 +1,8 @@
 // What the room's tests share: a harness that feeds `step` inputs and collects its effects, a stand-in for the account server, a model of the storage that proves the store effects hold everything that must survive
 // a sleep, and clients that read their messages. Not part of the Worker. The harness freezes every state it holds, so a step that changes one in place throws.
-import { ClientMessageSchema, PROTOCOL_VERSION, ServerMessageSchema, type CloseReason, type ClientMessage, type Entry, type Json, type OpenSpec, type ServerMessage } from "../src/campaign/online/protocol/index.ts";
+import { CHAT_BUFFER, ClientMessageSchema, PROTOCOL_VERSION, ServerMessageSchema, type BanNotice, type ChatMessage, type CloseReason, type ClientMessage, type Entry, type Json, type OpenSpec, type ServerMessage } from "../src/campaign/online/protocol/index.ts";
 import { EMPTY_ROOM, step } from "./step.ts";
-import type { Connection, Digest, Effect, Head, Redeemed, Result, RoomInput, RoomRow, RoomState, SeatDigests, StoreOp, WriteOutcome } from "./types.ts";
+import type { ChatReportOut, Connection, Digest, Effect, Head, Redeemed, RedeemedChat, Result, RoomInput, RoomRow, RoomState, SeatDigests, StoreOp, WriteOutcome } from "./types.ts";
 
 export const T0 = 1_700_000_000_000;
 export const CODE = "AAAAAAAAAAAAAAAAAAAAAA";
@@ -22,6 +22,7 @@ export class StorageModel {
   entries = new Map<number, Entry>();
   digests = new Map<string, Digest>();
   base: { n: number; state: Json } | null = null;
+  chat: ChatMessage[] = [];
 
   apply(ops: StoreOp[]): void {
     for (const op of ops) {
@@ -34,12 +35,14 @@ export class StorageModel {
       else if (op.op === "dropDigest") this.dropDigests((n) => n === op.n);
       else if (op.op === "dropDigests") this.dropDigests((n) => n <= op.through);
       else if (op.op === "base") this.base = op.base;
+      else if (op.op === "chat") this.chat = [...this.chat, op.message].slice(-CHAT_BUFFER);
       else if (op.op === "wipe") {
         this.head = null;
         this.decks = [null, null];
         this.entries.clear();
         this.digests.clear();
         this.base = null;
+        this.chat = [];
       }
     }
   }
@@ -56,7 +59,7 @@ export class StorageModel {
       pending[n] = { ...pending[n], [seat]: digest };
     }
     const log = [...this.entries.values()].sort((a, b) => a.n - b.n);
-    return { head: this.head, decks: this.decks, log, base: this.base, pending, connections, rates: {}, alarmAt };
+    return { head: this.head, decks: this.decks, log, base: this.base, chat: this.chat, pending, connections, rates: {}, alarmAt };
   }
 }
 
@@ -79,6 +82,13 @@ export class Harness {
   /** Each fault report the room handed on, with the public id of the seat. */
   reports: { publicId: string; report: unknown }[] = [];
   counts: string[] = [];
+  /** The rules each client accepted at the account server, their bans and the players they blocked, as the next ticket says (by name). */
+  chatOf: Record<string, Partial<RedeemedChat>> = {};
+  /** The ban the account server answers a check with, by name. */
+  banOf: Record<string, BanNotice | null> = {};
+  chatAccepts: string[] = [];
+  chatChecks: string[] = [];
+  chatReports: ChatReportOut[] = [];
   alarm: number | null = null;
   rowOutcome: WriteOutcome = { ok: true };
   /** Hold the account server's answers instead of giving them at once, so a test orders them. */
@@ -132,6 +142,13 @@ export class Harness {
     else if (effect.type === "wrongCode") this.wrongCodes.push(effect.publicId);
     else if (effect.type === "report") this.reports.push({ publicId: effect.publicId, report: effect.report });
     else if (effect.type === "count") this.counts.push(effect.metric);
+    else if (effect.type === "chatAccept") this.chatAccepts.push(effect.publicId);
+    else if (effect.type === "chatReport") this.chatReports.push(effect.report);
+    else if (effect.type === "chatCheck") {
+      this.chatChecks.push(effect.publicId);
+      const name = [...this.clients.values()].find((client) => client.publicId === effect.publicId)?.name ?? "";
+      followUps.push({ type: "chatBan", publicId: effect.publicId, ban: this.banOf[name] ?? null });
+    }
     else if (effect.type === "redeem") {
       const answer = this.tickets.get(effect.ticket) ?? { ok: false as const, reason: "invalid" as const };
       if (this.hold) this.held.push({ socket: effect.socket, answer });
@@ -149,7 +166,7 @@ export class Harness {
     this.checks += 1;
     const whole = this.room.log.length <= 100 || this.checks % 50 === 0;
     const tail = (log: readonly Entry[]) => (whole ? log : [log.length, ...log.slice(-3)]);
-    expectSame({ head: loaded.head, decks: loaded.decks, log: tail(loaded.log), base: loaded.base, pending: loaded.pending }, { head: this.room.head, decks: this.room.decks, log: tail(this.room.log), base: this.room.base, pending: this.room.pending });
+    expectSame({ chat: loaded.chat, head: loaded.head, decks: loaded.decks, log: tail(loaded.log), base: loaded.base, pending: loaded.pending }, { chat: this.room.chat, head: this.room.head, decks: this.room.decks, log: tail(this.room.log), base: this.room.base, pending: this.room.pending });
   }
 
   private byRoomSocket(socket: string): Client | undefined {
@@ -169,7 +186,7 @@ export class Harness {
   ticketFor(client: Client, purpose: "open" | "join" | "watch", room: string | null = CODE): string {
     this.ticketCount += 1;
     const ticket = `ticket-${this.ticketCount}`;
-    this.tickets.set(ticket, { ok: true, publicId: client.publicId, displayName: client.name, purpose, room: purpose === "open" ? null : room });
+    this.tickets.set(ticket, { ok: true, publicId: client.publicId, displayName: client.name, purpose, room: purpose === "open" ? null : room, chat: { accepted: false, ban: null, blocked: [], ...this.chatOf[client.name] } });
     return ticket;
   }
 

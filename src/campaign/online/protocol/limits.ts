@@ -54,6 +54,10 @@ export const RATES = {
   /** Point (a signal that marks a card for the other seat): a few a window, on top of the signal rate. */
   point: { max: 3, windowMs: 5 * SECOND },
   control: { max: 10, windowMs: SECOND },
+  /** Table chat: a few lines in a window (docs/online-chat-duties.md, What the build keeps). */
+  chat: { max: 5, windowMs: 10 * SECOND },
+  /** A report of the other seat is a rare act. */
+  chatReport: { max: 3, windowMs: HOUR },
 } as const satisfies Record<string, Rate>;
 export type RateKind = keyof typeof RATES;
 

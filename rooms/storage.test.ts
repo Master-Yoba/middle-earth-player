@@ -37,7 +37,7 @@ describe("storage", () => {
       }
     });
     const stored = loadStored(sql);
-    expect(JSON.parse(JSON.stringify({ ...stored, log: stored.log }))).toEqual(JSON.parse(JSON.stringify({ head: h.room.head, decks: h.room.decks, log: h.room.log, base: h.room.base, pending: h.room.pending })));
+    expect(JSON.parse(JSON.stringify({ ...stored, log: stored.log }))).toEqual(JSON.parse(JSON.stringify({ chat: h.room.chat, head: h.room.head, decks: h.room.decks, log: h.room.log, base: h.room.base, pending: h.room.pending })));
     expect(h.room.log.length).toBeGreaterThanOrEqual(0);
   });
 
@@ -46,6 +46,6 @@ describe("storage", () => {
     createSchema(sql);
     createSchema(sql);
     applyOps(sql, [{ op: "deck", seat: 0, deck: { a: 1 } }, { op: "append", entry: { kind: "intent", n: 1, seat: 0, id: "i", intent: 1 } }, { op: "wipe" }]);
-    expect(loadStored(sql)).toEqual({ head: null, decks: [null, null], log: [], base: null, pending: {} });
+    expect(loadStored(sql)).toEqual({ head: null, decks: [null, null], log: [], base: null, chat: [], pending: {} });
   });
 });

@@ -61,6 +61,9 @@ webapp/build/
 webapp/.wrangler/
 accounts/.wrangler/
 stats/.wrangler/
+rooms/.wrangler/
+# local servers' variables (docs/development.md, Playing a table live)
+.dev.vars
 webapp/wrangler.deploy.toml
 accounts/wrangler.deploy.toml
 

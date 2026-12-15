@@ -1,6 +1,7 @@
 // The win rate by difficulty, by mode card and for pre-built decks against the player's own (docs/design-system.md, Profile),
 // from the `setup` a run kept. A run with no setup is left out. A game is pre-built when every seat dealt a pre-built deck unchanged and
 // the player's own when no seat did; a mix, or a seat whose `prebuilt` the build could not tell (null), is left out of that split.
+import { ownSeats } from "../run-facts/run-setup.ts";
 import { MODE_CARD_NAME } from "../xp.ts";
 
 import { bump, type ReadRun } from "./run.ts";
@@ -24,7 +25,7 @@ export function setupFiguresOf(runs: readonly ReadRun[]): SetupFigures {
     const won = run.result === "won";
     bump(difficulty, setup.difficulty, won);
     if (setup.modeCard) bump(modes, MODE_CARD_NAME[setup.modeCard], won);
-    const flags = setup.seats.map((seat) => seat.prebuilt);
+    const flags = ownSeats(setup.seats, setup).map((seat) => seat.prebuilt);
     if (flags.length > 0 && flags.every((flag) => flag === true)) bump(decks, "prebuilt", won);
     else if (flags.length > 0 && flags.every((flag) => flag === false)) bump(decks, "own", won);
   }

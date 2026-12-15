@@ -1,6 +1,7 @@
 // The profile: what a device's own runs say about the player (docs/design-system.md, Profile). A pure fold over
 // run rows, with no request and nothing stored. It reads only the columns of `ProfileRun`; a field a back-filled run could not
 // know is null and is left out of the figure it would feed, never counted as 0. Wins and rate are the run's stored result.
+import { ownSeats, readRunSetup } from "../run-facts/run-setup.ts";
 import { endingsOf, type Endings } from "./endings.ts";
 import { paceOf, type Pace } from "./pace.ts";
 import { pairsOf, type PairFigures } from "./pairs.ts";
@@ -84,10 +85,10 @@ export function profileOf(runs: readonly ProfileRun[], sphereOf: SphereOf = () =
     const month = monthOf(run);
     if (month) months.set(month, (months.get(month) ?? 0) + 1);
 
-    // A hero counts once for a run, whichever seat dealt it; a sphere counts once for the run, however many of its heroes were in play.
+    // A hero counts once for a run, whichever seat dealt it (an online run counts the seat this device played); a sphere counts once for the run, however many of its heroes were in play.
     const seen = new Set<string>();
     const seenSpheres = new Set<string>();
-    for (const seat of Array.isArray(run.heroes) ? run.heroes : []) {
+    for (const seat of ownSeats(Array.isArray(run.heroes) ? run.heroes : [], readRunSetup(run.setup ?? null))) {
       const codes = Array.isArray(seat) ? seat.filter((code): code is string => typeof code === "string") : [];
       if (codes.length === 0) continue;
       for (const code of codes) {

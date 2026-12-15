@@ -1,7 +1,7 @@
 // What the dock says while the other player decides at an online table (docs/architecture.md, Online session, The screens; docs/brief.md, Screens): one line for each kind of window, with the player's name. The table
 // holds no hand and no choice of the other player's, so the dock offers nothing and says whose decision it is. The record is keyed by the window's kind, so a new kind of window fails to compile until it has its line.
-import type { Window } from "../../rules/core/window-types.ts";
-import type { ScenarioState } from "../../rules/core/state.ts";
+import type { Window } from "../../../rules/core/window-types.ts";
+import type { ScenarioState } from "../../../rules/core/state.ts";
 
 /** The kinds of window the engine opens. */
 export type WindowKind = Window["kind"];

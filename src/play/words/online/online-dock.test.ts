@@ -1,14 +1,14 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { blankScenario } from "../../rules/core/state.ts";
-import { fixtureDefinition } from "../../rules/core/test-fixture.ts";
+import { blankScenario } from "../../../rules/core/state.ts";
+import { fixtureDefinition } from "../../../rules/core/test-fixture.ts";
 import { OTHER_LINES, otherLine } from "./online-dock.ts";
 
 // The dock's line for the other player's decision (docs/brief.md, Screens): every window kind has one, and it names the player.
 describe("the dock's line for the other player's decision", () => {
   it("has a line for each kind of window the engine opens", () => {
-    const source = readFileSync(new URL("../../rules/core/window-types.ts", import.meta.url), "utf8");
+    const source = readFileSync(new URL("../../../rules/core/window-types.ts", import.meta.url), "utf8");
     const kinds = [...source.matchAll(/kind: "([A-Za-z]+)"/g)].map((match) => match[1]).sort();
     expect(kinds.length).toBeGreaterThan(10);
     expect(Object.keys(OTHER_LINES).sort()).toEqual(kinds);

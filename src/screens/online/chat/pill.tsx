@@ -9,21 +9,22 @@ import { glassSurface } from "../../../ui/surfaces";
 import { Text } from "../../../ui/text";
 import { touch, useUiScale } from "../../../ui/ui-scale";
 import { useTableTokens } from "../../../ui/use-table-tokens";
-import { previewOf, unreadOf, useChat } from "./use-chat";
-import { CHAT_PILL, chatPillHint } from "./words";
+import { mutedOf, previewOf, unreadOf, useChat } from "./use-chat";
+import { CHAT_PILL, CHAT_PILL_MUTED, chatPillHint } from "./words";
 
 export function ChatPill({ chat }: { chat: ChatStore }) {
   const t = useTableTokens();
   const s = useUiScale();
   const unread = useChat(chat, unreadOf);
+  const muted = useChat(chat, mutedOf);
   return (
-    <Pressable testID="chat-pill" collapsable={false} accessibilityRole="button" accessibilityLabel={chatPillHint(unread)} onPress={() => chat.open()}>
+    <Pressable testID="chat-pill" collapsable={false} accessibilityRole="button" accessibilityLabel={chatPillHint(unread, muted)} onPress={() => chat.open()}>
       {({ pressed }) => (
         <View style={{ width: PILL_WIDTH * s, height: touch(s, 44), borderRadius: CONTROL_RADIUS, alignItems: "center", justifyContent: "center", ...glassSurface(pressed, t) }}>
           <Text className="text-label" style={{ color: t.bone }}>
-            {CHAT_PILL}
+            {muted ? CHAT_PILL_MUTED : CHAT_PILL}
           </Text>
-          {unread > 0 ? <View testID="chat-pill-dot" style={{ position: "absolute", top: 6 * s, right: 8 * s, width: 10 * s, height: 10 * s, borderRadius: 5 * s, backgroundColor: t.spirit }} /> : null}
+          {unread > 0 && !muted ? <View testID="chat-pill-dot" style={{ position: "absolute", top: 6 * s, right: 8 * s, width: 10 * s, height: 10 * s, borderRadius: 5 * s, backgroundColor: t.spirit }} /> : null}
         </View>
       )}
     </Pressable>

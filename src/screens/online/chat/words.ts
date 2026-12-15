@@ -6,7 +6,9 @@ import { dayLabel } from "../when";
 
 export const CHAT_TITLE = "Table chat";
 export const CHAT_PILL = "Chat";
-export const chatPillHint = (unread: number): string => (unread > 0 ? `Chat, ${unread} new ${unread === 1 ? "message" : "messages"}` : "Chat");
+/** The Chat pill's word while the table's chat is muted: the pill says it, so the player does not forget. */
+export const CHAT_PILL_MUTED = "Muted";
+export const chatPillHint = (unread: number, muted = false): string => (muted ? "Chat, muted" : unread > 0 ? `Chat, ${unread} new ${unread === 1 ? "message" : "messages"}` : "Chat");
 export const CHAT_CLOSE = "Close chat";
 export const CHAT_PLACEHOLDER = "Message";
 export const CHAT_SEND = "Send";

@@ -7,7 +7,6 @@ import { inviteLink } from "../../campaign/online";
 import type { Minimum } from "../../ui/update/state";
 import { PrimaryButton, SecondaryButton, TextButton } from "../kit/chrome";
 import { showToast } from "../kit/toast";
-import { useTableTokens } from "../../ui/use-table-tokens";
 import { Text } from "../../ui/text";
 import { copyText } from "../table/clipboard";
 import { openLatestRelease } from "../settings/links";
@@ -17,20 +16,10 @@ import { LINK_NOT_COPIED } from "../online/words";
 import { neededView } from "./needed-view";
 import { updateNow } from "./run";
 import { useInstallPhase, useInstallProgress, useUpdateState } from "./use-update";
-import { INSTALL_COPIED, NEEDED_PROGRESS_LABEL } from "./words";
+import { UpdateBar } from "./update-bar";
+import { INSTALL_COPIED } from "./words";
 
 const WEB = Platform.OS === "web";
-
-function Bar({ fraction, night }: { fraction: number | null; night: boolean }) {
-  const t = useTableTokens();
-  // The bar has a length only when the source says how much is in (the desktop's shell does); otherwise it draws a part of the track and says "Downloading the update".
-  const shown = fraction ?? 0.4;
-  return (
-    <View testID="update-needed-bar" accessibilityRole="progressbar" accessibilityLabel={NEEDED_PROGRESS_LABEL} {...(fraction !== null ? { accessibilityValue: { min: 0, max: 100, now: Math.round(fraction * 100) } } : {})} className={`h-1.5 overflow-hidden rounded-full ${night ? "bg-hairline" : "bg-inkLine/30"}`}>
-      <View style={{ width: `${Math.round(shown * 100)}%`, height: "100%", backgroundColor: t.accent }} />
-    </View>
-  );
-}
 
 /**
  * `minimum` is what the table plays (`{ engine }`); `code` is its room code: the invite link Copy writes holds it, and the app opens at `/online/<code>` after the restart.
@@ -73,7 +62,7 @@ export function UpdateNeededSheet({ open, onClose, minimum, code }: { open: bool
       <Text className={`text-body ${night ? "text-bone" : "text-ink"}`}>{view.body}</Text>
       {view.bar !== null ? (
         <View className="mt-4">
-          <Bar fraction={view.bar.fraction} night={night} />
+          <UpdateBar fraction={view.bar.fraction} night={night} />
         </View>
       ) : null}
       {view.note !== null ? (

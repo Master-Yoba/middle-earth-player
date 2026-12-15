@@ -3,11 +3,11 @@
 import { useState } from "react";
 import { View } from "react-native";
 
-import { blockPlayer } from "../account/api";
-import { SecondaryButton } from "../kit/chrome";
-import { Text } from "../../ui/text";
-import { useOnlineAccount } from "./use-account";
-import { BLOCK_FAILED, blockArmed, blockButton, blockedDone, blockNote } from "./words";
+import { blockPlayer } from "../../account/api";
+import { SecondaryButton } from "../../kit/chrome";
+import { Text } from "../../../ui/text";
+import { useOnlineAccount } from "../use-account";
+import { BLOCK_FAILED, blockArmed, blockButton, blockedDone, blockNote } from "../words";
 
 type Step = "idle" | "armed" | "busy" | "done" | "failed";
 

@@ -7,7 +7,7 @@ import { PaperSheet, TextButton } from "../kit/chrome";
 import { SheetModal } from "../kit/sheet-modal";
 import { touch, useUiScale } from "../../ui/ui-scale";
 import { Text } from "../../ui/text";
-import { BlockControl } from "./block-control";
+import { BlockControl } from "./block/control";
 import { useNight } from "./sheets";
 import { PLAYER_SHEET_CLOSE, PLAYER_SHEET_LINE, playerNameHint } from "./words";
 

@@ -13,6 +13,7 @@ import { useUiScale } from "../../ui/ui-scale";
 import { AboutPage } from "./about";
 import { FanMadeStoragePage } from "./fan-made-storage";
 import { ScrollToEnd } from "./saves-scroll";
+import { OnlineSettingsPage } from "../online/block/settings-page";
 import { StatisticsPage } from "../stats/settings-page";
 
 export function CategoryPage({
@@ -33,6 +34,7 @@ export function CategoryPage({
   const s = useUiScale();
   const category = categoryOf(id);
   if (id === "storage") return <FanMadeStoragePage />;
+  if (id === "online") return <OnlineSettingsPage />;
   if (id === "community") return <StatisticsPage />;
   if (id === "about") return <AboutPage settings={settings} onChange={onChange} scrollRef={scrollRef} />;
   return (

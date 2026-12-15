@@ -332,7 +332,7 @@ const COUNT_WORDS = ["no", "one", "two", "three", "four"] as const;
 export const fitsNote = (heroes: number): string => `You need a deck with none of ${heroes === 1 ? "this hero" : `these ${COUNT_WORDS[Math.min(heroes, 4)]} heroes`}. You pick it in the waiting room.`;
 export const NEEDS_UPDATE_NOTE = "This table plays a newer version than this app. Update the app to join.";
 export const EMPTY_TITLE = "No table waits for a player now";
-export const EMPTY_BODY = "Open a public table. It shows here and, if you let it, in #tables on Discord. You can keep the waiting room open while you build a deck.";
+export const EMPTY_BODY = "Open a public table. It shows here and, if you let it, in #tables on Discord.";
 export const inPlayHead = (count: number): string => `In play \u00B7 ${count}`;
 export const YOUR_TABLES = "Your tables";
 export const EMPTY_NOTE = "A table whose host is away does not show. A table that fills stays in the list for a moment, marked Just filled, so the rows do not jump.";

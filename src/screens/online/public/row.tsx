@@ -1,6 +1,6 @@
 // One table of the public list (docs/design-system.md, Online play): the scenario in the display face, its number and difficulty, the host's heroes as a trio, the host's name (a PlayerName control), the spheres of the
 // heroes, how long the table has waited, and at the right the one action the table offers: Join, Update to join, Watch, or a mark (Just filled, No longer open). A table that filled or left the list is dimmed. The row's body is
-// one button that selects the table where a detail pane shows (the wide layout).
+// one button that selects the table where a detail pane shows (the wide layout); there the row has no action, since the pane holds Join, Update to join and Watch.
 import { Pressable, View } from "react-native";
 
 import { HeroTrio } from "../../art/hero-trio";
@@ -55,7 +55,7 @@ export function PublicRow({ row, facts, now, engine, selected, onSelect, onJoin 
         )}
         {mark ? (
           <Chip label={mark} testID={`public-row-mark-${code}`} />
-        ) : table.state === "playing" ? (
+        ) : onSelect !== null ? null : table.state === "playing" ? (
           table.options.spectators ? <SecondaryButton testID={`public-row-watch-${code}`} label={WATCH} onPress={onJoin} accessibilityHint={joinHint(facts.scenarioTitle, table.host.displayName)} /> : null
         ) : needsUpdate(table, engine) ? (
           <SecondaryButton testID={`public-row-update-${code}`} label={UPDATE_TO_JOIN} onPress={onJoin} accessibilityHint={updateHint(facts.scenarioTitle)} />

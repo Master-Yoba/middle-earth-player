@@ -3,6 +3,7 @@
 // library, since a reconnecting socket library keeps a message to send it later. The socket, the ticket fetch, the timers and the frame clock are injected, so it runs in a test with none of them. No React Native import.
 import { PING_EVERY_MS, PING_TEXT, PONG_TEXT, RECONNECT_FIRST_MS, ServerMessageSchema } from "../protocol/index.ts";
 
+import { heldOf } from "./table.ts";
 import { onlineStep } from "./step.ts";
 import type { Effect, Input, Session } from "./types.ts";
 
@@ -169,6 +170,8 @@ export function createLink(deps: LinkDeps): Link {
       stopped = false;
       attempt = 0;
       scheduleTick();
+      // A session opened from a copy reads its entries in frames before the socket is up.
+      if (session.confirmed && session.applied < heldOf(session)) apply({ type: "work" });
       connect();
     },
     stop() {

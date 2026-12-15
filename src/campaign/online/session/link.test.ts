@@ -1,0 +1,171 @@
+// The online session's socket (docs/architecture.md, Online session, The link): the reconnect waits, the ping, and the rule that nothing is queued while the socket is down. A fake socket, fake timers and a fake frame clock.
+import { describe, expect, it } from "vitest";
+
+import { PING_EVERY_MS, PING_TEXT, PONG_TEXT } from "../protocol/index.ts";
+import { ENGINE_VERSION } from "../../../rules/engine/version.ts";
+import type { Effect } from "./types.ts";
+
+import { createLink, reconnectDelay, RECONNECT_LATER_MS, type LinkSocket } from "./link.ts";
+import { openSession } from "./step.ts";
+
+class FakeSocket implements LinkSocket {
+  sent: string[] = [];
+  closes = 0;
+  onopen: (() => void) | null = null;
+  onmessage: ((text: string) => void) | null = null;
+  onclose: (() => void) | null = null;
+  send(text: string): void {
+    this.sent.push(text);
+  }
+  close(): void {
+    this.closes += 1;
+    this.onclose?.();
+  }
+}
+
+function rig(options: { failTickets?: number } = {}) {
+  let clock = 0;
+  const timers: { at: number; run: () => void; live: boolean }[] = [];
+  const frames: (() => void)[] = [];
+  const sockets: FakeSocket[] = [];
+  const effects: Effect[] = [];
+  let tickets = options.failTickets ?? 0;
+  const randoms = [0];
+  const config = { ctx: { effects: [], cards: new Map() }, open: () => { throw new Error("no table"); }, expected: {}, stamp: { engine: ENGINE_VERSION, world: 1 }, nonce: "t" };
+  const link = createLink({
+    session: openSession(config).session,
+    openSocket: () => {
+      if (tickets > 0) {
+        tickets -= 1;
+        return Promise.reject(new Error("no ticket"));
+      }
+      const socket = new FakeSocket();
+      sockets.push(socket);
+      return Promise.resolve(socket);
+    },
+    setTimer: (ms, run) => {
+      const timer = { at: clock + ms, run, live: true };
+      timers.push(timer);
+      return () => {
+        timer.live = false;
+      };
+    },
+    now: () => clock,
+    random: () => randoms[0] ?? 0,
+    requestFrame: (run) => {
+      frames.push(run);
+      return () => frames.splice(frames.indexOf(run), 1);
+    },
+    frameYield: () => () => false,
+    onEffect: (effect) => effects.push(effect),
+    onSession: () => undefined,
+  });
+  const advance = async (ms: number): Promise<void> => {
+    const until = clock + ms;
+    for (;;) {
+      await Promise.resolve();
+      const next = timers.filter((timer) => timer.live && timer.at <= until).sort((a, b) => a.at - b.at)[0];
+      if (!next) break;
+      next.live = false;
+      clock = next.at;
+      next.run();
+    }
+    clock = until;
+    await Promise.resolve();
+  };
+  return { link, sockets, effects, advance, randoms, frames, clock: () => clock };
+}
+
+describe("the reconnect wait", () => {
+  it("is 1 to 5 seconds at first, then longer by attempt, and the last range holds", () => {
+    expect([reconnectDelay(0, () => 0), reconnectDelay(0, () => 0.999999)]).toEqual([1000, 5000]);
+    expect([reconnectDelay(1, () => 0), reconnectDelay(1, () => 0.999999)]).toEqual([5000, 10_000]);
+    expect(reconnectDelay(2, () => 0)).toBe(10_000);
+    const last = RECONNECT_LATER_MS.at(-1);
+    expect([reconnectDelay(3, () => 0), reconnectDelay(9, () => 0.999999)]).toEqual([last?.min, last?.max]);
+    for (let attempt = 0; attempt < 12; attempt += 1) expect(reconnectDelay(attempt, () => 0.5)).toBeGreaterThanOrEqual(attempt === 0 ? 1000 : 5000);
+  });
+});
+
+describe("the link", () => {
+  it("says hello when the socket opens, pings every 25 seconds and ignores the pong", async () => {
+    const r = rig();
+    r.link.start();
+    await r.advance(0);
+    const socket = r.sockets[0]!;
+    socket.onopen?.();
+    expect(JSON.parse(socket.sent[0] ?? "{}")).toMatchObject({ type: "hello" });
+    await r.advance(PING_EVERY_MS);
+    expect(socket.sent.at(-1)).toBe(PING_TEXT);
+    socket.onmessage?.(PONG_TEXT);
+    socket.onmessage?.("not json");
+    socket.onmessage?.(JSON.stringify({ type: "nonsense" }));
+    expect(r.link.session.joined).toBe(false);
+    await r.advance(PING_EVERY_MS);
+    expect(socket.sent.filter((text) => text === PING_TEXT)).toHaveLength(2);
+  });
+
+  it("connects again after a loss, 1 second at first and then longer, and sends nothing while it is down", async () => {
+    const r = rig();
+    r.link.start();
+    await r.advance(0);
+    r.sockets[0]?.onopen?.();
+    expect(r.link.session.up).toBe(true);
+    r.sockets[0]?.onclose?.();
+    expect(r.link.session.up).toBe(false);
+    // A move while down goes nowhere and is not kept.
+    r.link.dispatch({ type: "intent", intent: { type: "Keep" } });
+    expect(r.effects.at(-1)).toEqual({ type: "notice", text: "Disconnected" });
+    await r.advance(999);
+    expect(r.sockets).toHaveLength(1);
+    await r.advance(1);
+    expect(r.sockets).toHaveLength(2);
+    // The second socket is lost before it opens: the wait grows.
+    r.sockets[1]?.onclose?.();
+    await r.advance(4_999);
+    expect(r.sockets).toHaveLength(2);
+    await r.advance(1);
+    expect(r.sockets).toHaveLength(3);
+    // The new socket opens and says hello again; nothing from the move while down was kept.
+    r.sockets[2]?.onopen?.();
+    expect(r.sockets.flatMap((socket) => socket.sent).filter((text) => text.includes("\"intent\""))).toEqual([]);
+    expect(r.sockets[2]?.sent).toHaveLength(1);
+  });
+
+  it("waits and tries again when the ticket cannot be fetched", async () => {
+    const r = rig({ failTickets: 2 });
+    r.link.start();
+    await r.advance(0);
+    expect(r.sockets).toHaveLength(0);
+    await r.advance(1000);
+    expect(r.sockets).toHaveLength(0);
+    await r.advance(5000);
+    expect(r.sockets).toHaveLength(1);
+  });
+
+  it("connects at once when the app comes back, and closes the old socket", async () => {
+    const r = rig();
+    r.link.start();
+    await r.advance(0);
+    r.sockets[0]?.onopen?.();
+    r.link.wake();
+    await r.advance(0);
+    expect(r.sockets[0]?.closes).toBe(1);
+    expect(r.sockets).toHaveLength(2);
+    // The late close event of the old socket does not start a third connection.
+    r.sockets[0]?.onclose?.();
+    await r.advance(10_000);
+    expect(r.sockets).toHaveLength(2);
+  });
+
+  it("stops for good: no reconnect after stop", async () => {
+    const r = rig();
+    r.link.start();
+    await r.advance(0);
+    r.sockets[0]?.onopen?.();
+    r.link.stop();
+    await r.advance(120_000);
+    expect(r.sockets).toHaveLength(1);
+    expect(r.sockets[0]?.closes).toBe(1);
+  });
+});

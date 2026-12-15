@@ -1,5 +1,5 @@
 // What the desktop app may reach and open (docs/architecture.md, Desktop, Policy: the only requests that leave the computer are the RingsDB deck import, the
-// once-a-day update check, the pictures the player downloads and, once a player signed in, the account server, and the stats server's count signal, game report and totals). Pure, so
+// once-a-day update check, the pictures the player downloads and, once a player signed in, the account server and the room server's WebSocket, and the stats server's count signal, game report and totals). Pure, so
 // desktop/policy.test.ts runs it; desktop/main.ts applies it to the session, to navigation, to new windows and to permission requests.
 import { APP_HOST, APP_SCHEME } from "./identity.ts";
 
@@ -33,8 +33,9 @@ export function isFanMadeUrl(url: URL): boolean {
  * host is allowed only on one of these exact paths, over https with no port and no credentials. The sign-in itself is not a request of the window: it opens in the system browser (`allowExternal`).
  */
 export const ACCOUNT_SITE = "https://account.ringsplayer.app";
-export const ACCOUNT_API_PATHS: readonly string[] = ["/session", "/session/link", "/account/join", "/account", "/save", "/save/file", "/save/previous", "/feats", "/feats/post", "/feats/posts"];
+export const ACCOUNT_API_PATHS: readonly string[] = ["/session", "/session/link", "/account/join", "/account", "/save", "/save/file", "/save/previous", "/feats", "/feats/post", "/feats/posts", "/profile", "/profile/name", "/rooms/ticket", "/rooms"];
 const SIGN_IN_PATH = /^\/sign-in\/(google|discord)$/;
+// The desktop signs in with `return=poll`, whose page shows a code to type: the app sends no `place`, so the query allows none.
 const SIGN_IN_QUERY_KEYS: readonly string[] = ["challenge", "return", "link"];
 
 function isAccountHost(url: URL): boolean {
@@ -51,6 +52,22 @@ export function isAccountSignInUrl(url: URL): boolean {
   if (!isAccountHost(url) || !SIGN_IN_PATH.test(url.pathname)) return false;
   const keys = [...url.searchParams.keys()];
   return keys.length > 0 && keys.every((key) => SIGN_IN_QUERY_KEYS.includes(key)) && new Set(keys).size === keys.length && url.searchParams.has("challenge") && url.searchParams.has("return");
+}
+
+/**
+ * The room server (src/screens/account/host.ts, `ROOM_HOST`, and src/screens/online/socket.ts, which policy.test.ts holds equal): the WebSocket of an online table. A socket opens on `/open` (a host's first) or on `/room/<code>` (any other) with one
+ * `ticket` in the query, over wss with no port and no credentials; no other path of the host, no other query key and no fragment is permitted.
+ */
+export const ROOMS_SITE = "wss://rooms.ringsplayer.app";
+const ROOM_SOCKET_PATH = /^\/(?:open|room\/[A-Za-z0-9_-]{22})$/;
+const TICKET = /^[A-Za-z0-9_-]{1,200}$/;
+
+/** Whether `url` is the address of one socket of the room server: its host over wss, an exact path, and a query of one `ticket`. */
+export function isRoomSocketUrl(url: URL): boolean {
+  if (url.protocol !== "wss:" || url.hostname !== new URL(ROOMS_SITE).hostname || url.port !== "" || url.username !== "" || url.password !== "" || url.hash !== "") return false;
+  if (!ROOM_SOCKET_PATH.test(url.pathname)) return false;
+  const keys = [...url.searchParams.keys()];
+  return keys.length === 1 && keys[0] === "ticket" && TICKET.test(url.searchParams.get("ticket") ?? "");
 }
 
 /**
@@ -114,13 +131,14 @@ function isApp(url: URL): boolean {
   return url.protocol === `${APP_SCHEME}:` && url.host === APP_HOST && url.username === "" && url.password === "";
 }
 
-/** Whether a request may go out: the bundle, a data or blob URL (no network), a RingsDB deck endpoint, the update check, one fan-made or official picture's address, a call of the account server's API, one of the stats server's three, and in development the Metro server. */
+/** Whether a request may go out: the bundle, a data or blob URL (no network), a RingsDB deck endpoint, the update check, one fan-made or official picture's address, a call of the account server's API, one socket of the room server, one of the stats server's three, and in development the Metro server. */
 export function allowRequest(url: string, dev: boolean): boolean {
   const parsed = parse(url);
   if (parsed === null) return false;
   if (parsed.protocol === "data:" || parsed.protocol === "blob:") return true;
   if (isApp(parsed)) return true;
   if (dev && (parsed.origin === DEV_ORIGIN || parsed.origin === DEV_ORIGIN.replace("http:", "ws:"))) return true;
+  if (isRoomSocketUrl(parsed)) return true;
   if (parsed.protocol !== "https:" || parsed.username !== "" || parsed.password !== "") return false;
   return parsed.href === LATEST_RELEASE_URL || RINGSDB_PATHS.some((prefix) => parsed.href.startsWith(prefix)) || isFanMadeUrl(parsed) || isOfficialUrl(parsed) || isAccountApiUrl(parsed) || isStatsApiUrl(parsed);
 }

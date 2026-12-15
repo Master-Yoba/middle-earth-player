@@ -1,13 +1,13 @@
 // What `pnpm webapp build` adds to the web export so Cloudflare serves it (docs/architecture.md, Web app): the `_headers` file, the list of dynamic
 // pages the Worker reads (webapp/worker.ts) and the `.assetsignore` of what is not uploaded. Pure, so site.test.ts runs it.
 import { contentSecurityPolicy } from "../../desktop/serve.ts";
-import { ACCOUNT_SITE, STATS_SITE } from "../../desktop/policy.ts";
+import { ACCOUNT_SITE, ROOMS_SITE, STATS_SITE } from "../../desktop/policy.ts";
 import { palette } from "../../src/screens/kit/palette.js";
 import { OFFLINE_LIST_FILE, WORKER_FILE } from "../../src/ui/web/offline-cache.ts";
 import { PAGE_CACHE } from "../../webapp/routes.ts";
 
-/** The room server (rooms/, docs/architecture.md, Room server): the web app's WebSocket to an online table. The app does not open one yet; the host is named here so the web build's policy allows it when it does, as it names the account server. */
-export const ROOMS_SITE = "wss://rooms.ringsplayer.app";
+/** The room server (rooms/, docs/architecture.md, Room server): the web app's WebSocket to an online table. The address is the desktop policy's (one definition), re-exported here for the web build's policy and its test. */
+export { ROOMS_SITE };
 
 /**
  * The web app's CSP: the desktop's directives (one definition, desktop/serve.ts) with the web app's `connect-src`, which names the app's own origin and the RingsDB deck

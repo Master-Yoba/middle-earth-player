@@ -1,0 +1,47 @@
+// Another player's name, as one control (docs/design-system.md, Online play; docs/plans/online-multiplayer.md, 9): wherever the name of a player at an online table shows, a tap opens a sheet. The sheet holds the name today;
+// the sections on blocking and reporting add their controls to it, and the profile replaces it. Every screen that shows another player's name uses this component, never a plain text.
+import { useState } from "react";
+import { Pressable, View } from "react-native";
+
+import { PaperSheet, TextButton } from "../kit/chrome";
+import { SheetModal } from "../kit/sheet-modal";
+import { Text } from "../../ui/text";
+import { useNight } from "./sheets";
+import { PLAYER_SHEET_CLOSE, PLAYER_SHEET_LINE, playerNameHint } from "./words";
+
+/** The name as a control: `className` is the text's own (the screen's size and colour). */
+export function PlayerName({ name, testID, className }: { name: string; testID: string; className?: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={name} accessibilityHint={playerNameHint(name)} onPress={() => setOpen(true)} hitSlop={8}>
+        <Text numberOfLines={1} className={className ?? "font-display text-heading text-bone"}>
+          {name}
+        </Text>
+      </Pressable>
+      <PlayerSheet name={name} visible={open} onClose={() => setOpen(false)} testID={`${testID}-sheet`} />
+    </>
+  );
+}
+
+function PlayerSheet({ name, visible, onClose, testID }: { name: string; visible: boolean; onClose: () => void; testID: string }) {
+  const night = useNight();
+  if (!visible) return null;
+  return (
+    <SheetModal visible onRequestClose={onClose} scrimLabel={PLAYER_SHEET_CLOSE}>
+      <View testID={testID} collapsable={false}>
+        <PaperSheet
+          title={name}
+          night={night}
+          footer={
+            <View className="mt-3 items-center">
+              <TextButton testID={`${testID}-close`} label={PLAYER_SHEET_CLOSE} tone={night ? "accent" : "ink"} onPress={onClose} />
+            </View>
+          }
+        >
+          <Text className={`text-center text-body ${night ? "text-muted" : "text-inkMuted"}`}>{PLAYER_SHEET_LINE}</Text>
+        </PaperSheet>
+      </View>
+    </SheetModal>
+  );
+}

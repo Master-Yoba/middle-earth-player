@@ -4,8 +4,8 @@ import { drizzle } from "drizzle-orm/better-sqlite3";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import migrations from "../../../drizzle/migrations";
-import { closeAllStores, onlineConfig, storeOf } from "../../campaign/online";
-import { ENGINE_VERSION } from "../../rules/engine/version";
+import { closeAllStores, onlineConfig, openSpecOf, storeOf } from "../../campaign/online";
+import { ENGINE_VERSION } from "../../campaign/replay";
 import { reply, signedInIo } from "../account/test-io";
 import { chosenDeck } from "./chosen";
 import { HOST_KEY, startHosting } from "./host-run";
@@ -29,7 +29,9 @@ class FakeWebSocket implements SocketLike {
   onmessage: ((event: { data: unknown }) => void) | null = null;
   onclose: (() => void) | null = null;
   onerror: (() => void) | null = null;
-  constructor(readonly url: string) {
+  readonly url: string;
+  constructor(url: string) {
+    this.url = url;
     FakeWebSocket.made.push(this);
   }
   send(text: string): void {
@@ -47,7 +49,7 @@ afterEach(() => {
 
 const CODE = "C".repeat(22);
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 30));
-const spec = { scenarioId: "a-shadow-of-the-past", difficulty: "Normal", engineVersion: ENGINE_VERSION, isPublic: false, options: { openHands: false, spectators: false } };
+const spec = openSpecOf("a-shadow-of-the-past", "Normal", { openHands: false, spectators: false });
 const deck = { heroes: ["01001"], deck: ["01020"], side: [], ringBearer: null };
 const face = { heroes: ["01001"], threat: 29, shared: [] };
 
@@ -60,7 +62,7 @@ const joined = {
 
 async function host(ticket: Response | null = null) {
   const io = await signedInIo({ fetch: async () => ticket ?? reply(200, { ticket: "t-1", expiresAt: 1 }) });
-  const config = onlineConfig({ worldFor: () => null, nonce: "h", openSpec: spec }).config;
+  const config = onlineConfig({ worldFor: () => null, nonce: "h", openSpec: spec });
   return startHosting({ user: openUser(), io, config, deck, face, deckId: "deck-1", live: true, socket: FakeWebSocket, host: "wss://rooms.test" })!;
 }
 
@@ -96,7 +98,7 @@ describe("startHosting", () => {
 
   it("opens nothing while online play is not live", async () => {
     const io = await signedInIo();
-    const config = onlineConfig({ worldFor: () => null, nonce: "h" }).config;
+    const config = onlineConfig({ worldFor: () => null, nonce: "h" });
     expect(startHosting({ user: openUser(), io, config, deck, face, deckId: null, live: false })).toBeNull();
   });
 });

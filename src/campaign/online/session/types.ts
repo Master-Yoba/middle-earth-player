@@ -12,8 +12,8 @@ import type { SessionReduce } from "./engine.ts";
 /** What a session is built with, and keeps. */
 export interface SessionConfig {
   ctx: ReduceContext;
-  /** The table a deal opens on: the engine's `startScenario` on the loadout the decks make (the briefing's code, section 9). It may throw on a deck it cannot deal; the session then stops. */
-  open: (deal: Deal) => ScenarioState;
+  /** The table a deal opens on: the engine's `startScenario` on the loadout the decks make (the briefing's code, section 9). `room` is the room's picture when the deal came with one (a guest learns the scenario from it). It may throw on a deck it cannot deal; the session then stops. */
+  open: (deal: Deal, room: RoomView | null) => ScenarioState;
   /** What a state copy must be for this game (`checkState`). */
   expected: ExpectedState;
   /** What this build replays on: the engine version and the game's world hash (`worldHash`, `src/campaign/world.ts`). */

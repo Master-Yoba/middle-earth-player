@@ -1,17 +1,16 @@
 // The session's configuration for a table of the app (docs/architecture.md, Online session, The configuration): the engine's context, the opening a deal makes, what a state copy must be, and the stamp this build replays on.
-// A table is made before its game is known: a host knows the scenario, a guest learns it from the room, and the cards of both decks are known only at the deal. The configuration therefore reads the world it holds now; `know` names
-// the scenario and difficulty when the room says them, and the deal (`open`) loads the world for the two decks' cards, the way a standalone deal loads it for the briefing's. Nothing here reads a catalog: `worldFor` does.
+// A table is made before its game is known: a host knows the scenario, a guest learns it from the room, and the cards of both decks are known only at the deal. The configuration therefore reads the world it holds now, and the deal (`open`, given the room's picture) names the scenario and difficulty and loads the world for the two decks' cards, the way a standalone deal loads it for the briefing's. Nothing here reads a catalog: `worldFor` does.
 import type { ReduceContext, ScenarioState } from "../../rules/engine/reduce.ts";
 import { startScenario } from "../../rules/engine/reduce.ts";
 import { ENGINE_VERSION } from "../../rules/engine/version.ts";
-import type { Difficulty } from "../../catalog/scenario-data.ts";
+import { DIFFICULTIES, type Difficulty } from "../../catalog/scenario-data.ts";
 import { storedSeat } from "../briefing.ts";
 import { contextOf } from "../session.ts";
 import { standaloneStart, type StandaloneLoadout } from "../standalone.ts";
 import { dealtCodes, worldHash, type World } from "../world.ts";
 
 import { OnlineDeckSchema, seatOfOnlineDeck, type OnlineDeck } from "./deck.ts";
-import type { Deal, OpenSpec } from "./protocol/index.ts";
+import type { Deal, OpenSpec, Options, RoomView } from "./protocol/index.ts";
 import type { SessionConfig } from "./session/types.ts";
 
 /** The world of a scenario with these cards loaded (the screens' `loadWorld` over the catalog). */
@@ -22,18 +21,15 @@ export function onlineLoadout(scenarioId: string, difficulty: Difficulty, decks:
   return { scenarioId, difficulty, seats: decks.map((deck) => storedSeat(seatOfOnlineDeck(deck))), ringBearer: decks[0].ringBearer };
 }
 
-const NO_CONTEXT: ReduceContext = { effects: [], cards: new Map() };
+/** What a host says when it opens a room: the scenario and difficulty, this build's engine version, private or public and the table options. */
+export const openSpecOf = (scenarioId: string, difficulty: Difficulty, options: Options, isPublic = false): OpenSpec => ({ scenarioId, difficulty, engineVersion: ENGINE_VERSION, isPublic, options });
 
-export type OnlineConfig = {
-  config: SessionConfig;
-  /** The room named the scenario and its difficulty (a guest learns them from `joined`). */
-  know(scenarioId: string, difficulty: Difficulty): void;
-};
+const NO_CONTEXT: ReduceContext = { effects: [], cards: new Map() };
 
 export type OnlineConfigDeps = { worldFor: WorldFor; nonce: string; openSpec?: OpenSpec; difficulty?: Difficulty };
 
 /** The configuration of one table. It holds the world of the last deal it opened. */
-export function onlineConfig(deps: OnlineConfigDeps): OnlineConfig {
+export function onlineConfig(deps: OnlineConfigDeps): SessionConfig {
   const held = { scenarioId: deps.openSpec?.scenarioId ?? "", difficulty: deps.difficulty ?? ("Normal" as Difficulty), ctx: NO_CONTEXT, world: 0 };
   const config: SessionConfig = {
     get ctx() {
@@ -47,7 +43,12 @@ export function onlineConfig(deps: OnlineConfigDeps): OnlineConfig {
     },
     nonce: deps.nonce,
     ...(deps.openSpec ? { openSpec: deps.openSpec } : {}),
-    open(deal: Deal): ScenarioState {
+    open(deal: Deal, room: RoomView | null): ScenarioState {
+      // A guest learns the scenario and its difficulty from the room's picture, which comes with the deal.
+      if (room) {
+        held.scenarioId = room.scenarioId;
+        held.difficulty = (DIFFICULTIES as readonly (string | null)[]).includes(room.difficulty) ? (room.difficulty as Difficulty) : "Normal";
+      }
       const decks = deal.decks.map((deck) => OnlineDeckSchema.safeParse(deck));
       const first = decks[0];
       const second = decks[1];
@@ -63,11 +64,5 @@ export function onlineConfig(deps: OnlineConfigDeps): OnlineConfig {
       return state;
     },
   };
-  return {
-    config,
-    know(scenarioId, difficulty) {
-      held.scenarioId = scenarioId;
-      held.difficulty = difficulty;
-    },
-  };
+  return config;
 }

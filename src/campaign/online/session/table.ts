@@ -34,7 +34,7 @@ export function startOver(s: Session, deal: Deal, base: Base | null): Session {
     return { ...common, base, start: opened.state, startN: base.n, applied: base.n, confirmed: opened.state, shown: opened.state, active: rebasedActive(s.config, deal.seed, opened), setFrom: 0 };
   }
   try {
-    const opened = s.config.open(deal);
+    const opened = s.config.open(deal, s.room);
     return { ...common, base: null, start: opened, startN: 0, applied: 0, confirmed: opened, shown: opened, active: freshActive(s.config, deal.seed), setFrom: null };
   } catch (error) {
     return fault({ ...common, start: null, startN: 0, base: null, applied: 0, confirmed: null, shown: null, active: null, stop: "check" }, { kind: "open", n: null, reason: error instanceof Error ? error.message : String(error) });

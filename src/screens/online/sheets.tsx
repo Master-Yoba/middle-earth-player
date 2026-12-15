@@ -144,7 +144,6 @@ export function NameSheet({ visible, onClose, io, onSaved }: { visible: boolean;
   const suggestion = useSession(suggestedName);
   const [typed, setTyped] = useState<string | null>(null);
   const name = typed ?? suggestion ?? "";
-  const setName = setTyped;
   const [say, setSay] = useState<Say | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -178,13 +177,13 @@ export function NameSheet({ visible, onClose, io, onSaved }: { visible: boolean;
     >
       <Text className={`text-body ${night ? "text-bone" : "text-ink"}`}>{NAME_BODY}</Text>
       <View className="mt-4 gap-2">
-        <PaperField value={name} onChange={setName} label={NAME_LABEL} placeholder={NAME_PLACEHOLDER} testID="online-name-field" onSubmit={() => void save()} />
-        <Text className={`text-label ${night ? "text-muted" : "text-inkMuted"}`}>{NAME_RULES}</Text>
+        <PaperField value={name} onChange={setTyped} label={NAME_LABEL} placeholder={NAME_PLACEHOLDER} testID="online-name-field" onSubmit={() => void save()} />
         {suggestion !== null && name === suggestion ? (
           <Text testID="online-name-from-discord" className={`text-label ${night ? "text-muted" : "text-inkMuted"}`}>
             {NAME_FROM_DISCORD}
           </Text>
         ) : null}
+        <Text className={`text-label ${night ? "text-muted" : "text-inkMuted"}`}>{NAME_RULES}</Text>
       </View>
       <Said say={say} night={night} />
     </Sheet>

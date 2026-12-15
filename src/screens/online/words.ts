@@ -36,7 +36,7 @@ export const NAME_LABEL = "Display name";
 export const NAME_PLACEHOLDER = "Name";
 export const NAME_SAVE = "Save name";
 export const NAME_RULES = "3 to 20 letters or digits. Inside the name you may use one space, and hyphens or apostrophes.";
-export const NAME_FROM_DISCORD = "From your Discord name. You can change it.";
+export const NAME_FROM_DISCORD = "Filled in from your Discord name.";
 export const NAME_SAVING = "Saving the name.";
 
 /** What a refused display name says: the rule it broke, or the account server's own refusal. */

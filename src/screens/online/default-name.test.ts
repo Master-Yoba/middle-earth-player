@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import { readName } from "../../../accounts/name-rules";
+import type { SessionState } from "../account/session";
 import { fitName, suggestedName } from "./default-name";
 
 describe("fitName", () => {
@@ -35,21 +36,29 @@ describe("fitName", () => {
     expect(fitName("  Bilbo    Baggins  ")).toBe("Bilbo Baggins");
     expect(fitName("John Ronald Tolkien")).toBe("John Ronald");
   });
+  it("drops a word with no letter or digit", () => {
+    expect(fitName("Jo - Ann")).toBe("Jo Ann");
+    expect(fitName("ab - cd")).toBe("ab cd");
+    expect(fitName("a ' b")).toBe("a b");
+    expect(fitName("- - Frodo Baggins Sam")).toBe("Frodo Baggins");
+  });
   it("always gives a name that readName accepts", () => {
-    for (const label of ["Frodo 🧙", "x".repeat(300), "-a-b-", "A  B  C  D", "名前テスト", "Ａｂｃ", "a’b’c", "'''abc'''", "ab c", "é".repeat(30)]) {
+    for (const label of ["Frodo 🧙", "x".repeat(300), "-a-b-", "A  B  C  D", "名前テスト", "Ａｂｃ", "a’b’c", "'''abc'''", "ab c", "é".repeat(30), "ᄀ.ᅡ.ᄀ", "ᄀ🧙ᅡᄀ", "Jo - Ann", "a ' b"]) {
       const fitted = fitName(label);
       if (fitted !== null) expect(readName(fitted), label).toEqual({ name: fitted });
     }
   });
 });
 
+const SIGNED_IN: Extract<SessionState, { kind: "signed-in" }> = { kind: "signed-in", provider: "discord", providers: ["discord"], label: "", expiresAt: 0 };
+
 describe("suggestedName", () => {
   it("fits the label of a Discord sign-in", () => {
-    expect(suggestedName({ kind: "signed-in", provider: "discord", label: "Frodo 🧙" })).toBe("Frodo");
+    expect(suggestedName({ ...SIGNED_IN, provider: "discord", label: "Frodo 🧙" })).toBe("Frodo");
   });
   it("gives nothing for the other provider, no session or a name that cannot be fitted", () => {
-    expect(suggestedName({ kind: "signed-in", provider: "google", label: "frodo@example.com" })).toBeNull();
+    expect(suggestedName({ ...SIGNED_IN, provider: "google", label: "frodo@example.com" })).toBeNull();
     expect(suggestedName({ kind: "signed-out" })).toBeNull();
-    expect(suggestedName({ kind: "signed-in", provider: "discord", label: "🧙" })).toBeNull();
+    expect(suggestedName({ ...SIGNED_IN, provider: "discord", label: "🧙" })).toBeNull();
   });
 });

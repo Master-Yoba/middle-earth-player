@@ -34,8 +34,9 @@ export async function onlineKit(scenarioId = SCENARIO): Promise<Kit> {
   });
   const net = (options: { seed?: number; faults?: Faults; patches?: [Partial<SessionConfig>, Partial<SessionConfig>] } = {}): Net => {
     const made = new Net([config("a1", options.patches?.[0]), config("b1", options.patches?.[1])], spec, options.seed ?? 1);
-    if (options.faults) made.faults = options.faults;
     made.start();
+    // The faults start with the game: the waiting room is not under test.
+    if (options.faults) made.faults = options.faults;
     return made;
   };
   return { world, ctx, config, spec, net };

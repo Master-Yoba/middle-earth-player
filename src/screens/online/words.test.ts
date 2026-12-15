@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import { endedWords, awayLine, lobbyLine, resignAsked, statusLine, statusMismatch, updateTableLine, waitingUpdateLine } from "./words";
-import { giveSeatButton, givenTitle, leaveSheetBody } from "./seat-words";
+import { giveSeatButton, givenTitle, leaveSheetBody } from "./seat/words";
 
 describe("statusLine", () => {
   it("says nothing while the table is live and the other player is here", () => {

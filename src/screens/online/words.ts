@@ -1,6 +1,6 @@
 // Every sentence of the online screens that the account module does not own (docs/architecture.md, Online session, The screens): the briefing's Online choice, the sign-in and display-name sheets, the waiting room, the
 // Join with a link control and the name sheet. Plain functions of their inputs, so a test reads each one. Refusals of the account server are `refusalText` (account/words.ts). A feature's own words are beside it: `chat/`, `public/`,
-// `block/`, `watch/`, `remind/` and `seat-words.ts`.
+// `block/`, `watch/`, `remind/` and `seat/words.ts`.
 import type { NameFault, Reason, Refusal } from "../account/api";
 import { refusalText } from "../account/words";
 import { bannedSentence } from "./chat/words";

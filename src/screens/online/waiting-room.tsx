@@ -19,7 +19,7 @@ import { UpdateNeededSheet } from "../update/needed-sheet";
 import { finishTable, openTable } from "./table";
 import { useOnlineAccount } from "./use-account";
 import { useClaimReturn } from "./use-return";
-import { useSeatEnd } from "./use-seat-flow";
+import { useSeatEnd } from "./seat/use-seat-flow";
 import { blockedOf, roomOf, seatOfSnapshot, shownOf, statusOfSnapshot, useStoreValue } from "./use-store-value";
 import { finishInviteReturn } from "./return";
 import { CANNOT_JOIN_TITLE, SCENARIOS_BUTTON, statusLine, blockedWords, CONNECTING_LINE, DROPPED_LINE, endedWords, NAME_BODY, NAME_TITLE, SIGN_IN_BUTTON, SIGN_IN_INVITE_BODY, TABLE_STARTING, UPDATE_BUTTON, updateTableLine } from "./words";

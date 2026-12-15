@@ -4,19 +4,19 @@
 import { useRouter } from "expo-router";
 import { useEffect, useEffectEvent, useState } from "react";
 
-import { useMinute } from "./remind/use-minute";
+import { useMinute } from "../remind/use-minute";
 
-import { seatOffer, type EndReason, type OnlineStore } from "../../campaign/online";
-import type { DockButton } from "../../play/choice/table-choice";
-import { useDatabases } from "../data/databases";
-import { goBack } from "../nav/go-back";
-import type { OnlineRequest } from "../table/view";
-import { askSeat, handOver, retractSeat } from "./hand-over";
-import { finishTable } from "./table";
-import { remindRequest, remindSecondary, REMIND_TEST_ID, type RemindState } from "./remind/view";
-import { GIVEN_CONTINUE, GIVEN_END, STOPPED_CONTINUE, STOPPED_LEAVE, STOPPED_REPORT, TAKE_CONFIRM, givenRequest, stoppedRequest, takeConfirmRequest, takeRequest } from "./table-request";
-import { canHandOverOf, canSendSeatOf, noticeOf, presenceOfSnapshot, reportableOf, roomOf, seatOfSnapshot, statusOfSnapshot, useStoreValue } from "./use-store-value";
-import { REPORT_SENT, REPORT_TOO_LARGE } from "./words";
+import { seatOffer, type EndReason, type OnlineStore } from "../../../campaign/online";
+import type { DockButton } from "../../../play/choice/table-choice";
+import { useDatabases } from "../../data/databases";
+import { goBack } from "../../nav/go-back";
+import type { OnlineRequest } from "../../table/view";
+import { askSeat, handOver, retractSeat } from "../hand-over";
+import { finishTable } from "../table";
+import { remindRequest, remindSecondary, REMIND_TEST_ID, type RemindState } from "../remind/view";
+import { GIVEN_CONTINUE, GIVEN_END, STOPPED_CONTINUE, STOPPED_LEAVE, STOPPED_REPORT, TAKE_CONFIRM, givenRequest, stoppedRequest, takeConfirmRequest, takeRequest } from "../table-request";
+import { canHandOverOf, canSendSeatOf, noticeOf, presenceOfSnapshot, reportableOf, roomOf, seatOfSnapshot, statusOfSnapshot, useStoreValue } from "../use-store-value";
+import { REPORT_SENT, REPORT_TOO_LARGE } from "../words";
 
 /** The statuses where the player can still give the seat: the game is in play and the player holds one. */
 const IN_PLAY = new Set(["live", "syncing", "repairing", "waiting", "mismatch", "disconnected"]);

@@ -2,10 +2,10 @@
 // Stay at the table. It is the paper sheet of the online sheets, in the theme in force. Giving the seat is final, so the sheet is its question: the room hears it, and the table then ends this player's place.
 import { View } from "react-native";
 
-import { PrimaryButton, SecondaryButton, TextButton } from "../kit/chrome";
-import { Text } from "../../ui/text";
-import { Sheet, useNight } from "./sheets";
-import { GIVE_WAIT_NOTE, LEAVE_BACK, LEAVE_SHEET_TITLE, LEAVE_STAY, giveSeatButton, leaveSheetBody } from "./seat-words";
+import { PrimaryButton, SecondaryButton, TextButton } from "../../kit/chrome";
+import { Text } from "../../../ui/text";
+import { Sheet, useNight } from "../sheets";
+import { GIVE_WAIT_NOTE, LEAVE_BACK, LEAVE_SHEET_TITLE, LEAVE_STAY, giveSeatButton, leaveSheetBody } from "./words";
 
 export function LeaveSheet({ open, name, canGive, onBack, onGive, onStay }: { open: boolean; name: string; canGive: boolean; onBack: () => void; onGive: () => void; onStay: () => void }) {
   const night = useNight();

@@ -310,22 +310,19 @@ Not built.
 
 ## 12. Live signals and Point
 
-Not built.
+Built (`docs/architecture.md`, Room server, Online session; `docs/design-system-table.md`, Live signals). Still open:
 
-- A client sends, about ten times a second and only while something changes: the card under the mouse pointer, the card under a resting finger, each card picked or put back, a card in a drag with its place, the card open large, the armed button.
-- The other device shows each with the player's mark and moves a dragged card smoothly between samples. It drops a signal made on another sequence number.
-- For a card in the hand, the signal names only its place in the hand, unless Open hands is on.
-- **Point.** A long press offers Point; the card flashes on the other device with the player's name.
-- **Prepared answer.** While the other player decides, the player picks a commit or a defender; the session sends it when the window is the player's, if it is still legal.
-
-Signals follow `.claude/rules/code-standards.md` (Rendering the table and screens): they reach the canvas through shared values and re-render no scene. Exit: a two-browser script shows a drag and a pick on the other device, and the table's frame time with signals on is measured and reported.
+- **The armed button.** The other player's armed dock button is not shown.
+- **Point at a place.** Point names a card of the table, not a zone or an empty place.
+- **The prepared answer** is held in memory: an app restart loses it, and its note in the dock is cut to the dock's line count (the full text is under the dock's More button).
+- A Point's and a ring's name chip can cover a neighbour's label at a crowded table.
 
 ## 13. Table options: Open hands and Spectators
 
 Open hands and Spectators are built (`docs/architecture.md`, Room server, Seats; Online session, The table and the result): both are options the host sets when the table opens, and a change in play needs the other player's OK in both directions (Open hands turned off applies at once). A spectator joins with a `watch` ticket (Watch on the public list) or the table's link when both seats are held, replays the log, sees a hand only while Open hands is on, and acts on nothing; a player removes a spectator, who cannot return, and turning Spectators off removes all. Still open:
 
 - **The lobby row** does not show the two options as a row; the waiting room says only that Open hands is on.
-- A spectator sees no live signals and no table chat until sections 11 and 12 are built; their room messages must refuse a spectator the way the other acting messages do.
+- A spectator sees no table chat until section 11 is built; the room refuses a spectator's signal as it does the other acting messages.
 - The list of spectators has no "Since round N" line: the room keeps no round for a spectator.
 - The spectators' count chip and the dock's line of a spectator use the same words as a player's (`otherLine`); the design's WATCHING overline in the dock is not drawn.
 

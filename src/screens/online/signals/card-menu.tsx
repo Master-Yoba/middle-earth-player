@@ -10,7 +10,7 @@ import { menuPlace } from "./menu-place";
 import { useUiScale } from "../../../ui/ui-scale";
 
 const WIDTH = 236;
-const ROW_HEIGHT = 48;
+const ROW_HEIGHT = 52;
 
 const ITEMS: Readonly<Record<MenuRow, PopoverRowItem>> = {
   view: { testID: "card-menu-view", label: VIEW_CARD },
@@ -25,7 +25,7 @@ export function CardMenu({ rect, rows, frame, onRow, onClose }: { rect: Rect | n
   const s = useUiScale();
   const first = useRef<PressableRef>(null);
   const width = WIDTH * s;
-  const height = rows.length * ROW_HEIGHT * s + 12 * s;
+  const height = rows.length * ROW_HEIGHT * s + 24 * s;
   const place = rect ? menuPlace(rect, frame, width, height) : { left: 0, top: 0, origin: "left top" };
   return (
     <PopoverFrame

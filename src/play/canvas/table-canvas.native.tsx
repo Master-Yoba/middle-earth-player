@@ -62,7 +62,7 @@ import { useSpotlight } from "../spotlight/use-spotlight.ts";
 import { drawBody, TablePiece } from "./table-piece.native.tsx";
 import { bodyProps, pieceProps, type PieceContext } from "./table-piece.ts";
 import { attentionOf } from "../store/attention.ts";
-import { publishSlots } from "./slot-reads.ts";
+import { publishSlots } from "../store/slot-reads.ts";
 import { useUiScale } from "../../ui/ui-scale.ts";
 import { useTableTokens } from "../../ui/use-table-tokens.ts";
 

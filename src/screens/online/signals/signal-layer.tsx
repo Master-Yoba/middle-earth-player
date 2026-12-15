@@ -6,7 +6,7 @@ import { useStore } from "zustand";
 
 import type { OnlineStore } from "../../../campaign/online";
 import { tablePlace } from "../../../campaign/online/protocol";
-import { slotsOf, subscribeSlots } from "../../../play/canvas/slot-reads";
+import { slotsOf, subscribeSlots } from "../../../play/store/slot-reads";
 import { slotBounds } from "../../../play/layout/hits";
 import { attentionOf } from "../../../play/store/attention";
 import { toggledCommit } from "../../../play/store/prepared";
@@ -96,7 +96,7 @@ export function SignalLayer({ store, table, ctx, frame, seat, prepared, openHand
       <SignalMarks marks={marks} own={own} frame={size} onDismiss={(from) => store.board.dismiss(from)} />
       {prepared.line ? (
         <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 8, alignItems: "center" }}>
-          <View accessible accessibilityLiveRegion="polite" style={{ backgroundColor: t.night, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6, maxWidth: "90%" }}>
+          <View testID="signal-line" accessible accessibilityLiveRegion="polite" style={{ backgroundColor: t.night, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6, maxWidth: "90%" }}>
             <Text className="text-label" style={{ color: t.bone }}>
               {prepared.line}
             </Text>

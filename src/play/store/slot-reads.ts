@@ -1,7 +1,7 @@
 // The card slots the canvas laid out, kept for what draws over it (docs/design-system-table.md, Live signals): the marks of the other player and the card menu stand on a card's rectangle, and the canvas does not render for them.
 // The canvas writes the slots of an online table when its layout changes; a reader gets the last ones and a call when they change. Local play writes none.
 import type { CardSlot } from "../layout/layout.ts";
-import type { TableStore } from "../store/store.ts";
+import type { TableStore } from "./store.ts";
 
 interface Held {
   slots: readonly CardSlot[];

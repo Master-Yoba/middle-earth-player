@@ -22,7 +22,7 @@ const FOLLOW_MS = 100;
 export type OwnMark = { key: string; rect: Rect };
 
 /** A label chip centred on a card, above it or below it, kept inside the frame. */
-function Chip({ label, rect, below, frame, onPress, fill, ink }: { label: string; rect: Rect; below: boolean; frame: { width: number; height: number }; onPress?: () => void; fill: string; ink: string }) {
+function Chip({ id, label, rect, below, frame, onPress, fill, ink }: { id: string; label: string; rect: Rect; below: boolean; frame: { width: number; height: number }; onPress?: () => void; fill: string; ink: string }) {
   const s = useUiScale();
   const left = Math.min(Math.max(0, rect.x + rect.w / 2 - CHIP_W / 2), Math.max(0, frame.width - CHIP_W));
   const height = 22 * s;
@@ -37,11 +37,11 @@ function Chip({ label, rect, below, frame, onPress, fill, ink }: { label: string
   return (
     <View pointerEvents="box-none" style={{ position: "absolute", left, top, width: CHIP_W, alignItems: "center" }}>
       {onPress ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={8}>
+        <Pressable testID={id} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={8}>
           {body}
         </Pressable>
       ) : (
-        <View accessible accessibilityLabel={label} accessibilityLiveRegion="polite">
+        <View testID={id} accessible accessibilityLabel={label} accessibilityLiveRegion="polite">
           {body}
         </View>
       )}
@@ -50,7 +50,7 @@ function Chip({ label, rect, below, frame, onPress, fill, ink }: { label: string
 }
 
 /** The ring of a mark. A Point glows three beats and stays lit; reduced motion holds it lit. */
-function Ring({ rect, color, dashed, beat }: { rect: Rect; color: string; dashed?: boolean; beat: boolean }) {
+function Ring({ id, rect, color, dashed, beat }: { id: string; rect: Rect; color: string; dashed?: boolean; beat: boolean }) {
   const s = useUiScale();
   const scale = useMotionScale();
   const glow = useSharedValue(1);
@@ -62,6 +62,7 @@ function Ring({ rect, color, dashed, beat }: { rect: Rect; color: string; dashed
   const style = useAnimatedStyle(() => ({ opacity: glow.get() }));
   return (
     <Animated.View
+      testID={id}
       pointerEvents="none"
       style={[{ position: "absolute", left: rect.x - 3, top: rect.y - 3, width: rect.w + 6, height: rect.h + 6, borderRadius: 9 * s, borderWidth: 2.5 * s, borderColor: color, borderStyle: dashed ? "dashed" : "solid", boxShadow: beat ? `0 0 14px ${color}` : undefined }, style]}
     />
@@ -87,7 +88,7 @@ function Ghost({ mark, frame, color, ink }: { mark: Extract<Mark, { kind: "ghost
   return (
     <>
       <Animated.View pointerEvents="none" style={[{ position: "absolute", width: mark.w, height: mark.h, borderRadius: 7 * s, borderWidth: 2 * s, borderColor: color, backgroundColor: `${color}33` }, style]} />
-      <Chip label={mark.label} rect={rect} below={false} frame={frame} fill={color} ink={ink} />
+      <Chip id="signal-ghost" label={mark.label} rect={rect} below={false} frame={frame} fill={color} ink={ink} />
     </>
   );
 }
@@ -98,19 +99,19 @@ export function SignalMarks({ marks, own, frame, onDismiss }: { marks: readonly 
     <View pointerEvents="box-none" style={{ position: "absolute", left: 0, top: 0, width: frame.width, height: frame.height }}>
       {own.map((mark) => (
         <View key={mark.key} pointerEvents="none" style={{ position: "absolute", left: 0, top: 0 }}>
-          <Ring rect={mark.rect} color={t.bone} dashed beat={false} />
-          <Chip label={PREPARED_MARK} rect={mark.rect} below={false} frame={frame} fill={t.night} ink={t.bone} />
+          <Ring id="signal-own-ring" rect={mark.rect} color={t.bone} dashed beat={false} />
+          <Chip id="signal-prepared" label={PREPARED_MARK} rect={mark.rect} below={false} frame={frame} fill={t.night} ink={t.bone} />
         </View>
       ))}
       {marks.map((mark) => {
         if (mark.kind === "ring") return (
           <View key={mark.key} pointerEvents="box-none" style={{ position: "absolute", left: 0, top: 0 }}>
-            <Ring rect={mark.rect} color={t.spirit} beat={mark.point !== null} />
-            <Chip label={mark.label} rect={mark.rect} below={mark.below} frame={frame} fill={t.spirit} ink={t.night} onPress={mark.point !== null ? () => onDismiss(mark.seat) : undefined} />
+            <Ring id={mark.point !== null ? "signal-point-ring" : "signal-ring"} rect={mark.rect} color={t.spirit} beat={mark.point !== null} />
+            <Chip id={mark.point !== null ? "signal-point-chip" : "signal-chip"} label={mark.label} rect={mark.rect} below={mark.below} frame={frame} fill={t.spirit} ink={t.night} onPress={mark.point !== null ? () => onDismiss(mark.seat) : undefined} />
           </View>
         );
         if (mark.kind === "ghost") return <Ghost key={mark.key} mark={mark} frame={frame} color={t.spirit} ink={t.night} />;
-        return <Chip key={mark.key} label={mark.label} rect={{ x: frame.width / 2, y: frame.height - 6, w: 0, h: 0 }} below={false} frame={frame} fill={t.spirit} ink={t.night} />;
+        return <Chip key={mark.key} id="signal-tag" label={mark.label} rect={{ x: frame.width / 2, y: frame.height - 6, w: 0, h: 0 }} below={false} frame={frame} fill={t.spirit} ink={t.night} />;
       })}
     </View>
   );

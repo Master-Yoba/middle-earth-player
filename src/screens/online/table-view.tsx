@@ -29,7 +29,7 @@ import { canActOf, openHandsOf, roomOf, seatOfSnapshot, shownOf, spectatorCountO
 import { requestOf } from "./table-request";
 import { TABLE_BACK, resignWords, spectatorsRow } from "./words";
 import { peekTo } from "../../play/store/use-peek";
-import { slotsOf } from "../../play/canvas/slot-reads";
+import { slotsOf } from "../../play/store/slot-reads";
 import { commitsWhat, defendsWhat } from "../../play/words/online/signals";
 import { nameOfCard } from "../../play/store/signal-facts";
 import { SignalLayer } from "./signals/signal-layer";

@@ -511,6 +511,32 @@ The room counts rooms opened, differences, void numbers, refused intents and rep
 
 The room's rules run in Node with no Cloudflare runtime (`rooms/*.test.ts`, in `pnpm test`): a harness feeds `step` inputs, freezes each state, models the storage and checks it against the state after each step, plus a seeded random-play test of the invariants and a test of the SQL on `node:sqlite`. The shell runs in workerd (`rooms/workerd/shell.spec.ts`, `pnpm rooms test`, run by the checks job of CI) through `@cloudflare/vitest-plugin`, with a stand-in for `RoomDesk`: sleep between two intents, the alarm, two joins at once and the routes. `wrangler` and the plugin are dev dependencies; the web app's deploy still runs its own pinned Wrangler through `pnpm dlx` (`scripts/webapp/wrangler.ts`).
 
+## Online session
+
+`src/campaign/online/session/` plays one game against a room. The module and its tests are built; no screen calls it yet (`docs/plans/online-multiplayer.md`, 9). It is a pure core, `onlineStep(session, input, now) -> { session, effects }`, in the style of the room's `step`: no clock, no random number and no I/O. The inputs are `opened`, `closed`, a server `message`, the player's `intent`, `undo`, `resign`, `reply`, `option`, `continue`, `work` and `tick`. The effects are `send`, `close`, `show` (the state and the moves to animate), `save` (the stored copy), `work` (more entries to apply in a later frame) and `notice`. A session is never changed after `onlineStep` returns it. `whyNot` says why a move is refused (the text a screen shows) and `statusOf` is the status a screen reads.
+
+The room's log is the truth. The session applies each entry through `reduceChecked` with the entry's seat as the sender, so a foreign entry is checked by the schema and the sender rule. The player's own intent is reduced at once, kept as `pending`, and sent with an id; the room's echo of it settles it, and a refusal or a foreign entry in its place returns the table to the confirmed state, kept by reference. A move that showed a hidden card (`showedHidden`) is shown at the room's answer, not before. Undo restores the `before` of the player's last standing move. An agreed Resign is played locally when its reply entry arrives, because the room is then over and takes no Resign intent. Automatic answers come from an injected `answer(state)`, gated by `isWindowOf` for the session's seat and sent as one batch that ends at a move that shows a hidden card; `src/play` is unchanged.
+
+### The link
+
+`link.ts` is the shell around the core: it opens a socket through an injected `OpenSocket` (the ticket request is the screens' work), answers pings, reconnects with the delays the protocol sets, wakes at once on return to the foreground, and applies the `work` effect in slices. It sends nothing while it is disconnected and queues nothing. A watchdog on `tick` closes a socket that has been silent.
+
+### The stored copy
+
+`copy.ts`: `StoredCopy` holds the room, the seat, the deal, the checked base, the entries applied, the `ActiveScenario` and where a continued game began. The device keeps it to open the table fast; `openSession(config, copy)` opens from it, and the resume drops whatever the room does not hold. The `save` effect carries it. Writing it to `user.db` is not built.
+
+### Repair
+
+A check that differs from the room's stops the table at the last agreed number. Each client replays the log from the deal and sends its digest again (`repairDigest`). If they now agree the game goes on; if not, the host sends its state as `stateCopy` and the guest checks it and answers with `stateCheck`. A state the room refuses (`too_big`, `bad_state`), or a mismatch against a same-stamp room, stops the local session. A client on a newer engine stamp than the room's replays the log, compares each check, reports `stampReport` and waits; an older one asks to update.
+
+### Fault report
+
+`report.ts` builds the payload of a difference, a void number or a stopped table: the scenario, difficulty, seed, decks, the log, this client's digests, the faults and both stamps, with no name, id or room code. No protocol message carries it yet, so nothing is sent and `PRIVACY.md` is unchanged.
+
+### Testing
+
+`test/harness/online/` holds the room double: the room's own harness (`rooms/test-kit.ts`) behind a virtual clock and one wire per player, with cuts, repeated messages and delays. A cut stands for a lost message, since a socket cannot lose one and keep the next. `session.test.ts`, `flow.test.ts` and `link.test.ts` cover the moves, the log, the copy and the link. `scripts/card-smoke/online-sweep.ts` plays seeded two-client games under all those faults, with one table drifting or one build's rules differing in some; each ends with both tables on the same digest or both stopped. Its shards run in the slow files.
+
 ## Statistics
 
 Anonymous game statistics: a count of devices in use and a community set of game rows that no one can tie to a player. The Worker is built (`stats/`, a fourth Worker beside `webapp/`, `discord/` and `accounts/`, at `stats.ringsplayer.app`, with a D1 database of its own that holds no account table; `stats/wrangler.toml`, `docs/development.md`, The stats server on Cloudflare). The account server reads the games of an uploaded online save into it (`Accounts`, The read after an upload); the app's half is `src/screens/stats/` (below). `release.yml` deploys the stats Worker before the account server, which binds it (`docs/releasing.md`, Account server).

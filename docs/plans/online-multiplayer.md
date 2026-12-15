@@ -237,7 +237,7 @@ The web app's `connect-src` gains the room server (`scripts/webapp/site.ts`). Ex
 
 ## 8. Online session in the app
 
-Not built. A session module beside `src/campaign/session.ts` that plays one game against a room.
+Built: the module, its room double and the ordering-fault shards (`docs/architecture.md`, Online session). Open: the fault report has no route to the room, the stored copy is not written to `user.db`, and the ticket request is section 9's. A session module beside `src/campaign/session.ts` that plays one game against a room.
 
 - **The room's log is the truth.** The device keeps a copy to open the table fast. An intent is written to the copy when the room has accepted it, never before. On resume the session drops what the room does not hold.
 - **My seat.** The session knows which seat is the player's. The table offers intents only in that seat's windows. The peek shows only that seat's hand (section 9, Table).

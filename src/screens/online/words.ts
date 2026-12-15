@@ -320,6 +320,8 @@ export const JOIN_ROW = "Join";
 export const UPDATE_TO_JOIN = "Update to join";
 export const JUST_FILLED = "Just filled";
 export const NO_LONGER_OPEN = "No longer open";
+/** The other player of a table that just filled, after the host's heroes. */
+export const withGuest = (name: string): string => `with ${name}`;
 export const joinHint = (scenario: string, host: string): string => `Join the table of ${host} for ${scenario}`;
 export const tableLine = (number: number | null, difficulty: string | null): string => [number === null ? null : `Scenario ${number}`, difficulty].filter((part) => part !== null).join(" \u00B7 ");
 export const JOIN_THIS = "Join this table";

@@ -12,7 +12,7 @@ import { Text } from "../../../ui/text";
 import { useTableTokens } from "../../../ui/use-table-tokens";
 import { PlayerName } from "../player-name";
 import { needsUpdate, waitLabel, type ShownRow } from "./list";
-import { JOIN_ROW, JUST_FILLED, NO_LONGER_OPEN, UPDATE_TO_JOIN, WATCH, joinHint, tableLine } from "../words";
+import { JOIN_ROW, JUST_FILLED, NO_LONGER_OPEN, UPDATE_TO_JOIN, WATCH, joinHint, tableLine, withGuest } from "../words";
 
 export type RowFacts = { scenarioTitle: string; scenarioNumber: number | null; faces: ReadonlyMap<string, HeroFace> };
 
@@ -71,7 +71,7 @@ export function PublicRow({ row, facts, now, engine, selected, onSelect, onJoin 
             {spheresOf(heroes).map((sphere) => (
               <Chip key={sphere} label={sphere} />
             ))}
-            {table.state === "open" ? <Text className="text-label text-muted">{waitLabel(table.createdAt, now)}</Text> : table.guest ? <Text className="text-label text-muted">{table.guest}</Text> : null}
+            {table.state === "open" ? <Text className="text-label text-muted">{waitLabel(table.createdAt, now)}</Text> : table.guest ? <Text className="text-label text-muted">{withGuest(table.guest)}</Text> : null}
           </View>
         </View>
       </View>

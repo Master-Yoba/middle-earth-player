@@ -14,7 +14,9 @@ import { readRow, writeRow } from "../../data/settings-row";
 import { ActionBar, BodyText, Label, NavBar, PrimaryButton, ScreenScroll, ScreenTitle, SecondaryButton, TwoPane, Screen, Section, TextButton, ToggleChip } from "../../kit/chrome";
 import { goBack } from "../../nav/go-back";
 import { useSizeClass } from "../../../ui/use-size-class";
+import { rowSurface } from "../../../ui/surfaces";
 import { Text } from "../../../ui/text";
+import { useTableTokens } from "../../../ui/use-table-tokens";
 import { FiltersSheet } from "./filters-sheet";
 import { chipsOf, clearedFilters, drawnRows, inTabOf, readFilters, type Filters, type StateTab } from "./list";
 import { PublicDetail } from "./detail";
@@ -43,6 +45,7 @@ export function PublicTablesScreen() {
   const router = useRouter();
   const { size } = useSizeClass();
   const wide = size !== "compact";
+  const t = useTableTokens();
   const { user, catalog } = useDatabases();
   const { io, state } = useOnlineAccount();
   const signedIn = state.kind === "signed-in";
@@ -67,6 +70,8 @@ export function PublicTablesScreen() {
   const waiting = useMemo(() => tables.filter((table) => table.state === "open").length, [tables]);
   const chips = chipsOf(filters, scenarioName);
   const scenarios = useMemo(() => [...new Set(tables.map((table) => table.scenarioId))].map((id) => ({ id, name: scenarioName(id) })), [tables]);
+  // The empty state holds its own Open a public table, so the bar does not repeat it.
+  const emptyList = signedIn && list.status !== "signed-out" && list.status !== "loading" && inTab.length === 0 && chips.length === 0;
   const detail = rows.find((row) => row.table.code === selected)?.table ?? rows[0]?.table ?? null;
 
   const change = (next: Filters): void => {
@@ -86,7 +91,7 @@ export function PublicTablesScreen() {
     <View>
       <View className="mt-2 flex-row items-start justify-between gap-3">
         <ScreenTitle>{PUBLIC_TITLE}</ScreenTitle>
-        {wide ? <SecondaryButton testID="public-open" label={OPEN_PUBLIC} onPress={() => open(false)} /> : null}
+        {wide && !emptyList ? <SecondaryButton testID="public-open" label={OPEN_PUBLIC} onPress={() => open(false)} /> : null}
       </View>
       <View className="mt-4 flex-row flex-wrap gap-2">
         {TABS.map((tab) => (
@@ -122,7 +127,7 @@ export function PublicTablesScreen() {
     const playing = tables.filter((table) => table.state === "playing");
     body = (
       <View className="mt-4 gap-3" testID="public-empty">
-        <View className="gap-2 rounded-container p-4" style={{ backgroundColor: "transparent" }}>
+        <View className="gap-2 rounded-container p-4" style={rowSurface(false, t)}>
           <Text className="font-display text-title text-bone">{EMPTY_TITLE}</Text>
           <BodyText tone="muted">{EMPTY_BODY}</BodyText>
           <PrimaryButton testID="public-empty-open" label={OPEN_PUBLIC} onPress={() => open(false)} />
@@ -210,9 +215,11 @@ export function PublicTablesScreen() {
         {head}
         {body}
       </ScreenScroll>
-      <ActionBar>
-        <SecondaryButton testID="public-open" label={OPEN_PUBLIC} onPress={() => open(false)} />
-      </ActionBar>
+      {emptyList ? null : (
+        <ActionBar>
+          <SecondaryButton testID="public-open" label={OPEN_PUBLIC} onPress={() => open(false)} />
+        </ActionBar>
+      )}
       {sheets}
     </Screen>
   );

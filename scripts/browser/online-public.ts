@@ -27,6 +27,16 @@ export default async function (app: App, log?: { notice: (line: string) => void 
   const say = (line: string): void => (log ? log.notice(line) : console.log(line));
   const [host, gimli, grima] = seedLocalPlayers(["Aragorn", "Gimli", "Grima"]) as [Player, Player, Player];
 
+  // Before any table is open the list is empty: its state, with the player's own tables below it.
+  const early = await app.browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: "light" });
+  await signIn(early, app.base, gimli);
+  const emptyPage = await early.newPage();
+  await emptyPage.goto(new URL("/online/public", app.base).toString());
+  await dismiss(emptyPage);
+  say(`before any table: ${await settled(emptyPage, ["public-list", "public-empty", "public-no-match", "public-sign-in"])}`);
+  await app.shot(emptyPage, "00-list-empty");
+  await early.close();
+
   // The host opens a public table with Announce on.
   await signIn(app.context, app.base, host);
   const hostPage = await app.open("/standalone/briefing/a-shadow-of-the-past?table=public", { wait: "seats-online" });
@@ -121,7 +131,6 @@ export default async function (app: App, log?: { notice: (line: string) => void 
   await dismiss(blocker);
   await settled(blocker, ["public-list", "public-empty"]);
   say(`after Unblock, sees the table: ${(await blocker.locator('[data-testid^="public-row-join-"]').count()) > 0}`);
-  await third.close();
 
   // The second player joins from the list.
   if (joinId) {
@@ -129,7 +138,12 @@ export default async function (app: App, log?: { notice: (line: string) => void 
     await page.waitForSelector('[data-testid="online-ready"]', WAIT).catch(() => say("no waiting room after Join"));
     say(`joined: ${page.url()}`);
     await app.shot(page, "14-joined");
+    // The third player's list keeps the filled table for a moment, marked Just filled, and then shows the empty state.
+    await blocker.waitForSelector('[data-testid^="public-row-mark-"]', { timeout: 20000 }).catch(() => say("no mark on the filled table"));
+    say(`mark: ${await blocker.locator('[data-testid^="public-row-mark-"]').first().innerText(SHORT).catch(() => "none")}`);
+    await app.shot(blocker, "15-just-filled");
   }
+  await third.close();
   await second.close();
   say(`problems ${JSON.stringify(app.problems(hostPage))}`);
 }

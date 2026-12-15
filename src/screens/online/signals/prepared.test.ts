@@ -7,7 +7,7 @@ import { twoHanded } from "../../../play/store/seat-fixture";
 import { createTableStore, type ScenarioState, type TableStore } from "../../../play/store/store";
 import { PREPARED_DROPPED } from "../../../play/words/online/signals";
 
-import { bindPrepared, DROPPED_LINE_MS, holderOf } from "./prepared";
+import { bindPrepared, DROPPED_LINE_MS, holderOf, keepPreparedIn, type PreparedStorage } from "./prepared";
 
 const { state, ctx, seats } = twoHanded();
 const gimli = seats[1].hero;
@@ -130,5 +130,49 @@ describe("the runner", () => {
     stop();
     turn(defense(), true);
     expect(sent).toEqual([]);
+  });
+});
+
+describe("the answer kept for an app restart", () => {
+  const fresh = (text: string | null) => {
+    const online = { getSnapshot: () => ({ canAct: false }), subscribe: () => () => undefined } as unknown as OnlineStore;
+    const saved: (string | null)[] = [];
+    const storage: PreparedStorage = { load: () => text, save: (value) => void saved.push(value) };
+    keepPreparedIn(online, storage);
+    return { holder: holderOf(online), saved };
+  };
+
+  it("saves each answer when it is held and null when it is cleared or sent away", () => {
+    const { holder, saved } = fresh(null);
+    holder.set({ kind: "defend", cardId: gimli, round: state.round }, 0);
+    holder.set(null, 1);
+    holder.dropped("round");
+    expect(saved).toEqual([JSON.stringify({ kind: "defend", cardId: gimli, round: state.round }), null, null]);
+  });
+
+  it("takes back an answer made in the round that is on, once", () => {
+    const text = JSON.stringify({ kind: "commit", cardIds: [gimli], round: 2 });
+    const { holder, saved } = fresh(text);
+    holder.restore(2);
+    expect(holder.get()).toEqual({ kind: "commit", cardIds: [gimli], round: 2 });
+    holder.set(null, 0);
+    holder.restore(2);
+    expect(holder.get()).toBeNull();
+    expect(saved).toEqual([null]);
+  });
+
+  it("clears the row and holds nothing for an answer of another round or one that does not read", () => {
+    for (const text of [JSON.stringify({ kind: "defend", cardId: gimli, round: 1 }), "garbage"]) {
+      const { holder, saved } = fresh(text);
+      holder.restore(2);
+      expect(holder.get()).toBeNull();
+      expect(saved).toEqual([null]);
+    }
+  });
+
+  it("does nothing for a store with no row to read", () => {
+    const holder = holderOf({} as OnlineStore);
+    holder.restore(2);
+    expect(holder.get()).toBeNull();
   });
 });

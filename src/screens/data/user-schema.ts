@@ -90,6 +90,8 @@ export const onlineGames = sqliteTable("online_games", {
   state: text("state").notNull(),
   // Whose decision the table waited for when the row was last written: 1 the player's own, 0 the other's, null when not known (a lobby).
   myTurn: integer("my_turn"),
+  // The player's prepared answer for the next question (play/store/prepared.ts, `preparedJson`), kept so an app restart does not lose it; null for none. Cleared when the game ends or stops.
+  prepared: text("prepared"),
   updatedAt: integer("updated_at").notNull(),
 });
 

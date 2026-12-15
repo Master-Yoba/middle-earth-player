@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ScenarioState } from "../../rules/core/state.ts";
-import { intentOf, preparedStep, toggledCommit, type Prepared } from "./prepared.ts";
+import { intentOf, parsePrepared, preparedJson, preparedStep, toggledCommit, type Prepared } from "./prepared.ts";
 import { twoHanded } from "./seat-fixture.ts";
 
 const { state, ctx, seats } = twoHanded();
@@ -73,5 +73,15 @@ describe("a prepared commit", () => {
   it("starts again from nothing when it was made in another round or was a defender", () => {
     expect(toggledCommit({ kind: "commit", cardIds: ["i1"], round: 1 }, "i2", 2)).toEqual({ kind: "commit", cardIds: ["i2"], round: 2 });
     expect(toggledCommit({ kind: "defend", cardId: "i1", round: 1 }, "i2", 1)).toEqual({ kind: "commit", cardIds: ["i2"], round: 1 });
+  });
+});
+
+describe("the answer as the table's row keeps it", () => {
+  it("reads back what was written, a defender and a commit", () => {
+    for (const prepared of [{ kind: "defend" as const, cardId: "i4", round: 3 }, { kind: "commit" as const, cardIds: ["i1", "i2"], round: 0 }]) expect(parsePrepared(preparedJson(prepared))).toEqual(prepared);
+  });
+
+  it("reads nothing from text that is not an answer", () => {
+    for (const bad of [null, "", "not json", "3", "null", "{}", '{"kind":"defend","round":1}', '{"kind":"defend","cardId":"","round":1}', '{"kind":"defend","cardId":"i1","round":-1}', '{"kind":"defend","cardId":"i1","round":1.5}', '{"kind":"commit","cardIds":[],"round":1}', '{"kind":"commit","cardIds":[1],"round":1}', '{"kind":"other","round":1}', `{"kind":"defend","cardId":"${"x".repeat(25)}","round":1}`, `{"kind":"commit","cardIds":[${Array.from({ length: 65 }, () => '"i1"').join(",")}],"round":1}`]) expect(parsePrepared(bad)).toBeNull();
   });
 });

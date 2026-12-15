@@ -1,5 +1,6 @@
 // The prepared answer of an online table, in the table's view (docs/design-system-table.md, Live signals): binds the runner that sends it when its question comes, and gives the view the answer and the line that says one went.
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useStore } from "zustand";
 
 import type { OnlineStore } from "../../../campaign/online";
 import type { Prepared } from "../../../play/store/prepared";
@@ -12,6 +13,12 @@ export function usePrepared(online: OnlineStore, table: TableStore, ctx: ReduceC
   const holder = holderOf(online);
   const prepared = useSyncExternalStore(holder.subscribe, holder.get);
   const line = useSyncExternalStore(holder.subscribe, holder.line);
+  const round = useStore(table, (state) => state.game.round);
+  // The answer the row kept goes back once, when the table is shown, if it was made in this round.
+  const first = useRef(round);
+  useEffect(() => {
+    if (seat !== null) holder.restore(first.current);
+  }, [holder, seat]);
   useEffect(() => {
     if (seat === null) return;
     const stop = bindPrepared(holder, table, online, ctx, seat);

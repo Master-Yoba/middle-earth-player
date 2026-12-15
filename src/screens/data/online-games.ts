@@ -22,7 +22,7 @@ export type StoredOnlineGame = OnlineGameRow & { copy: StoredCopy };
 
 const stateOf = (value: string): OnlineState => (STATES.includes(value) ? (value as OnlineState) : "stopped");
 
-function rowOf(row: typeof onlineGames.$inferSelect | Omit<typeof onlineGames.$inferSelect, "copy">): OnlineGameRow {
+function rowOf(row: Omit<typeof onlineGames.$inferSelect, "copy" | "prepared">): OnlineGameRow {
   const other = row.otherPublicId !== null && row.otherName !== null ? { publicId: row.otherPublicId, displayName: row.otherName } : null;
   return { roomCode: row.roomCode, scenarioId: row.scenarioId, seat: row.mySeat === 1 ? 1 : 0, other, state: stateOf(row.state), turn: row.myTurn === 1 ? "mine" : row.myTurn === 0 ? "theirs" : null, updatedAt: row.updatedAt };
 }
@@ -38,8 +38,20 @@ export function writeOnlineGame<TRun>(user: UserDb<TRun>, copy: StoredCopy, info
 /** The state of a game's row, and the other player when it is known; the copy stays as it was. Nothing is written for a room with no row. */
 export function setOnlineState<TRun>(user: UserDb<TRun>, roomCode: string, state: OnlineState, other?: OtherPlayer, turn?: OnlineGameRow["turn"], now: number = Date.now()): void {
   const named = other === undefined ? { state, updatedAt: now } : { state, otherPublicId: other?.publicId ?? null, otherName: other?.displayName ?? null, updatedAt: now };
-  const set = turn === undefined ? named : { ...named, myTurn: turnColumn(turn) };
+  const turned = turn === undefined ? named : { ...named, myTurn: turnColumn(turn) };
+  // A game that is over or stopped has no question to answer: its prepared answer goes with it.
+  const set = state === "over" || state === "stopped" ? { ...turned, prepared: null } : turned;
   user.update(onlineGames).set(set).where(eq(onlineGames.roomCode, roomCode)).run();
+}
+
+/** Keeps the player's prepared answer (as `preparedJson` writes it) in the row of a room, or null to clear it. Nothing is written for a room with no row. */
+export function writeOnlinePrepared<TRun>(user: UserDb<TRun>, roomCode: string, prepared: string | null): void {
+  user.update(onlineGames).set({ prepared }).where(eq(onlineGames.roomCode, roomCode)).run();
+}
+
+/** The prepared answer kept for a room, as written, or null. */
+export function readOnlinePrepared<TRun>(user: UserDb<TRun>, roomCode: string): string | null {
+  return user.select({ prepared: onlineGames.prepared }).from(onlineGames).where(eq(onlineGames.roomCode, roomCode)).get()?.prepared ?? null;
 }
 
 /** The game of a room with its copy, or null when there is none or the copy does not read (the row is then deleted: the room is the truth). */

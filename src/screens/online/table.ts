@@ -6,9 +6,10 @@ import { closeStore, createOnlineStore, gameOver, holdStore, openSession, status
 import type { Refusal, TicketFor } from "../account/api";
 import { onlinePlayLive } from "../account/host";
 import type { AccountIo } from "../account/io";
-import { deleteOnlineGame, readOnlineGame, setOnlineState, writeOnlineGame, type OnlineState, type OtherPlayer } from "../data/online-games";
+import { deleteOnlineGame, readOnlineGame, readOnlinePrepared, setOnlineState, writeOnlineGame, writeOnlinePrepared, type OnlineState, type OtherPlayer } from "../data/online-games";
 import { banBlock } from "./chat/words";
 import { followAppState } from "./lifecycle";
+import { keepPreparedIn } from "./signals/prepared";
 import { webSocketOpener, type SocketConstructor } from "./socket";
 
 type UserDb = BaseSQLiteDatabase<"sync", unknown>;
@@ -92,6 +93,18 @@ function makeStore(args: TableArgs): OnlineStore {
     },
   });
   ref.store = store;
+  // The player's prepared answer is kept in the table's row, so an app restart finds it again (signals/prepared.ts). A spectator prepares none, and a room with no row yet keeps none.
+  const roomOf = (): string | null => (watched.has(args.code ?? "") ? null : (store.session.room?.code ?? args.code));
+  keepPreparedIn(store, {
+    load: () => {
+      const room = roomOf();
+      return room === null ? null : readOnlinePrepared(args.user, room);
+    },
+    save: (text) => {
+      const room = roomOf();
+      if (room !== null) writeOnlinePrepared(args.user, room, text);
+    },
+  });
   // The row's state follows the table: over and stopped are written when they come, though no entry came with them.
   let last: OnlineState = stateOf(opened.session);
   store.subscribe(() => {

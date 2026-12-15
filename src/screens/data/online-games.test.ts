@@ -7,7 +7,7 @@ import migrations from "../../../drizzle/migrations";
 import { onlineKit, type Kit } from "../../../test/harness/online/kit";
 import type { StoredCopy } from "../../campaign/online/session/copy";
 import { copyJson, parseStoredCopy } from "../../campaign/online/session/copy-json";
-import { deleteOnlineGame, listOnlineGames, readOnlineGame, setOnlineState, writeOnlineGame } from "./online-games";
+import { deleteOnlineGame, listOnlineGames, readOnlineGame, readOnlinePrepared, setOnlineState, writeOnlineGame, writeOnlinePrepared } from "./online-games";
 import { onlineGames } from "./user-schema";
 
 function openUser() {
@@ -120,5 +120,41 @@ describe("online_games", () => {
     expect(listOnlineGames(db).map((row) => row.roomCode)).toEqual([copy.room]);
     deleteOnlineGame(db, copy.room);
     expect(listOnlineGames(db)).toEqual([]);
+  });
+});
+
+describe("the prepared answer in the row", () => {
+  it("is kept beside the copy, survives a new write of the copy, and is cleared on request", () => {
+    const { db } = openUser();
+    writeOnlinePrepared(db, copy.room, "{}");
+    expect(readOnlinePrepared(db, copy.room)).toBeNull();
+    writeOnlineGame(db, copy, info, 100);
+    writeOnlinePrepared(db, copy.room, '{"kind":"defend","cardId":"i1","round":2}');
+    writeOnlineGame(db, copy, info, 200);
+    expect(readOnlinePrepared(db, copy.room)).toBe('{"kind":"defend","cardId":"i1","round":2}');
+    expect(readOnlineGame(db, copy.room)?.copy).toEqual(copy);
+    writeOnlinePrepared(db, copy.room, null);
+    expect(readOnlinePrepared(db, copy.room)).toBeNull();
+  });
+
+  it("goes when the game is over or stopped, and stays when only the turn changes", () => {
+    const { db } = openUser();
+    writeOnlineGame(db, copy, info, 100);
+    writeOnlinePrepared(db, copy.room, "x");
+    setOnlineState(db, copy.room, "playing", undefined, "theirs", 150);
+    expect(readOnlinePrepared(db, copy.room)).toBe("x");
+    setOnlineState(db, copy.room, "over", undefined, undefined, 200);
+    expect(readOnlinePrepared(db, copy.room)).toBeNull();
+    writeOnlinePrepared(db, copy.room, "y");
+    setOnlineState(db, copy.room, "stopped", undefined, undefined, 300);
+    expect(readOnlinePrepared(db, copy.room)).toBeNull();
+  });
+
+  it("goes with the row when the game is done on this device", () => {
+    const { db } = openUser();
+    writeOnlineGame(db, copy, info, 100);
+    writeOnlinePrepared(db, copy.room, "x");
+    deleteOnlineGame(db, copy.room);
+    expect(readOnlinePrepared(db, copy.room)).toBeNull();
   });
 });

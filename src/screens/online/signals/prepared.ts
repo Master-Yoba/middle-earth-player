@@ -1,13 +1,26 @@
 // The prepared answer's holder and runner at an online table (docs/design-system-table.md, Live signals; docs/plans/online-multiplayer.md, 12). The holder keeps what the player prepared, in memory, for one online store, so a
 // table shown again finds it; a reconnect changes nothing in it. The runner watches the table store and the online store: when the engine asks this seat the question the answer is for, it sends the answer as the
 // table's own intent (`dispatch`, so the same reduce, the same sender check and the same room as a tap), or drops it and says why in a line that goes after a few seconds. Never sent early; Undo clears it.
+// The holder also keeps the answer in the open table's row on the device (`PreparedStorage`, given by `src/screens/online/table.ts`), so an app restart finds it again: `restore` reads it once for a table, and only an
+// answer made in the round that is on is taken back; the row is cleared whenever the answer is cleared, sent or dropped.
 import type { OnlineStore } from "../../../campaign/online";
-import { preparedStep, type DropWhy, type Prepared } from "../../../play/store/prepared";
+import { parsePrepared, preparedJson, preparedStep, type DropWhy, type Prepared } from "../../../play/store/prepared";
 import type { ReduceContext, TableStore } from "../../../play/store/store";
 import { PREPARED_DROPPED, type PreparedDropped } from "../../../play/words/online/signals";
 
 /** How long the line that says a prepared answer went stays, in ms. */
 export const DROPPED_LINE_MS = 6_000;
+
+/** Where the table's row keeps the answer: the text `preparedJson` makes, or null. `load` and `save` name the table's room themselves. */
+export interface PreparedStorage {
+  load(): string | null;
+  save(text: string | null): void;
+}
+
+const storages = new WeakMap<OnlineStore, PreparedStorage>();
+
+/** Gives an online store its place to keep the prepared answer (the table's row). Call it before the table is shown. */
+export const keepPreparedIn = (online: OnlineStore, storage: PreparedStorage): void => void storages.set(online, storage);
 
 export interface PreparedHolder {
   subscribe(listener: () => void): () => void;
@@ -16,6 +29,8 @@ export interface PreparedHolder {
   line(): string | null;
   /** Holds `prepared` (null clears it). `seq` is the table's last moment number now: an Undo after it clears the answer. */
   set(prepared: Prepared | null, seq: number): void;
+  /** Takes back the answer the row kept, once, when it was made in `round` (a row from another round is cleared). Nothing is held already. */
+  restore(round: number): void;
   /** The moment number the answer was made at. */
   madeAt(): number;
   /** The answer went without being sent. */
@@ -32,7 +47,9 @@ export function holderOf(online: OnlineStore): PreparedHolder {
   let line: string | null = null;
   let seq = 0;
   let timer: ReturnType<typeof setTimeout> | null = null;
+  let restored = false;
   const listeners = new Set<() => void>();
+  const keep = (next: Prepared | null) => storages.get(online)?.save(next === null ? null : preparedJson(next));
   const tell = () => {
     for (const listener of [...listeners]) listener();
   };
@@ -44,15 +61,29 @@ export function holderOf(online: OnlineStore): PreparedHolder {
     get: () => prepared,
     line: () => line,
     madeAt: () => seq,
+    restore(round) {
+      if (restored) return;
+      restored = true;
+      const storage = storages.get(online);
+      if (!storage || prepared !== null) return;
+      const text = storage.load();
+      const back = parsePrepared(text);
+      if (back !== null && back.round === round) {
+        prepared = back;
+        tell();
+      } else if (text !== null) storage.save(null);
+    },
     set(next, at) {
       if (next === prepared) return;
       prepared = next;
+      keep(next);
       seq = at;
       if (next !== null) line = null;
       tell();
     },
     dropped(why) {
       prepared = null;
+      keep(null);
       line = PREPARED_DROPPED[why];
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {

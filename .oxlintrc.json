@@ -257,6 +257,11 @@
             "message": "accounts/ (the account server's Cloudflare Worker) imports nothing from src/: it runs outside the app's bundle."
           },
           {
+            "target": "./updates",
+            "from": "./src",
+            "message": "updates/ (the update server's Cloudflare Worker) imports nothing from src/: it runs outside the app's bundle."
+          },
+          {
             "target": "./stats",
             "from": "./src",
             "message": "stats/ (the stats server's Cloudflare Worker) imports nothing from src/: it runs outside the app's bundle."

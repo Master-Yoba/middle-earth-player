@@ -1,4 +1,4 @@
-// What an online table adds over the table's screen (docs/brief.md, Screens; docs/design-system-table.md, Online table): one quiet line for the connection (or a refused move's words), the other player's request to resign with its
+// What an online table adds over the table's screen (docs/brief.md, Screens; docs/design-system.md, Online play): one quiet line for the connection (or a refused move's words), the other player's request to resign with its
 // answer, the Update line with its Reload on the web, Continue after a replay that did not match, and Send report when the table has a fault. It draws over the table and holds no game state: it reads the online store's snapshot.
 import { useState } from "react";
 import { Platform, View } from "react-native";
@@ -61,7 +61,7 @@ export function OnlineOverlay({ store }: { store: OnlineStore }) {
             </Text>
           ) : (
             <>
-              <View className="flex-row items-center gap-1">
+              <View className="flex-row items-center">
                 <PlayerName name={name} testID="online-resign-name" className="text-label text-bone" />
                 <Text testID="online-resign-line" className="text-label text-bone">
                   {resignAsked(name).slice(name.length)}

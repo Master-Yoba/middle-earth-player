@@ -168,6 +168,8 @@ export type Input =
   | { type: "leave" }
   | { type: "remove" }
   | { type: "closeTable" }
+  /** The player opened a new waiting room for the same two players: the room tells the other seat its code. */
+  | { type: "again"; code: string }
   /** The player chose Continue on a table whose replay did not match (the update's mismatch). */
   | { type: "continue" }
   /** The player chose Send report on a table with a fault. */

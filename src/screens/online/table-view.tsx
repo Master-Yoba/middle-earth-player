@@ -8,7 +8,6 @@ import { useStore } from "zustand";
 import type { TableStore } from "../../play/store/store";
 
 import type { OnlineStore } from "../../campaign/online";
-import { otherLine } from "../../play/words/online-dock";
 import { TableMusic } from "../../play/chrome/table-music";
 import { bookletOf, campaignOfScenario } from "../data/campaign-data";
 import { useDatabases } from "../data/databases";
@@ -16,6 +15,7 @@ import { goBack } from "../nav/go-back";
 import { createPlayClock } from "../session/play-clock";
 import { TableLoading } from "../table/loading";
 import { TableView, type OnlineBits, type OpenedTable, type TableNav } from "../table/view";
+import { dockLine } from "./table-line";
 import { OnlineOverlay } from "./table-overlay";
 import { onlineTableStore, openedOf } from "./table-store";
 import { canActOf, seatOfSnapshot, shownOf, useStoreValue, whyNotOf } from "./use-store-value";
@@ -52,7 +52,7 @@ function DealtTable({ store, table, opened, code }: { store: OnlineStore; table:
   };
   // The dock's one line: the other player's decision, or why no move can go now (not while a move of the player's own is on its way).
   const stuck = !canAct && whyNot !== null && !PASSING.has(whyNot) ? whyNot : null;
-  const line = watching ? otherLine(game, seatNames) : stuck;
+  const line = dockLine({ game, watching, seatNames, stuck });
   const seat = useStoreValue(store, seatOfSnapshot);
   const other = seatNames.find((name, at) => at !== seat && name != null) ?? "the other player";
   const online: OnlineBits = { line, resign: resignWords(other) };

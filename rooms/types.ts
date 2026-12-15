@@ -58,6 +58,8 @@ export interface Head {
   hostAwaySince: number | null;
   /** The faults a seat has reported (`seat:kind:n`), so each is sent once (rooms/reports.ts). Absent in a head stored before reports. */
   reported?: readonly string[];
+  /** The code of the waiting room a seat opened for a new game with the same players (the `again` message). */
+  next?: string;
 }
 
 /** A connection (a socket). It is also the socket's attachment: it survives a sleep, and holds no more than a seat and a public id once the ticket was answered. */

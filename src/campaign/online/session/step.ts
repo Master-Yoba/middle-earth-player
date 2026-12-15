@@ -3,7 +3,7 @@
 // or, for a move of the player's that showed nothing hidden, the table with that move (`shown`), and keeps a copy on the device (`save`) of what the room accepted.
 import { drain, settle } from "./drain.ts";
 import { copyOf, type StoredCopy } from "./copy.ts";
-import { onLobby } from "./lobby.ts";
+import { onAgain, onLobby } from "./lobby.ts";
 import { hello, onContinue, onIntent, onOption, onReply, onResign, onUndo } from "./moves.ts";
 import { onServerMessage } from "./messages.ts";
 import { reportMessage, reportTooLarge } from "./report.ts";
@@ -58,6 +58,8 @@ function route(s: Session, input: Input, now: number): Draft {
       return onReply(s, input.ok, now);
     case "option":
       return onOption(s, input.option, input.value, now);
+    case "again":
+      return onAgain(s, input.code);
     case "continue":
       return onContinue(s);
     case "report":

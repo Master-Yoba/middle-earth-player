@@ -202,3 +202,5 @@ export const AGAIN_OPENING = "Opening a new table.";
 export const AGAIN_FAILED = "The new table did not open. Try again.";
 export const RESULT_CLOSED = "This game is not open.";
 export const RESULT_NOT_OVER = "The game is not over yet.";
+export const againOffered = (name: string): string => `${name} opened a new table.`;
+export const JOIN_AGAIN = "Join";

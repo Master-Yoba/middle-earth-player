@@ -1,8 +1,15 @@
 // The configuration of a table made before its game is known (docs/architecture.md, Online session, The configuration).
+import Database from "better-sqlite3";
+import { drizzle } from "drizzle-orm/better-sqlite3";
 import { describe, expect, it } from "vitest";
 
+import { EFFECTS } from "../../effects/index.ts";
+import { loadCampaign, loadScenario } from "../../../scripts/data/load-scenarios.ts";
+import { temporaryCatalog } from "../../../test/harness/temp-catalog.ts";
+import { loadWorld } from "../world.ts";
+
 import { ENGINE_VERSION } from "../../rules/engine/version.ts";
-import { onlineConfig, onlineLoadout, openSpecOf } from "./config.ts";
+import { ONLINE_DECK_ID, onlineConfig, onlineLoadout, openSpecOf } from "./config.ts";
 import type { RoomView } from "./protocol/index.ts";
 
 const deck = { heroes: ["01001"], deck: ["01020"], side: [], ringBearer: null };
@@ -42,5 +49,24 @@ describe("the configuration of an online table", () => {
     const loadout = onlineLoadout("a-shadow-of-the-past", "Easy", [{ ...deck, ringBearer: "09001" }, deck]);
     expect(loadout.ringBearer).toBe("09001");
     expect(loadout.seats.map((seat) => seat.heroes)).toEqual([["01001"], ["01001"]]);
+  });
+
+  it("deals two decks that no saved deck holds on a real world, and holds the game it dealt", () => {
+    const campaign = loadCampaign();
+    const catalog = drizzle(new Database(temporaryCatalog(), { readonly: true }));
+    const stealth = campaign.starterDecks.find((entry) => entry.id === "stealth-and-steadfastness");
+    const wisdom = campaign.starterDecks.find((entry) => entry.id === "wisdom-and-wizardry");
+    const asDeck = (starter: typeof stealth, ringBearer: string | null) => ({
+      heroes: starter?.rows.filter((row) => row.type === "hero").map((row) => row.code) ?? [],
+      deck: starter?.rows.filter((row) => row.type !== "hero").flatMap((row) => Array.from({ length: row.count }, () => row.code)) ?? [],
+      side: [],
+      ringBearer,
+    });
+    const decks: [ReturnType<typeof asDeck>, ReturnType<typeof asDeck>] = [asDeck(stealth, "141001"), asDeck(wisdom, null)];
+    const codes = decks.flatMap((one) => [...one.heroes, ...one.deck, ...(one.ringBearer ? [one.ringBearer] : [])]);
+    const config = onlineConfig({ worldFor: (id) => loadWorld(catalog, campaign, loadScenario(id), EFFECTS, codes), nonce: "n" });
+    const state = config.open({ decks, seed: 7 }, { scenarioId: "a-shadow-of-the-past", difficulty: "Normal" } as RoomView);
+    expect(state.seatCount).toBe(2);
+    expect(config.dealt()?.loadout.seats.map((seat) => seat.deckId)).toEqual([ONLINE_DECK_ID, ONLINE_DECK_ID]);
   });
 });

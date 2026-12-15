@@ -2,7 +2,7 @@
 // names `base` was made on that log number: the room accepts it only while that is the log's last number.
 import { z } from "zod";
 
-import { DigestItemsSchema, FaceSchema, FaultReportSchema, JsonSchema, MessageIdSchema, OpenSpecSchema, OptionNameSchema, StampSchema } from "./common.ts";
+import { DigestItemsSchema, FaceSchema, FaultReportSchema, JsonSchema, MessageIdSchema, OpenSpecSchema, OptionNameSchema, RoomCodeSchema, StampSchema } from "./common.ts";
 import { MAX_BATCH_ITEMS } from "./limits.ts";
 
 const Base = z.int().min(0);
@@ -24,6 +24,8 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("remove") }),
   /** The host closes the waiting room: every socket is closed with `closed` and the room is deleted. */
   z.strictObject({ type: z.literal("closeTable") }),
+  /** A table that was dealt names the code of the new waiting room its player opened for the same two players. The room tells both seats; the first code stands. */
+  z.strictObject({ type: z.literal("again"), code: RoomCodeSchema }),
   /** The client's last number and `tableDigest` there (null at 0 or when it holds none): the room answers with the entries after it, in pages, or `rewind`. */
   z.strictObject({ type: z.literal("resume"), last: z.int().min(0), digest: z.int().min(0).max(0xffffffff).nullable() }),
   z.strictObject({ type: z.literal("intent"), base: Base, id: MessageIdSchema, intent: JsonSchema }),

@@ -17,9 +17,12 @@ import type { SessionConfig } from "./session/types.ts";
 /** The world of a scenario with these cards loaded (the screens' `loadWorld` over the catalog). */
 export type WorldFor = (scenarioId: string, codes: readonly string[]) => World | null;
 
+/** The id a dealt online deck holds in the loadout: the briefing deals only a saved deck, and a deck sent to the room is not saved on the other device. A run keeps no deck id for it (`src/screens/data/online-run.ts`). */
+export const ONLINE_DECK_ID = "online";
+
 /** The loadout of two decks: both seats' lists as dealt, the first seat's Ring-bearer slot. */
 export function onlineLoadout(scenarioId: string, difficulty: Difficulty, decks: readonly [OnlineDeck, OnlineDeck]): StandaloneLoadout {
-  return { scenarioId, difficulty, seats: decks.map((deck) => storedSeat(seatOfOnlineDeck(deck))), ringBearer: decks[0].ringBearer };
+  return { scenarioId, difficulty, seats: decks.map((deck) => storedSeat({ ...seatOfOnlineDeck(deck), deckId: ONLINE_DECK_ID })), ringBearer: decks[0].ringBearer };
 }
 
 /** What a host says when it opens a room: the scenario and difficulty, this build's engine version, private or public and the table options. */

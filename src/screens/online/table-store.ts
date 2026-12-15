@@ -79,3 +79,8 @@ export function openedOf<TCatalog>(online: OnlineStore, catalog: BaseSQLiteDatab
   opened.set(online, made);
   return made;
 }
+
+/** The game the store's last deal opened (its world, both decks and its difficulty), or null before a deal. */
+export function dealtOf(online: OnlineStore) {
+  return (online.session.config as OnlineSessionConfig).dealt();
+}

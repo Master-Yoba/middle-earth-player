@@ -57,6 +57,8 @@ export const RoomViewSchema = z.strictObject({
   stopped: StopReasonSchema.nullable(),
   repair: z.strictObject({ n: z.int().min(1), stage: RepairStageSchema }).nullable(),
   proposal: z.strictObject({ n: z.int().min(1), seat: SeatSchema, what: ProposalWhatSchema }).nullable(),
+  /** The code of the waiting room a seat opened for a new game with the same players, once one did (the `again` message). */
+  next: RoomCodeSchema.optional(),
 });
 export type RoomView = z.infer<typeof RoomViewSchema>;
 

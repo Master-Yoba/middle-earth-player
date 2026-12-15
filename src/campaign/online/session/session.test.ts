@@ -347,6 +347,18 @@ describe("a resign", () => {
   });
 });
 
+describe("play again", () => {
+  it("tells the other seat the code of the new table and keeps the first code", () => {
+    const net = kit.net();
+    const [a, b] = net.peers;
+    net.act(a, { type: "again", code: "fresh_code_abcdefghij_" });
+    expect(b.session.room?.next).toBe("fresh_code_abcdefghij_");
+    expect(a.session.room?.next).toBe("fresh_code_abcdefghij_");
+    net.act(b, { type: "again", code: "other_code_abcdefghij_" });
+    expect(b.session.room?.next).toBe("fresh_code_abcdefghij_");
+  });
+});
+
 describe("an update", () => {
   const newer = { stamp: { engine: ENGINE_VERSION + 1, world: 1 } };
 

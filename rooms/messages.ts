@@ -4,6 +4,7 @@ import { ClientMessageSchema, HelloProbeSchema, MAX_MESSAGE_BYTES, PING_TEXT, PR
 import { onDigest } from "./digests.ts";
 import { onAnswers, onIntent, onUndo } from "./entries.ts";
 import { askTicket, dropSocket } from "./join.ts";
+import { onAgain } from "./again.ts";
 import { onCloseTable, onDeal, onDeck, onLeave, onReady, onRemove } from "./lobby.ts";
 import { refuse, result, unchanged, type Ctx } from "./out.ts";
 import { onOption, onReply, onResign } from "./proposals.ts";
@@ -32,6 +33,8 @@ function handle(ctx: Ctx, message: ClientMessage): Result {
       return onRemove(ctx);
     case "closeTable":
       return onCloseTable(ctx);
+    case "again":
+      return onAgain(ctx, message);
     case "resume":
       return onResume(ctx, message);
     case "intent":

@@ -27,3 +27,9 @@ export function onLobby(s: Session, input: LobbyInput): Draft {
   if (!s.up || !s.joined || s.seat === null || s.deal !== null || s.ended !== null) return { session: s, effects: [], moves: [] };
   return { session: s, effects: [{ type: "send", message: messageOf(input) }], moves: [] };
 }
+
+/** Play again: the new waiting room's code goes to the room, which tells the other seat. Sent only on a dealt table. */
+export function onAgain(s: Session, code: string): Draft {
+  if (!s.up || !s.joined || s.seat === null || s.deal === null || s.ended !== null) return { session: s, effects: [], moves: [] };
+  return { session: s, effects: [{ type: "send", message: { type: "again", code } }], moves: [] };
+}

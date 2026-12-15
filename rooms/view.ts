@@ -43,6 +43,7 @@ export function viewOf(room: RoomState, head: Head): RoomView {
     stopped: head.stopped,
     repair: head.repair ? { n: head.repair.n, stage: head.repair.stage } : null,
     proposal: head.proposal,
+    ...(head.next ? { next: head.next } : {}),
   };
 }
 

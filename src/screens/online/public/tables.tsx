@@ -23,6 +23,7 @@ import { PublicDetail } from "./detail";
 import { PublicRow, type RowFacts } from "./row";
 import { SignInSheet } from "../sheets";
 import { useOnlineAccount } from "../use-account";
+import { watchRoom } from "../table";
 import { useClaimReturn } from "../use-return";
 import { finishInviteReturn } from "../return";
 import { usePublicList } from "./use-list";
@@ -80,7 +81,10 @@ export function PublicTablesScreen() {
     list.refresh();
   };
   const factsOf = (table: PublicTable): RowFacts => ({ scenarioTitle: scenarioName(table.scenarioId), scenarioNumber: numberOf(table.scenarioId), faces });
-  const join = (code: string): void => router.push({ pathname: "/online/[code]", params: { code } });
+  const join = (code: string, watch = false): void => {
+    if (watch) watchRoom(code);
+    router.push({ pathname: "/online/[code]", params: { code } });
+  };
   const open = (like: boolean): void => {
     const scenarioId = like ? filters.scenario : null;
     if (scenarioId) router.push({ pathname: "/standalone/briefing/[scenarioId]", params: { scenarioId, table: "public" } });
@@ -137,7 +141,7 @@ export function PublicTablesScreen() {
             <Section title={inPlayHead(playing.length)} />
             {drawnRows(list.rows, { ...filters, tab: "play" }, context).map((row) => (
               <View key={row.table.code} className="mb-2">
-                <PublicRow row={row} facts={factsOf(row.table)} now={list.now} engine={ENGINE_VERSION} selected={false} onSelect={null} onJoin={() => join(row.table.code)} />
+                <PublicRow row={row} facts={factsOf(row.table)} now={list.now} engine={ENGINE_VERSION} selected={false} onSelect={null} onJoin={() => join(row.table.code, row.table.state === "playing")} />
               </View>
             ))}
           </View>
@@ -176,7 +180,7 @@ export function PublicTablesScreen() {
           </Label>
         ) : null}
         {rows.map((row) => (
-          <PublicRow key={row.table.code} row={row} facts={factsOf(row.table)} now={list.now} engine={ENGINE_VERSION} selected={wide && detail?.code === row.table.code} onSelect={wide ? () => setSelected(row.table.code) : null} onJoin={() => join(row.table.code)} />
+          <PublicRow key={row.table.code} row={row} facts={factsOf(row.table)} now={list.now} engine={ENGINE_VERSION} selected={wide && detail?.code === row.table.code} onSelect={wide ? () => setSelected(row.table.code) : null} onJoin={() => join(row.table.code, row.table.state === "playing")} />
         ))}
       </View>
     );
@@ -202,7 +206,7 @@ export function PublicTablesScreen() {
               {body}
             </ScreenScroll>
           }
-          end={detail ? <PublicDetail table={detail} facts={factsOf(detail)} now={list.now} engine={ENGINE_VERSION} myHeroes={context.myHeroes} onJoin={() => join(detail.code)} /> : <View />}
+          end={detail ? <PublicDetail table={detail} facts={factsOf(detail)} now={list.now} engine={ENGINE_VERSION} myHeroes={context.myHeroes} onJoin={() => join(detail.code)} onWatch={() => join(detail.code, true)} /> : <View />}
         />
         {sheets}
       </Screen>

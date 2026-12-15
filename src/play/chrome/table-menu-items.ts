@@ -7,9 +7,10 @@ import { OFFER_LINK_HINT, offerLinkLabel, offerTitle } from "../../ui/update/off
 
 /** What the menu needs of the table's navigation: the word the table's back control names the screen it leads to. */
 // `online`: an online table, whose Leave row only goes back (the game stays open for both players) and whose Resign is a request the other player must agree to. `hands` (online only): the table's Open hands option as it is now; it adds the row that asks to change it.
-export type MenuNav = { backLabel: string; backAccessibilityLabel: string; online?: true; hands?: boolean };
+// `spectators` (online only, a seat): the label of the row that opens the list of spectators and the switch that asks to change the option. `watching` (online only): this device watches the table, so the menu has no Open hands, Spectators, Pauses, Copy game state or Resign row, and its Leave row says Stop watching.
+export type MenuNav = { backLabel: string; backAccessibilityLabel: string; online?: true; hands?: boolean; spectators?: string; watching?: true };
 
-export type MenuItemId = "update" | "leave" | "log" | "setAside" | "rules" | "booklet" | "setup" | "stops" | "settings" | "debug" | "hands" | "resign";
+export type MenuItemId = "update" | "leave" | "log" | "setAside" | "rules" | "booklet" | "setup" | "stops" | "settings" | "debug" | "hands" | "spectators" | "resign";
 
 export type MenuItem = {
   id: MenuItemId;
@@ -67,6 +68,8 @@ export function menuItems(nav: MenuNav, without?: readonly MenuItemId[], update?
             ? { id: "hands" as const, testID: "hands-open", label: "Turn off Open hands", accessibilityLabel: "Turn off Open hands", accessibilityHint: "Closes both hands at once", icon: null }
             : { id: "hands" as const, testID: "hands-open", label: "Turn on Open hands", accessibilityLabel: "Turn on Open hands", accessibilityHint: "Asks the other player. Hands open only if they agree", icon: null },
         ]),
+    // The spectators of an online table, for a seat: who watches, with Remove, and the option's switch (docs/design-system.md, Online play).
+    ...(nav.spectators === undefined ? [] : [{ id: "spectators" as const, testID: "spectators-open", label: nav.spectators, accessibilityLabel: nav.spectators.replace(" \u00B7 ", ": "), accessibilityHint: "Lists who watches the table and asks to turn Spectators on or off", icon: null }]),
     // Gives the scenario up: the game is lost and its outcome opens (the table asks first). Danger, like Leave the table.
     nav.online
       ? { id: "resign", testID: "resign-open", label: "Ask to resign", accessibilityLabel: "Ask the other player to resign", accessibilityHint: "The game ends as lost only if the other player agrees", icon: null, tone: "danger" }
@@ -74,14 +77,16 @@ export function menuItems(nav: MenuNav, without?: readonly MenuItemId[], update?
     {
       id: "leave",
       testID: "table-back",
-      label: nav.online ? `Back to ${nav.backLabel}` : "Leave the table",
-      accessibilityLabel: nav.online ? nav.backAccessibilityLabel : `Leave the table. ${nav.backAccessibilityLabel}`,
-      accessibilityHint: nav.online ? "The table stays open and you can come back" : "The game is saved",
+      label: nav.watching ? "Stop watching" : nav.online ? `Back to ${nav.backLabel}` : "Leave the table",
+      accessibilityLabel: nav.watching ? "Stop watching this table" : nav.online ? nav.backAccessibilityLabel : `Leave the table. ${nav.backAccessibilityLabel}`,
+      accessibilityHint: nav.watching ? "Leaves the table. You can watch it again from the list" : nav.online ? "The table stays open and you can come back" : "The game is saved",
       icon: null,
       glyph: "leave",
       tone: "danger",
     },
   ];
   const left = setAside > 0 ? rows : rows.filter((row) => row.id !== "setAside");
-  return without ? left.filter((row) => !without.includes(row.id)) : left;
+  // A spectator holds no seat: nothing that asks the other player, ends the game or copies hidden cards is theirs.
+  const watcher = nav.watching ? left.filter((row) => row.id !== "resign" && row.id !== "debug" && row.id !== "stops") : left;
+  return without ? watcher.filter((row) => !without.includes(row.id)) : watcher;
 }

@@ -32,7 +32,7 @@ export function useViews(store: TableCanvasProps["store"], seat: number, facts: 
   const play = useStore(store, (state) => zones.play(state.game));
   const dealtHand = useStore(store, (state) => zones.hand(state.game));
   // At an online table the other player's hand is drawn only while the table's Open hands option is on (`handHidden`); a peek at their dial otherwise shows their area and not their cards.
-  const hideHand = useStore(store, (state) => handHidden(state.mySeat, seat, state.openHands));
+  const hideHand = useStore(store, (state) => handHidden(state.mySeat, seat, state.openHands, state.spectating));
   const hand = useMemo(() => (hideHand ? { ...dealtHand, entries: [] } : dealtHand), [hideHand, dealtHand]);
   const deck = useStore(store, (state) => pileOf.deck(state.game));
   const discard = useStore(store, (state) => pileOf.discard(state.game));

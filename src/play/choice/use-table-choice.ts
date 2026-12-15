@@ -137,7 +137,8 @@ export function useTableChoice({
   const canUndo = useStore(store, (state) => state.history.length > 0);
   const seatNames = useStore(store, (state) => state.seatNames);
   const mySeat = useStore(store, (state) => state.mySeat);
-  const who = seatNames.length === 0 ? undefined : (seat: number): string => (seat === mySeat ? "You" : (seatNames[seat] ?? `Player ${seat + 1}`));
+  const spectating = useStore(store, (state) => state.spectating);
+  const who = seatNames.length === 0 ? undefined : (seat: number): string => (seat === mySeat && !spectating ? "You" : (seatNames[seat] ?? `Player ${seat + 1}`));
   // The heroes the table saw destroyed: the Defeat note tells a seat's last hero was destroyed from them.
   const destroyed = useStore(store, (state) => state.destroyedHeroes);
   // The phone's screen reader (not the web list): it hears a sheet's readerNote and gets the words of each card (reader-table.tsx).

@@ -2,7 +2,7 @@
 // of `onlineStep` that are not the link's own (`show`, `save`, `notice`; the link applies `send`, `close` and `work`), and exposes the pieces a screen reads as fields of a snapshot that keeps its identity while
 // nothing it holds changed. No React here, and every outside thing (the socket, the copy's table, the clocks, the app's foreground) is given. Pure TypeScript: `src/screens/online/` wires it.
 import type { ScenarioState } from "../../../rules/engine/reduce.ts";
-import type { RoomView, Seat } from "../protocol/index.ts";
+import type { RoomView, Seat, Watcher } from "../protocol/index.ts";
 import { canAct, canHandOver, canUndo, createLink, faultReport, reportTooLarge, statusOf, whyNot, type FaultReport, type Input, type Link, type OpenSocket, type Session, type Status, type StoredCopy } from "../session/index.ts";
 
 import { createScheduler, type Scheduler } from "./scheduler.ts";
@@ -32,6 +32,11 @@ export interface OnlineSnapshot {
   /** The table's Open hands option as the room last said it: each player may read the other's hand. False until the room has spoken. */
   openHands: boolean;
   presence: readonly Presence[];
+  /** The spectators the room names to the seats, and how many watch (a spectator reads the count only). */
+  watchers: readonly Watcher[];
+  spectators: number;
+  /** This client watches: it joined with no seat. */
+  watching: boolean;
   /** The last refused move's words, until the player's next move; null when there is none. */
   notice: string | null;
   /** The table has a difference, a void number or a stop a player can report (`faultReport`). */
@@ -94,6 +99,9 @@ const presenceOf = (room: RoomView | null): readonly Presence[] => (room ? room.
 const sameStatus = (a: Status, b: Status): boolean => JSON.stringify(a) === JSON.stringify(b);
 const samePresence = (a: readonly Presence[], b: readonly Presence[]): boolean => a.length === b.length && a.every((item, index) => item.seat === b[index]?.seat && item.publicId === b[index]?.publicId && item.displayName === b[index]?.displayName && item.connected === b[index]?.connected && item.awaySince === b[index]?.awaySince);
 
+const NO_WATCHERS: readonly Watcher[] = [];
+const sameWatchers = (a: readonly Watcher[], b: readonly Watcher[]): boolean => a.length === b.length && a.every((item, index) => item.publicId === b[index]?.publicId && item.displayName === b[index]?.displayName);
+
 const isFault = (session: Session): boolean => session.faults.length > 0 && session.deal !== null;
 
 export function createOnlineStore(deps: StoreDeps): OnlineStore {
@@ -117,6 +125,9 @@ export function createOnlineStore(deps: StoreDeps): OnlineStore {
       room: session.room,
       openHands: session.room?.options.openHands ?? false,
       presence: previous && samePresence(previous.presence, presenceOf(session.room)) ? previous.presence : presenceOf(session.room),
+      watchers: previous && sameWatchers(previous.watchers, session.room?.watchers ?? NO_WATCHERS) ? previous.watchers : (session.room?.watchers ?? NO_WATCHERS),
+      spectators: session.room?.spectators ?? 0,
+      watching: session.joined && session.seat === null,
       notice,
       reportable: isFault(session),
       blocked,

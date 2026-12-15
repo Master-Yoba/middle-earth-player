@@ -2,7 +2,7 @@
 // last deal, the table's store is `onlineTableStore`, and the dock says whose decision it is while the other player decides (`otherLine`). Nothing is written to a save: the online store keeps the copy. When the game ends
 // the table's own outcome sheet leads to the result.
 import { useRouter } from "expo-router";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useStore } from "zustand";
 
 import type { TableStore } from "../../play/store/store";
@@ -17,12 +17,16 @@ import { TableLoading } from "../table/loading";
 import { TableView, type OnlineBits, type OpenedTable, type TableNav } from "../table/view";
 import { dockLine } from "./table-line";
 import { LeaveSheet } from "./leave-sheet";
+import { SpectatorsSheet } from "./watch/spectators-sheet";
+import { finishTable } from "./table";
+import { watchRequest } from "./watch/request";
 import { useSeatFlow } from "./use-seat-flow";
 import { OnlineOverlay } from "./table-overlay";
 import { onlineTableStore, openedOf } from "./table-store";
-import { canActOf, openHandsOf, roomOf, seatOfSnapshot, shownOf, useStoreValue, whyNotOf } from "./use-store-value";
+import { canActOf, openHandsOf, roomOf, seatOfSnapshot, shownOf, spectatorCountOf, spectatorsOnOf, useStoreValue, watchersOf, watchingOf, whyNotOf } from "./use-store-value";
 import { requestOf } from "./table-request";
-import { TABLE_BACK, resignWords } from "./words";
+import { TABLE_BACK, resignWords, spectatorsRow } from "./words";
+import { peekTo } from "../../play/store/use-peek";
 
 // Where a move cannot go for a reason the dock says, the words of the session that are not "waiting for the table" (a move is on its way) or "catching up".
 const PASSING = new Set(["Waiting for the table"]);
@@ -54,6 +58,19 @@ function DealtTable({ store, table, opened, code }: { store: OnlineStore; table:
   const flow = useSeatFlow(store, line, other);
   const openHands = useStoreValue(store, openHandsOf);
   const peeking = useStore(table, (state) => state.viewedSeat != null);
+  const viewed = useStore(table, (state) => state.viewedSeat);
+  const spectating = useStoreValue(store, watchingOf);
+  const watchers = useStoreValue(store, watchersOf);
+  const spectatorCount = useStoreValue(store, spectatorCountOf);
+  const spectatorsOn = useStoreValue(store, spectatorsOnOf);
+  const [listOpen, setListOpen] = useState(false);
+  const { user } = useDatabases();
+  const router = useRouter();
+  // A spectator stops watching: the store stops and the table is forgotten as one to watch, then the list of scenarios shows.
+  const stopWatching = () => {
+    finishTable(user, code);
+    router.replace("/scenarios");
+  };
   const nav: TableNav = {
     backLabel: TABLE_BACK,
     backAccessibilityLabel: "Back to the scenarios",
@@ -61,17 +78,34 @@ function DealtTable({ store, table, opened, code }: { store: OnlineStore; table:
     outcome: { pathname: "/online/result/[code]", params: { code } },
     booklet: campaign ? bookletOf(campaign.id, scenarioId) : null,
     online: true,
-    hands: openHands,
-    leave: flow.leave,
+    ...(spectating ? { watching: true as const, leave: stopWatching } : { hands: openHands, spectators: spectatorsRow(spectatorCount, spectatorsOn), leave: flow.leave }),
   };
   const room = useStoreValue(store, roomOf);
-  const request = requestOf(room?.proposal ?? null, seat, other, (reply) => store.dispatch({ type: "reply", ok: reply })) ?? flow.request;
-  const online: OnlineBits = { line, resign: resignWords(other), request, hands: () => store.dispatch({ type: "option", option: "openHands", value: !openHands }) };
+  const asked = requestOf(room?.proposal ?? null, seat, other, (reply) => store.dispatch({ type: "reply", ok: reply }));
+  // A spectator's dock: the note, the look at the other seat's area and Stop watching. The other seat is the one not shown now.
+  const away = viewed === 1 ? 0 : 1;
+  const request = spectating ? watchRequest({ title: line, over: game.lost || game.stageCleared, viewName: seatNames[away] ?? null, view: () => peekTo(table, viewed === 1 ? null : 1), stop: stopWatching }) : (asked ?? flow.request);
+  const online: OnlineBits = {
+    line,
+    resign: resignWords(other),
+    request,
+    hands: (row) => (row === "spectators" ? setListOpen(true) : store.dispatch({ type: "option", option: "openHands", value: !openHands })),
+  };
   return (
     <>
       <TableMusic store={table} />
       <TableView session={opened} store={table} clock={clock} nav={nav} intents={() => store.session.active?.intents ?? null} online={online} />
       <OnlineOverlay store={store} handsOpen={openHands && !peeking} />
+      {spectating ? null : (
+        <SpectatorsSheet
+          open={listOpen}
+          watchers={watchers}
+          on={spectatorsOn}
+          onRemove={(publicId) => store.dispatch({ type: "removeSpectator", publicId })}
+          onToggle={(value) => (setListOpen(false), store.dispatch({ type: "option", option: "spectators", value }))}
+          onClose={() => setListOpen(false)}
+        />
+      )}
       <LeaveSheet open={flow.sheet.open} name={flow.sheet.name} canGive={flow.sheet.canGive} onBack={flow.sheet.back} onGive={flow.sheet.give} onStay={flow.sheet.stay} />
     </>
   );

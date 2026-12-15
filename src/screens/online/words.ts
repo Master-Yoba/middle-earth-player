@@ -143,6 +143,10 @@ export function endedWords(reason: EndReason): string {
       return "The game went on at one device, so this table is closed.";
     case "ended":
       return "The game was ended, so this table is closed.";
+    case "unwatched":
+      return "A player at this table removed you from the spectators. You cannot watch this table again.";
+    case "spectators_off":
+      return "The players turned off Spectators, so you cannot watch this table now.";
   }
 }
 
@@ -377,3 +381,24 @@ export const NO_BLOCKS = "You blocked no one. Block a player from their name at 
 export const BLOCKS_FAILED = "The list of blocked players did not load. Check the connection.";
 export const SETTINGS_SIGN_IN = "Sign in on the Saves page to use online play.";
 export const blockedOn = (when: string): string => `Blocked ${when}`;
+
+// --- Spectators (docs/plans/online-multiplayer.md, 13) ---
+export const WATCHING_MARK = "Watching";
+export const spectatorCount = (count: number): string => `${count} ${count === 1 ? "spectator" : "spectators"}`;
+export const WATCH_NOTE = "You watch this table. You cannot make a move.";
+export const STOP_WATCHING = "Stop watching";
+export const viewArea = (name: string): string => `View ${name}'s area`;
+export const WATCH_LOBBY_LINE = "You watch this table. It starts when the host deals.";
+export const spectatorsRow = (count: number, on: boolean): string => `Spectators \u00B7 ${count > 0 ? count : on ? "On" : "Off"}`;
+export const SPECTATORS_SHEET_TITLE = "Spectators";
+export const SPECTATORS_SHEET_BODY = "These players watch the table. A spectator sees a hand only when Open hands is on.";
+export const NO_SPECTATORS_YET = "No one watches this table.";
+export const REMOVE_SPECTATOR = "Remove";
+export const removeSpectatorHint = (name: string): string => `Remove ${name} from the spectators. ${name} cannot watch this table again.`;
+export const spectatorsHelp = (on: boolean): string => (on ? "On: signed-in players can watch. Turning it off needs the other player to agree." : "Off: no one can watch. Turning it on needs the other player to agree.");
+export const SPECTATORS_CLOSE = "Close";
+export const spectatorsAsked = (name: string, on: boolean): string => `${name} asks to turn ${on ? "on" : "off"} Spectators.`;
+export const spectatorsAskedNote = (on: boolean): string => (on ? "Signed-in players could watch this table." : "Everyone who watches would be removed.");
+export const spectatorsWaiting = (name: string, on: boolean): string => `Waiting for ${name} to agree to turn ${on ? "on" : "off"} Spectators.`;
+export const spectatorsKeep = (on: boolean): string => (on ? "Keep Spectators off" : "Keep Spectators on");
+export const WATCH_OVER = "The game is over.";

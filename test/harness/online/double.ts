@@ -79,6 +79,8 @@ export class Net {
   faults: Faults = NO_FAULTS;
   /** Every cut, for a test that counts them. */
   cuts = 0;
+  /** The spectators added with `watch`: sessions with no seat that follow the log. */
+  readonly watchers: Peer[] = [];
   steps = 0;
 
   readonly spec: OpenSpec;
@@ -121,16 +123,20 @@ export class Net {
     for (let spent = 0; spent < ms; spent += 100) {
       this.settle();
       this.t += 100;
-      if (this.t % 1000 === 0) for (const peer of this.peers) this.feed(peer, { type: "tick" });
-      for (const peer of this.peers) if (peer.reconnectAt !== null && peer.reconnectAt <= this.t) this.connect(peer);
+      if (this.t % 1000 === 0) for (const peer of this.everyone) this.feed(peer, { type: "tick" });
+      for (const peer of this.everyone) if (peer.reconnectAt !== null && peer.reconnectAt <= this.t) this.connect(peer);
       this.maybeCut();
       this.settle();
     }
   }
 
+  private get everyone(): Peer[] {
+    return [...this.peers, ...this.watchers];
+  }
+
   private maybeCut(): void {
     if (this.faults.cut === 0) return;
-    for (const peer of this.peers) if (peer.connected && this.random() < this.faults.cut) this.cut(peer);
+    for (const peer of this.everyone) if (peer.connected && this.random() < this.faults.cut) this.cut(peer);
   }
 
   /** Feeds a session an input and applies what it asks for. */
@@ -181,7 +187,7 @@ export class Net {
 
   /** Moves what the room sent into each session's wire. */
   collect(): void {
-    for (const peer of this.peers) {
+    for (const peer of this.everyone) {
       const batch = peer.client.inbox.splice(0);
       for (const message of batch) this.toClient(peer, message);
       // The socket closes after the messages the room sent with the close (a refusal that names why), as on the wire.
@@ -223,7 +229,7 @@ export class Net {
     peer.client.closed = null;
     peer.client.inbox.length = 0;
     this.h.now = this.now;
-    const ticket = this.h.ticketFor(peer.client, opens ? "open" : "join", CODE);
+    const ticket = this.h.ticketFor(peer.client, opens ? "open" : this.watchers.includes(peer) ? "watch" : "join", CODE);
     this.h.feed({ type: "connect", socket, ticket, code: CODE, seed: opens ? SEED : null });
     this.feed(peer, { type: "opened" });
     this.collect();
@@ -253,6 +259,15 @@ export class Net {
     peer.reconnectAt = this.t + 1000;
     this.applyEffects(peer, opened.effects);
     this.settle();
+  }
+
+  /** A spectator with a session of its own (`config`) connects with a watch ticket. */
+  watch(name: string, config: SessionConfig): Peer {
+    const peer = new Peer(name, openSession(config).session, this.h.client(name));
+    this.watchers.push(peer);
+    this.connect(peer);
+    this.settle();
+    return peer;
   }
 
   /** Both players join, send a deck, are ready and the host deals. */

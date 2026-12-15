@@ -20,3 +20,7 @@ export const whyNotOf = (snapshot: OnlineSnapshot) => snapshot.whyNot;
 export const shownOf = (snapshot: OnlineSnapshot) => snapshot.shown;
 export const reportableOf = (snapshot: OnlineSnapshot) => snapshot.reportable;
 export const canHandOverOf = (snapshot: OnlineSnapshot) => snapshot.canHandOver;
+export const watchersOf = (snapshot: OnlineSnapshot) => snapshot.watchers;
+export const spectatorCountOf = (snapshot: OnlineSnapshot) => snapshot.spectators;
+export const watchingOf = (snapshot: OnlineSnapshot) => snapshot.watching;
+export const spectatorsOnOf = (snapshot: OnlineSnapshot) => snapshot.room?.options.spectators ?? false;

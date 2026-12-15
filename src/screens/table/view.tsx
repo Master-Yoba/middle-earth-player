@@ -85,11 +85,10 @@ export type TableNav = {
   outcome: Href;
   // Null for a scenario with no booklet (a cycle's): the menu has no Booklet row.
   booklet: { id: string; page?: string } | null;
-  // An online table (src/play/chrome/table-menu-items.ts, MenuNav).
+  // An online table (src/play/chrome/table-menu-items.ts, MenuNav): the Open hands option as it is now, the Spectators row's label (a seat) and the mark of a spectator's device.
   online?: true;
-  // An online table: the Open hands option as it is now, for the menu's row that asks to change it.
-  hands?: boolean;
-  // What Back and the menu's Leave do instead of going back at once: an online table in play asks first (src/screens/online/leave-sheet.tsx).
+  hands?: boolean; spectators?: string; watching?: true;
+  // What Back and the menu's Leave do instead of going back at once (an online table in play asks first, leave-sheet.tsx).
   leave?: () => void;
 };
 
@@ -114,7 +113,7 @@ export type OnlineRequest = {
 };
 
 /** What an online table adds (src/screens/online/table-view.tsx): the dock's one line while the player cannot decide (the other player's decision, or why no move can go), the Resign question of the menu, and a request of a Resign that waits for an answer. */
-export type OnlineBits = { line: string | null; resign: ResignWords; request: OnlineRequest | null; hands: () => void };
+export type OnlineBits = { line: string | null; resign: ResignWords; request: OnlineRequest | null; hands: (row: "hands" | "spectators") => void };
 
 // The dock with nothing to press: the line stands in its title.
 const NO_DOCK: Dock = { primary: null, why: null, secondary: [], single: false };

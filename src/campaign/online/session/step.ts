@@ -6,7 +6,7 @@ import { draft } from "./draft.ts";
 import { copyOf, type StoredCopy } from "./copy.ts";
 import { onAgain, onLobby } from "./lobby.ts";
 import { onSeat } from "./seats.ts";
-import { hello, onContinue, onIntent, onOption, onReply, onResign, onUndo } from "./moves.ts";
+import { hello, onContinue, onIntent, onOption, onRemoveSpectator, onReply, onResign, onUndo } from "./moves.ts";
 import { onServerMessage } from "./messages.ts";
 import { reportMessage, reportTooLarge } from "./report.ts";
 import { emptySession, fault, heldOf, sessionFromCopy } from "./table.ts";
@@ -62,6 +62,8 @@ function route(s: Session, input: Input, now: number): Draft {
       return onResign(s, now);
     case "reply":
       return onReply(s, input.ok, now);
+    case "removeSpectator":
+      return onRemoveSpectator(s, input.publicId);
     case "option":
       return onOption(s, input.option, input.value, now);
     case "again":

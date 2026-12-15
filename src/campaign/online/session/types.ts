@@ -77,7 +77,7 @@ export interface Fault {
 }
 
 /** Why the room ended this client's place for good (the room's `refused` before it closes the socket): the link does not connect again. */
-export type EndReason = "removed" | "left" | "closed" | "expired" | "full" | "no_room" | "gave" | "taken" | "ended";
+export type EndReason = "removed" | "left" | "closed" | "expired" | "full" | "no_room" | "gave" | "taken" | "ended" | "unwatched" | "spectators_off";
 
 export interface Session {
   config: SessionConfig;
@@ -162,6 +162,8 @@ export type Input =
   | { type: "undo" }
   | { type: "resign" }
   | { type: "reply"; ok: boolean }
+  /** A seat removes a spectator by public id (the room tells the seats who watches). */
+  | { type: "removeSpectator"; publicId: string }
   | { type: "option"; option: "openHands" | "spectators"; value: boolean }
   /** The waiting room (before the deal; ignored once a game is dealt): a seat's deck and what it shows of it, its Ready mark, the host's deal, and the seats' ways out. */
   | { type: "deck"; deck: Json; face: Face }

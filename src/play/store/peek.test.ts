@@ -105,6 +105,15 @@ describe("Open hands at an online table", () => {
     expect(peekWords(state, 1, undefined, undefined, true)?.text).toBe("Viewing Player 2 \u00B7 Player 1 is acting");
   });
 
+  it("hides both hands from a spectator unless the option is on, and names the home seat in the way back", () => {
+    expect(handHidden(0, 0, false, true)).toBe(true);
+    expect(handHidden(0, 1, false, true)).toBe(true);
+    expect(handHidden(0, 0, true, true)).toBe(false);
+    expect(handHidden(0, 1, true, true)).toBe(false);
+    const names = ["Aragorn", "Gimli"];
+    expect(peekWords(state, 1, 0, names, false, true)).toEqual({ text: "Viewing Gimli's area", back: "Back to Aragorn's area" });
+  });
+
   it("keeps the option as UI-only state: it moves nothing in the game and a repeat changes nothing", () => {
     const store = createTableStore({ ctx, game: state });
     expect(store.getState().openHands).toBe(false);

@@ -20,6 +20,10 @@ import {
   HANDS_WITHDRAW,
   handsAsked,
   handsWaiting,
+  spectatorsAsked,
+  spectatorsAskedNote,
+  spectatorsKeep,
+  spectatorsWaiting,
   STOPPED_ALONE_NOTE,
   STOPPED_ALONE_WORLD_NOTE,
   STOPPED_PLAIN,
@@ -40,10 +44,25 @@ const HANDS_KEEP_BUTTON: DockButton = { label: HANDS_KEEP, action: { kind: "clos
 const HANDS_AGREE_BUTTON: DockButton = { label: HANDS_AGREE, action: { kind: "close" }, arm: false, testID: "online-hands-agree" };
 const HANDS_WITHDRAW_BUTTON: DockButton = { label: HANDS_WITHDRAW, action: { kind: "close" }, arm: false, testID: "online-hands-withdraw" };
 
-/** The dock's request, or null when no Resign or Open hands request is open. `proposal.seat` is the seat that asked; `reply(ok)` sends the answer, and `ok` false from the asker takes the request back. Only a request that shows more is ever open: turning Open hands off applies at once. */
-export function requestOf(proposal: { seat: number; what: { kind: string; option?: string } } | null, seat: number | null, name: string, reply: (ok: boolean) => void): OnlineRequest | null {
-  if (!proposal || seat === null || (proposal.what.kind !== "resign" && !(proposal.what.kind === "option" && proposal.what.option === "openHands"))) return null;
-  if (proposal.what.kind === "option") {
+const SPECTATORS_AGREE_BUTTON: DockButton = { label: HANDS_AGREE, action: { kind: "close" }, arm: false, testID: "online-spectators-agree" };
+const SPECTATORS_WITHDRAW_BUTTON: DockButton = { label: HANDS_WITHDRAW, action: { kind: "close" }, arm: false, testID: "online-spectators-withdraw" };
+const spectatorsKeepButton = (on: boolean): DockButton => ({ label: spectatorsKeep(on), action: { kind: "close" }, arm: false, testID: "online-spectators-keep" });
+
+type Proposal = { seat: number; what: { kind: string; option?: string; value?: boolean } };
+
+/** The dock's request, or null when no Resign, Open hands or Spectators request is open. `proposal.seat` is the seat that asked; `reply(ok)` sends the answer, and `ok` false from the asker takes the request back. Open hands turned off applies at once, so only its request to turn on is ever open; a change of Spectators asks either way. */
+export function requestOf(proposal: Proposal | null, seat: number | null, name: string, reply: (ok: boolean) => void): OnlineRequest | null {
+  if (!proposal || seat === null) return null;
+  const { what } = proposal;
+  const hands = what.kind === "option" && what.option === "openHands";
+  const spectators = what.kind === "option" && what.option === "spectators";
+  if (what.kind !== "resign" && !hands && !spectators) return null;
+  if (spectators) {
+    const on = what.value === true;
+    if (proposal.seat === seat) return { title: spectatorsWaiting(name, on), primary: null, secondary: [SPECTATORS_WITHDRAW_BUTTON], answer: () => reply(false) };
+    return { title: spectatorsAsked(name, on), note: spectatorsAskedNote(on), primary: spectatorsKeepButton(on), secondary: [SPECTATORS_AGREE_BUTTON], answer: (button) => reply(button.testID === SPECTATORS_AGREE_BUTTON.testID) };
+  }
+  if (hands) {
     if (proposal.seat === seat) return { title: handsWaiting(name), primary: null, secondary: [HANDS_WITHDRAW_BUTTON], answer: () => reply(false) };
     return { title: handsAsked(name), note: HANDS_ASKED_NOTE, primary: HANDS_KEEP_BUTTON, secondary: [HANDS_AGREE_BUTTON], answer: (button) => reply(button.testID === HANDS_AGREE_BUTTON.testID) };
   }

@@ -26,7 +26,7 @@ import { chosenDeck, rememberDeck } from "./chosen";
 import { DeckSheet } from "./deck-sheet";
 import { deckRows } from "./deck-view";
 import { SeatTile } from "./seat-tile";
-import { DECK_TITLE, DROPPED_LINE, OPEN_HANDS_LOBBY_LINE, READY_NOTE } from "./words";
+import { DECK_TITLE, DROPPED_LINE, OPEN_HANDS_LOBBY_LINE, READY_NOTE, WATCH_LOBBY_LINE } from "./words";
 
 const NO_FACES = new Map();
 
@@ -119,6 +119,11 @@ export function LobbyView({ store, code, room, seat, dropped }: Props) {
         </Label>
       ) : null}
       {host && lobby.seats[1] === null ? <InvitePanel code={code} /> : null}
+      {seat === null ? (
+        <Label tone="muted" testID="online-watch-line" className="mt-2">
+          {WATCH_LOBBY_LINE}
+        </Label>
+      ) : null}
       {seat !== null ? (
         <Label tone="muted" testID="online-ready-note" className="mt-2">
           {READY_NOTE}

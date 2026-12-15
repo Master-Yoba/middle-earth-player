@@ -16,7 +16,7 @@ import { HOST_MARK, JOIN_THIS, NEEDS_UPDATE_NOTE, NEWER_VERSION, SAME_VERSION, U
 
 const HERO = { width: 96, height: 132 };
 
-export function PublicDetail({ table, facts, now, engine, myHeroes, onJoin }: { table: PublicTable; facts: RowFacts; now: number; engine: number; myHeroes: readonly string[] | null; onJoin: () => void }) {
+export function PublicDetail({ table, facts, now, engine, myHeroes, onJoin, onWatch }: { table: PublicTable; facts: RowFacts; now: number; engine: number; myHeroes: readonly string[] | null; onJoin: () => void; onWatch: () => void }) {
   const t = useTableTokens();
   const heroes = heroesOfTable(table.heroes, facts.faces);
   const stale = needsUpdate(table, engine);
@@ -58,7 +58,7 @@ export function PublicDetail({ table, facts, now, engine, myHeroes, onJoin }: { 
         <View className="flex-1">
           {playing ? null : filled || stale ? <PrimaryButton testID="public-detail-join" label={stale ? UPDATE_TO_JOIN : JOIN_THIS} disabled onPress={onJoin} /> : <PrimaryButton testID="public-detail-join" label={JOIN_THIS} onPress={onJoin} />}
         </View>
-        {playing && table.options.spectators ? <SecondaryButton testID="public-detail-watch" label={WATCH} onPress={onJoin} /> : null}
+        {table.options.spectators && !stale && (playing || !filled) ? <SecondaryButton testID="public-detail-watch" label={WATCH} onPress={onWatch} /> : null}
       </View>
     </View>
   );

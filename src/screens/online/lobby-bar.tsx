@@ -9,7 +9,7 @@ import { useDatabases } from "../data/databases";
 import { Label, NoticeSheet, PrimaryButton, SecondaryButton, TextButton } from "../kit/chrome";
 import { finishTable } from "./table";
 import { roomOf, useStoreValue } from "./use-store-value";
-import { CLOSE_BODY, CLOSE_BUTTON, CLOSE_CONFIRM, CLOSE_KEEP, CLOSE_TITLE, DEAL_BUTTON, LEAVE_ASK, LEAVE_BUTTON, READY_BUTTON, UNREADY_BUTTON, lobbyLine, removeAsk, removeLabel } from "./words";
+import { CLOSE_BODY, CLOSE_BUTTON, CLOSE_CONFIRM, CLOSE_KEEP, CLOSE_TITLE, DEAL_BUTTON, LEAVE_ASK, LEAVE_BUTTON, READY_BUTTON, STOP_WATCHING, UNREADY_BUTTON, lobbyLine, removeAsk, removeLabel } from "./words";
 
 /** Sends the intent that ends this player's place and, once the room's answer closes the socket, deletes the copy and stops the store. The screen leaves at once. */
 function endPlace(store: OnlineStore, user: Parameters<typeof finishTable>[0], code: string | null, intent: "leave" | "closeTable"): void {
@@ -79,7 +79,18 @@ export function TableControls({ store, host, hasGuest, guestName, seated }: { st
     endPlace(store, user, code, was === "leave" ? "leave" : "closeTable");
     router.replace("/scenarios");
   }
-  if (!seated) return null;
+  // A spectator has no place to give up: Stop watching stops the store and goes back to the list.
+  if (!seated) {
+    const stop = () => {
+      if (code) finishTable(user, code);
+      router.replace("/scenarios");
+    };
+    return (
+      <View className="mt-6 items-center gap-1" testID="online-table-controls">
+        <TextButton testID="online-stop-watching" label={STOP_WATCHING} tone="danger" onPress={stop} />
+      </View>
+    );
+  }
   const remove = guestName ? removeAsk(guestName) : null;
   const ask =
     asking === "close"

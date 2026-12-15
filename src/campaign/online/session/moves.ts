@@ -76,6 +76,12 @@ export function onReply(s: Session, ok: boolean, now: number): Draft {
   return control(s, now, (base, id) => ({ type: "reply", base, id, proposal: open.n, ok }));
 }
 
+/** A seat removes a spectator: the room is told and answers with its new picture. Nothing is sent from a spectator, or while the socket is down. */
+export function onRemoveSpectator(s: Session, publicId: string): Draft {
+  if (s.seat === null || !s.up || !s.joined) return draft(s);
+  return draft(s, { type: "send", message: { type: "removeSpectator", publicId } });
+}
+
 /** Continue on a table whose replay on a newer build did not match: the room is told, and the game goes on from the state the host holds. */
 export function onContinue(s: Session): Draft {
   if (s.stamp !== "newer" || s.replay !== "mismatch" || s.reported || !s.up) return draft(s);

@@ -37,8 +37,8 @@ export function usePeek(store: TableStore): PeekView {
   // At an online table the seat that stands where the acting seat does is the player's own (`mySeat`).
   const viewed = useStore(store, (state) => peekSeat(state.game, state.viewedSeat, state.mySeat));
   const acting = useStore(store, (state) => state.mySeat ?? actingSeat(state.game));
-  const text = useStore(store, (state) => peekWords(state.game, state.viewedSeat, state.mySeat, state.seatNames, state.openHands)?.text ?? null);
-  const backText = useStore(store, (state) => peekWords(state.game, state.viewedSeat, state.mySeat, state.seatNames, state.openHands)?.back ?? null);
+  const text = useStore(store, (state) => peekWords(state.game, state.viewedSeat, state.mySeat, state.seatNames, state.openHands, state.spectating)?.text ?? null);
+  const backText = useStore(store, (state) => peekWords(state.game, state.viewedSeat, state.mySeat, state.seatNames, state.openHands, state.spectating)?.back ?? null);
   const words = useMemo((): PeekWords | null => (text != null && backText != null ? { text, back: backText } : null), [text, backText]);
   const tap = useCallback(
     (seat: number): boolean => {
@@ -59,7 +59,9 @@ export function usePeek(store: TableStore): PeekView {
  * table, or the moment's own) ends the peek; so does every new state, which the store does itself (store.ts, `viewedSeat`).
  */
 export function usePeeking(store: TableStore, sheetKey: string): boolean {
-  useEffect(() => peekTo(store, null), [store, sheetKey]);
+  useEffect(() => {
+    if (!store.getState().spectating) peekTo(store, null);
+  }, [store, sheetKey]);
   // A table that waits for the other player answers nothing either: a tap on a card only previews it.
   return useStore(store, (state) => state.viewedSeat != null || state.watching);
 }

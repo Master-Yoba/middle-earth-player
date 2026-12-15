@@ -39,7 +39,26 @@ describe("requestOf", () => {
     expect(own?.primary).toBeNull();
     own?.answer(own.secondary[0]!);
     expect(sent).toEqual([false, true, false]);
-    expect(requestOf({ seat: 0, what: { kind: "option", option: "spectators" } }, 1, "Anna", () => undefined)).toBeNull();
+  });
+
+  it("asks about a change of Spectators both ways, with the same two answers and a Withdraw for the asker", () => {
+    const sent: boolean[] = [];
+    const on = requestOf({ seat: 0, what: { kind: "option", option: "spectators", value: true } }, 1, "Anna", (ok) => sent.push(ok));
+    expect(on?.title).toBe("Anna asks to turn on Spectators.");
+    expect(on?.note).toBe("Signed-in players could watch this table.");
+    expect(on?.primary?.label).toBe("Keep Spectators off");
+    const off = requestOf({ seat: 0, what: { kind: "option", option: "spectators", value: false } }, 1, "Anna", (ok) => sent.push(ok));
+    expect(off?.title).toBe("Anna asks to turn off Spectators.");
+    expect(off?.note).toBe("Everyone who watches would be removed.");
+    expect(off?.primary?.label).toBe("Keep Spectators on");
+    off?.answer(off.primary!);
+    off?.answer(off.secondary[0]!);
+    const own = requestOf({ seat: 1, what: { kind: "option", option: "spectators", value: false } }, 1, "Anna", (ok) => sent.push(ok));
+    expect(own?.title).toBe("Waiting for Anna to agree to turn off Spectators.");
+    expect(own?.primary).toBeNull();
+    expect(own?.secondary.map((button) => button.label)).toEqual(["Withdraw"]);
+    own?.answer(own.secondary[0]!);
+    expect(sent).toEqual([false, true, false]);
   });
 
   it("is none for another proposal, no proposal or a spectator", () => {

@@ -12,7 +12,7 @@ import { nonceOf } from "./open-table";
 import { NameSheet, SignInSheet } from "./sheets";
 import { OnlineResult } from "./result-view";
 import { OnlineTable } from "./table-view";
-import { openTable } from "./table";
+import { finishTable, openTable } from "./table";
 import { useOnlineAccount } from "./use-account";
 import { useClaimReturn } from "./use-return";
 import { useSeatEnd } from "./use-seat-flow";
@@ -21,11 +21,11 @@ import { finishInviteReturn } from "./return";
 import { statusLine, blockedWords, CONNECTING_LINE, DROPPED_LINE, endedWords, NAME_BODY, NAME_TITLE, SIGN_IN_BUTTON, SIGN_IN_INVITE_BODY, TABLE_STARTING, UPDATE_LINE } from "./words";
 import { worldForCatalog } from "./world-for";
 
-function Frame({ children }: { children: string }) {
+function Frame({ children, onBack }: { children: string; onBack?: () => void }) {
   const router = useRouter();
   return (
     <Screen testID="online-table">
-      <NavBar backLabel="Scenarios" backTestID="online-table-back" onBack={() => goBack(router, "/scenarios")} />
+      <NavBar backLabel="Scenarios" backTestID="online-table-back" onBack={() => (onBack?.(), goBack(router, "/scenarios"))} />
       <BodyText className="mt-4" testID="online-table-line">
         {children}
       </BodyText>
@@ -42,6 +42,7 @@ export function WaitingRoom({ code, at = "lobby" }: { code: string; at?: "lobby"
 
 function Room({ store, code, at }: { store: OnlineStore; code: string; at: "lobby" | "table" | "result" }) {
   const router = useRouter();
+  const { user } = useDatabases();
   const { io, state } = useOnlineAccount();
   const room = useStoreValue(store, roomOf);
   const status = useStoreValue(store, statusOfSnapshot);
@@ -94,7 +95,8 @@ function Room({ store, code, at }: { store: OnlineStore; code: string; at: "lobb
     );
   }
   if (blocked !== null) return <Frame>{blockedWords(blocked)}</Frame>;
-  if (status.kind === "ended") return <Frame>{endedWords(status.reason)}</Frame>;
+  // A spectator whom the players turned away because Spectators went off may watch again later: the table is forgotten as one to watch. A removed one stays refused by the room.
+  if (status.kind === "ended") return <Frame {...(status.reason === "spectators_off" ? { onBack: () => finishTable(user, code) } : {})}>{endedWords(status.reason)}</Frame>;
   if (dealt && at === "table") return <OnlineTable store={store} code={code} />;
   if (dealt && at === "result") return <OnlineResult store={store} code={code} />;
   if (status.kind === "update") return <Frame>{UPDATE_LINE}</Frame>;

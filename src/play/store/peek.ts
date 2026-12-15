@@ -19,9 +19,9 @@ export function peekSeat(game: ScenarioState, seat: number | null, home?: number
 
 /**
  * Whether the hand of the shown `seat` is left undrawn: at an online table (`mySeat` set) the other player's hand is hidden, unless the table's Open hands option is on. Then a peek at their area shows the hand face up, to read only
- * (a peek picks nothing and drags nothing). Local play has no `mySeat`, so it hides nothing.
+ * (a peek picks nothing and drags nothing). A spectator has no hand of their own: both are hidden unless Open hands is on. Local play has no `mySeat`, so it hides nothing.
  */
-export const handHidden = (mySeat: number | null, seat: number, openHands: boolean): boolean => mySeat != null && mySeat !== seat && !openHands;
+export const handHidden = (mySeat: number | null, seat: number, openHands: boolean, spectating = false): boolean => (spectating ? !openHands : mySeat != null && mySeat !== seat && !openHands);
 
 /** What a tap on a seat's dial does: it opens that seat's threat panel (the seat is shown), or peeks (`seat` null is the way back). */
 export type DialTap = { kind: "panel" } | { kind: "peek"; seat: number | null };
@@ -58,9 +58,10 @@ export type PeekWords = { text: string; back: string };
  * The banner over the canvas while peeking, and its way back; null when the table shows the acting seat. At an online table (`home`, the player's seat, and the seats' names) it names the other player and
  * the way back is the player's own area; while the table's Open hands option is on (`openHands`) the banner says so, since the peek then shows their hand.
  */
-export function peekWords(game: ScenarioState, viewed: number | null, home?: number | null, names?: readonly string[], openHands?: boolean): PeekWords | null {
+export function peekWords(game: ScenarioState, viewed: number | null, home?: number | null, names?: readonly string[], openHands?: boolean, spectating?: boolean): PeekWords | null {
   const seat = peekSeat(game, viewed, home);
   if (seat == null) return null;
+  if (home != null && spectating === true) return { text: `Viewing ${names?.[seat] ?? `Player ${seat + 1}`}'s area${openHands ? " \u00B7 Open hands" : ""}`, back: `Back to ${names?.[home] ?? `Player ${home + 1}`}'s area` };
   if (home != null) return { text: `Viewing ${names?.[seat] ?? `Player ${seat + 1}`}'s area${openHands ? " \u00B7 Open hands" : ""}`, back: "Back to your area" };
   const acting = actingSeat(game);
   const out = game.seats[seat]?.eliminated === true;

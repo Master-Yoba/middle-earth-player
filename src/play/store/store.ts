@@ -77,6 +77,8 @@ export type TableState = {
   mySeat: number | null;
   // Online only: the engine asks the other seat (or no one), so the dock says whose decision it is and nothing on the table answers it. Always false in local play.
   watching: boolean;
+  // Online only: this device watches the table and holds no seat. UI-only; always false in local play.
+  spectating: boolean;
   // The seats' display names at an online table, by seat; empty in local play.
   seatNames: readonly string[];
   // Online only: the table's Open hands option (the room's, `OnlineSnapshot.openHands`). While it is on, a peek at the other seat shows that seat's hand face up, to read only. UI-only; always false in local play.
@@ -121,6 +123,8 @@ export type OnlineNow = { moves: readonly { intent: PlayerIntent; steps: readonl
 /** The online table's send side: the table's intents go to the room through these, never to the reducer alone. Each returns why a move did not go, or null when it did. */
 export type OnlineSend = {
   seat: number;
+  /** A spectator: `seat` is only the seat the table shows first, no move is the viewer's, and a hand shows only while Open hands is on. */
+  spectator?: boolean;
   names: readonly string[];
   send: (intent: PlayerIntent) => string | null;
   /** Resign is a proposal: the room needs the other player's OK. */
@@ -197,7 +201,7 @@ export function createTableStore(input: TableInput): TableStore {
   // The player's own move the room has not shown yet: its state before and its steps, for the banner when the room's table brings the state it made.
   let own: { before: ScenarioState; intent: PlayerIntent; steps: readonly EngineStep[] } | null = null;
   let undoing = false;
-  const watches = (game: ScenarioState): boolean => online != null && !isWindowOf(game, online.seat);
+  const watches = (game: ScenarioState): boolean => online != null && (online.spectator === true || !isWindowOf(game, online.seat));
   // The table on a new game: its window, nothing picked or dragged, no refusal, no peek.
   const showing = (game: ScenarioState) => ({ game, ...windowState(game, ctx), selected: null, targets: [], refusal: null, viewedSeat: null });
   return createStore<TableState & TableActions>()((set, get) => ({
@@ -212,6 +216,7 @@ export function createTableStore(input: TableInput): TableStore {
     landed: input.landed === true,
     mySeat: online?.seat ?? null,
     watching: watches(input.game),
+    spectating: online?.spectator === true,
     seatNames: online?.names ?? [],
     openHands: false,
     history: input.history ?? [],
@@ -264,6 +269,8 @@ export function createTableStore(input: TableInput): TableStore {
       const shows = undone != null || steps.length > 0 || crossed;
       set({
         ...showing(game),
+        // A spectator keeps the seat they look at through the moves: nothing of theirs ends the look.
+        viewedSeat: held.spectating ? held.viewedSeat : null,
         watching,
         seatNames: now.names,
         roundSteps: wasUndo ? held.roundSteps : nextRoundSteps(held.roundSteps, before, game, steps, ctx),
@@ -278,7 +285,7 @@ export function createTableStore(input: TableInput): TableStore {
       const before = get().game;
       if (online) {
         if (get().watching) {
-          set({ refusal: "It is not your turn to answer." });
+          set({ refusal: get().spectating ? "You are watching, so you cannot make a move." : "It is not your turn to answer." });
           return false;
         }
         if (intent.type === "Resign") {

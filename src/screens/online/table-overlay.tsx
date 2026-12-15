@@ -7,8 +7,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { OnlineSnapshot, OnlineStore } from "../../campaign/online";
 import { TextButton } from "../kit/chrome";
 import { Text } from "../../ui/text";
-import { useStoreValue } from "./use-store-value";
-import { HANDS_OPEN_MARK, REPORT_BUTTON, REPORT_SENT, REPORT_TOO_LARGE, RELOAD_BUTTON, STATUS_CONTINUE, statusLine } from "./words";
+import { spectatorCountOf, useStoreValue, watchingOf } from "./use-store-value";
+import { HANDS_OPEN_MARK, REPORT_BUTTON, REPORT_SENT, REPORT_TOO_LARGE, RELOAD_BUTTON, STATUS_CONTINUE, WATCHING_MARK, spectatorCount, statusLine } from "./words";
 
 const WEB = Platform.OS === "web";
 
@@ -38,6 +38,8 @@ export function OnlineOverlay({ store, handsOpen }: { store: OnlineStore; handsO
   const presence = useStoreValue(store, presenceOf);
   const reportable = useStoreValue(store, reportableOf);
   const notice = useStoreValue(store, noticeOf);
+  const watching = useStoreValue(store, watchingOf);
+  const spectators = useStoreValue(store, spectatorCountOf);
   const [report, setReport] = useState<"idle" | "sent" | "large">("idle");
   const other = presence.find((one) => one.seat !== seat) ?? null;
   const line = status.kind === "stopped" ? null : statusLine(status, other ? { name: other.displayName, connected: other.connected } : null, WEB);
@@ -48,6 +50,12 @@ export function OnlineOverlay({ store, handsOpen }: { store: OnlineStore; handsO
   };
   return (
     <View pointerEvents="box-none" testID="online-overlay" style={{ position: "absolute", top: insets.top + 64, left: insets.left + 12, right: insets.right + 12, alignItems: "center", gap: 6 }}>
+      {watching || spectators > 0 ? (
+        <View testID="online-watch-marks" className="flex-row items-center gap-2">
+          {watching ? <Line testID="online-watching-mark">{WATCHING_MARK}</Line> : null}
+          {spectators > 0 ? <Line testID="online-spectators-mark">{spectatorCount(spectators)}</Line> : null}
+        </View>
+      ) : null}
       {line ? (
         <Line testID="online-status" danger={DANGER.has(status.kind)}>
           {line}

@@ -152,7 +152,7 @@ export function ReaderTable({ store, width, height, bottomInset, nameOf, inactiv
     store.getState().setCrowded(false);
   }, [store]);
   const deckFaceUp = useStore(store, (state) => state.faceUpDecks.includes(seat));
-  const hideHand = useStore(store, (state) => handHidden(state.mySeat, seat, state.openHands));
+  const hideHand = useStore(store, (state) => handHidden(state.mySeat, seat, state.openHands, state.spectating));
   const rows = readerRows(game, seat, { facts, cards: readerSeed.cards, nameOf, playable: highlight.tappable, discover, lookWord, deckFaceUp, hideHand });
   const deps: CardSpeechDeps = { nameOf, inactive, facts, info, highlight, cards: readerSeed.cards, sheet: readerSeed.sheet, peeking };
   return (

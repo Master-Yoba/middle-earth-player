@@ -126,7 +126,7 @@ function onRefused(s: Session, message: Extract<ServerMessage, { type: "refused"
   return draft(s);
 }
 
-const END_REASONS: readonly string[] = ["removed", "left", "closed", "expired", "full", "no_room", "gave", "taken", "ended"];
+const END_REASONS: readonly string[] = ["removed", "left", "closed", "expired", "full", "no_room", "gave", "taken", "ended", "unwatched", "spectators_off"];
 const isEnd = (reason: string): reason is EndReason => END_REASONS.includes(reason);
 
 function onRepair(s: Session, message: Extract<ServerMessage, { type: "repair" }>, now: number): Draft {

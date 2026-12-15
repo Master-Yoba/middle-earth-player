@@ -43,6 +43,7 @@ export function onlineTableStore(online: OnlineStore, ctx: ReduceContext): Table
     game: snapshot.shown,
     online: {
       seat: snapshot.seat ?? 0,
+      ...(snapshot.seat === null ? { spectator: true } : {}),
       names: namesOf(snapshot.presence),
       send: (intent) => answer(online, { type: "intent", intent }),
       resign: () => answer(online, { type: "resign" }),

@@ -42,10 +42,17 @@ function otherOf(session: Session): OtherPlayer {
   return other ? { publicId: other.publicId, displayName: other.displayName } : null;
 }
 
-/** The ticket each connect needs: a host's first socket opens the room, every other joins it by its code. */
+/** The rooms this app run watches as a spectator (the public list's Watch): their tickets are for watching, so a table with a free seat never gives one. A table joined by its link is not in it: the room places that player. */
+const watched = new Set<string>();
+
+/** Marks a room as one to watch, before its route opens. */
+export const watchRoom = (code: string): void => void watched.add(code);
+
+/** The ticket each connect needs: a host's first socket opens the room, a spectator's watches it, every other joins it by its code. */
 const requestOf = (code: string | null, session: () => Session): TicketFor => {
   const room = session().room?.code ?? code;
-  return room === null ? { purpose: "open" } : { purpose: "join", room };
+  if (room === null) return { purpose: "open" };
+  return watched.has(room) ? { purpose: "watch", room } : { purpose: "join", room };
 };
 
 /**
@@ -59,7 +66,7 @@ export function openTable(args: TableArgs): OnlineStore | null {
 }
 
 function makeStore(args: TableArgs): OnlineStore {
-  const held = args.code === null ? null : readOnlineGame(args.user, args.code);
+  const held = args.code === null || watched.has(args.code) ? null : readOnlineGame(args.user, args.code);
   const opened = openSession(args.config, held?.copy);
   const ref: { store: OnlineStore | null } = { store: null };
   const session = (): Session => ref.store?.session ?? opened.session;
@@ -76,6 +83,8 @@ function makeStore(args: TableArgs): OnlineStore {
       ...(args.host ? { host: args.host } : {}),
     }),
     saveCopy: (copy) => {
+      // A spectator's table is nobody's run: the session keeps no copy for it, and none is written here either.
+      if (watched.has(copy.room)) return;
       const now = session();
       writeOnlineGame(args.user, copy, { scenarioId: now.room?.scenarioId ?? "", other: otherOf(now), state: stateOf(now), turn: turnOf(now) });
     },
@@ -88,14 +97,15 @@ function makeStore(args: TableArgs): OnlineStore {
     if (now === last) return;
     last = now;
     const code = store.session.room?.code;
-    if (code && (now === "over" || now === "stopped")) setOnlineState(args.user, code, now, otherOf(store.session));
+    if (code && store.session.seat !== null && !watched.has(code) && (now === "over" || now === "stopped")) setOnlineState(args.user, code, now, otherOf(store.session));
   });
   followAppState();
   return store;
 }
 
-/** The game is done on this device: its run was written, or the room is gone. The store stops and the copy is deleted. */
+/** The game is done on this device: its run was written, or the room is gone. The store stops and the copy is deleted. A watched room has no copy to delete and is forgotten as one to watch. */
 export function finishTable(user: UserDb, code: string): void {
   closeStore(code);
+  if (watched.delete(code)) return;
   deleteOnlineGame(user, code);
 }

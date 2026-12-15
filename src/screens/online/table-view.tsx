@@ -20,7 +20,9 @@ import { LeaveSheet } from "./leave-sheet";
 import { SpectatorsSheet } from "./watch/spectators-sheet";
 import { finishTable } from "./table";
 import { watchRequest } from "./watch/request";
+import { useRemind } from "./remind/state";
 import { useSeatFlow } from "./use-seat-flow";
+import { useOnlineAccount } from "./use-account";
 import { OnlineOverlay } from "./table-overlay";
 import { onlineTableStore, openedOf } from "./table-store";
 import { canActOf, openHandsOf, roomOf, seatOfSnapshot, shownOf, spectatorCountOf, spectatorsOnOf, useStoreValue, watchersOf, watchingOf, whyNotOf } from "./use-store-value";
@@ -55,11 +57,14 @@ function DealtTable({ store, table, opened, code }: { store: OnlineStore; table:
   // The dock's one line: the other player's decision, or why no move can go now (not while a move of the player's own is on its way).
   const stuck = !canAct && whyNot !== null && !PASSING.has(whyNot) ? whyNot : null;
   const line = dockLine({ game, watching, seatNames, stuck });
-  const flow = useSeatFlow(store, line, other);
   const openHands = useStoreValue(store, openHandsOf);
   const peeking = useStore(table, (state) => state.viewedSeat != null);
   const viewed = useStore(table, (state) => state.viewedSeat);
   const spectating = useStoreValue(store, watchingOf);
+  // Remind on Discord stands where the player waits for the other player's decision, never for a spectator; only a tap on it sends (remind/state.ts).
+  const { io } = useOnlineAccount();
+  const remind = useRemind(code, io);
+  const flow = useSeatFlow(store, line, other, watching && !spectating ? remind : null);
   const watchers = useStoreValue(store, watchersOf);
   const spectatorCount = useStoreValue(store, spectatorCountOf);
   const spectatorsOn = useStoreValue(store, spectatorsOnOf);

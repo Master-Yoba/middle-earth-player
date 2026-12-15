@@ -4,6 +4,8 @@
 import { useRouter } from "expo-router";
 import { useEffect, useEffectEvent, useState } from "react";
 
+import { useMinute } from "./remind/use-minute";
+
 import { seatOffer, type EndReason, type OnlineStore } from "../../campaign/online";
 import type { DockButton } from "../../play/choice/table-choice";
 import { useDatabases } from "../data/databases";
@@ -11,6 +13,7 @@ import { goBack } from "../nav/go-back";
 import type { OnlineRequest } from "../table/view";
 import { handOver } from "./hand-over";
 import { finishTable } from "./table";
+import { remindRequest, remindSecondary, REMIND_TEST_ID, type RemindState } from "./remind/view";
 import { GIVEN_CONTINUE, GIVEN_END, STOPPED_CONTINUE, STOPPED_LEAVE, STOPPED_REPORT, givenRequest, stoppedRequest, takeRequest } from "./table-request";
 import { canHandOverOf, presenceOfSnapshot, reportableOf, roomOf, seatOfSnapshot, statusOfSnapshot, useStoreValue } from "./use-store-value";
 import { REPORT_SENT, REPORT_TOO_LARGE } from "./words";
@@ -45,16 +48,6 @@ export function useSeatEnd(store: OnlineStore): void {
   }, [ended]);
 }
 
-/** The time, read again each minute: a week of absence is long, so the offer to take a seat needs no finer clock. */
-function useMinute(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(timer);
-  }, []);
-  return now;
-}
-
 export type SeatFlow = {
   /** The dock's decision about a seat, or null. */
   request: OnlineRequest | null;
@@ -64,9 +57,10 @@ export type SeatFlow = {
 };
 
 /**
- * The seat flow of one table. `line` is the dock's own waiting line (the other player decides), the title of the offer to take an absent seat; `other` is the other player's name.
+ * The seat flow of one table. `line` is the dock's own waiting line (the other player decides), the title of the offer to take an absent seat and of the Remind on Discord button that stands where the player waits; `other` is the other player's
+ * name; `remind` is the control's state and its send (a tap calls `send`, nothing else does), or null unless the player waits for the other player's decision (never for a spectator).
  */
-export function useSeatFlow(store: OnlineStore, line: string | null, other: string): SeatFlow {
+export function useSeatFlow(store: OnlineStore, line: string | null, other: string, remind: { state: RemindState; send: () => void } | null): SeatFlow {
   const router = useRouter();
   const { user } = useDatabases();
   const status = useStoreValue(store, statusOfSnapshot);
@@ -98,7 +92,11 @@ export function useSeatFlow(store: OnlineStore, line: string | null, other: stri
     if (button.testID === GIVEN_CONTINUE.testID) store.dispatch({ type: "takeSeat" });
     else if (button.testID === GIVEN_END.testID) store.dispatch({ type: "endTable" });
   };
-  const pressTake = () => store.dispatch({ type: "takeSeat" });
+  const extra = remind ? remindSecondary(remind.state, other, now) : null;
+  const pressTake = (button: DockButton) => {
+    if (button.testID !== REMIND_TEST_ID) return store.dispatch({ type: "takeSeat" });
+    if (extra?.live) remind?.send();
+  };
   const pressStopped = (button: DockButton) => {
     if (button.testID === STOPPED_CONTINUE.testID) {
       store.dispatch({ type: "continueAlone" });
@@ -116,7 +114,8 @@ export function useSeatFlow(store: OnlineStore, line: string | null, other: stri
   else if (status.kind === "stopped") {
     const built = stoppedRequest({ world: status.reason === "world", canContinue: canHandOver, canReport: reportable && report === "idle", press: pressStopped });
     request = report === "idle" ? built : { ...built, note: report === "sent" ? REPORT_SENT : REPORT_TOO_LARGE };
-  } else if (offer?.kind === "absent" && line !== null && canHandOver) request = takeRequest(line, away?.displayName ?? other, offer.days, pressTake);
+  } else if (offer?.kind === "absent" && line !== null && canHandOver) request = takeRequest(line, away?.displayName ?? other, offer.days, pressTake, extra ?? undefined);
+  else if (remind && line !== null && status.kind === "live" && room?.phase === "playing") request = remindRequest(line, other, remind.state, now, remind.send);
 
   const leave = () => (holds ? setSheetOpen(true) : goBack(router, "/scenarios"));
   return {

@@ -15,6 +15,14 @@ describe("the Online tables rows", () => {
     expect(tableRows([room({})], [])[0]).toMatchObject({ line: "Waiting for Frodo" });
   });
 
+  it("marks a game in play that waits for the other player, and no other row, as one to remind", () => {
+    expect(tableRows([room({})], [game({ turn: "theirs" })])[0]?.waiting).toBe(true);
+    expect(tableRows([room({})], [game({ turn: "mine" })])[0]?.waiting).toBe(false);
+    expect(tableRows([room({ state: "full" })], [])[0]?.waiting).toBe(false);
+    expect(tableRows([room({ state: "open", other: null })], [])[0]?.waiting).toBe(false);
+    expect(tableRows([room({})], [game({ turn: "theirs", state: "over" })])[0]?.waiting).toBe(false);
+  });
+
   it("takes the other player's name from the device's row when the server has none, and says so when no one sits", () => {
     expect(tableRows([room({ other: null })], [game({})])[0]?.other).toBe("Frodo");
     expect(tableRows([room({ state: "open", other: null })], [])[0]).toMatchObject({ line: "Waiting for the other player.", other: null });

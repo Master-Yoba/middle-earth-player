@@ -84,9 +84,10 @@ export function givenRequest(name: string, press: (button: DockButton) => void):
   return { title: givenTitle(name), note: GIVEN_NOTE, primary: GIVEN_CONTINUE, secondary: [GIVEN_END], answer: press };
 }
 
-/** The seat of a player who was away a week, while the game waits for them: `title` is the dock's own waiting line. */
-export function takeRequest(title: string, name: string, days: number, press: (button: DockButton) => void): OnlineRequest {
-  return { title, note: takeSeatNote(name, days), primary: TAKE, secondary: [], answer: press };
+/** The seat of a player who was away a week, while the game waits for them: `title` is the dock's own waiting line, and `remind` adds the Remind on Discord button beside Take the seat. */
+export function takeRequest(title: string, name: string, days: number, press: (button: DockButton) => void, remind?: { button: DockButton; line: string | null; problem: string | null }): OnlineRequest {
+  const note = takeSeatNote(name, days);
+  return { title, note: remind?.line ? `${note} ${remind.line}` : note, primary: TAKE, secondary: remind ? [remind.button] : [], answer: press, ...(remind?.problem ? { problem: remind.problem } : {}) };
 }
 
 /** A stopped table: go on alone from this device's game when it holds one, send the report when the table has a fault to report, or leave. `world` says the devices' card data differs. */

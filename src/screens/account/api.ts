@@ -31,6 +31,10 @@ export type Reason =
   | "room_limit"
   | "table_full"
   | "no_spectators"
+  | "no_discord"
+  | "cannot_remind"
+  | "remind_too_soon"
+  | "dms_closed"
   | "failed"
   | "bad_answer";
 
@@ -38,8 +42,8 @@ export type Reason =
 export type NameFault = "too_short" | "too_long" | "characters" | "spaces";
 const NAME_FAULTS: ReadonlySet<string> = new Set<NameFault>(["too_short", "too_long", "characters", "spaces"]);
 
-/** A refusal. `online` is the server's current facts for a conflict (null when it holds no save); `retryAfter` the seconds a rate limit asks to wait; `fault` the rule a refused name broke (`bad_request` of `PUT /profile/name`); `nextChangeAt` the time a name may change again (`name_too_soon`). */
-export type Refusal = { reason: Reason; online?: SaveFacts | null; retryAfter?: number; fault?: NameFault; nextChangeAt?: number };
+/** A refusal. `online` is the server's current facts for a conflict (null when it holds no save); `retryAfter` the seconds a rate limit asks to wait; `fault` the rule a refused name broke (`bad_request` of `PUT /profile/name`); `nextChangeAt` the time a name may change again (`name_too_soon`); `nextAt` the time the next reminder to the same player is allowed (`remind_too_soon`). */
+export type Refusal = { reason: Reason; online?: SaveFacts | null; retryAfter?: number; fault?: NameFault; nextChangeAt?: number; nextAt?: number };
 export type ApiResult<T> = { ok: true; value: T } | { ok: false; refusal: Refusal };
 
 /** A call that carries JSON, and the longest a call that carries a whole file may take. A request that has not answered, body included, by then is dropped. */
@@ -50,7 +54,7 @@ export const FILE_TIMEOUT_MS = 120_000;
 export const JSON_MAX_BYTES = 64 * 1024;
 export const FILE_MAX_BYTES = 33 * 1024 * 1024;
 
-const KNOWN: ReadonlySet<string> = new Set<Reason>(["unauthorized", "not_ready", "rate_limited", "too_large", "not_a_backup", "conflict", "not_found", "unavailable", "bad_request", "forbidden", "no_name", "name_taken", "name_too_soon", "room_limit", "table_full", "no_spectators"]);
+const KNOWN: ReadonlySet<string> = new Set<Reason>(["unauthorized", "not_ready", "rate_limited", "too_large", "not_a_backup", "conflict", "not_found", "unavailable", "bad_request", "forbidden", "no_name", "name_taken", "name_too_soon", "room_limit", "table_full", "no_spectators", "no_discord", "cannot_remind", "remind_too_soon", "dms_closed"]);
 
 const refused = (reason: Reason, more: Omit<Refusal, "reason"> = {}): { ok: false; refusal: Refusal } => ({ ok: false, refusal: { reason, ...more } });
 const done = <T>(value: T): { ok: true; value: T } => ({ ok: true, value });
@@ -140,6 +144,8 @@ async function refusalOf(response: AccountResponse): Promise<Refusal> {
   if (reason === "bad_request" && typeof fault === "string" && NAME_FAULTS.has(fault)) refusal.fault = fault as NameFault;
   const next = row?.["nextChangeAt"];
   if (reason === "name_too_soon" && typeof next === "number" && Number.isFinite(next)) refusal.nextChangeAt = next;
+  const nextAt = row?.["nextAt"];
+  if (reason === "remind_too_soon" && typeof nextAt === "number" && Number.isFinite(nextAt)) refusal.nextAt = nextAt;
   return refusal;
 }
 
@@ -292,3 +298,27 @@ export const unblockPlayer = (io: AccountIo, publicId: string): Promise<ApiResul
 
 /** `GET /rooms/preview?code=`: the invite page's read with no sign-in, the scenario, difficulty, host name and heroes of a table that is not closed. `not_found` is a code that names none. */
 export const previewTable = (io: AccountIo, code: string): Promise<ApiResult<TablePreview>> => run(io, { method: "GET", route: `/rooms/preview?code=${encodeURIComponent(code)}`, signedIn: false }, readJson(parsePreview));
+
+/** The switch "Let players remind me on Discord" and whether the account has a Discord sign-in (only such an account gets a reminder). */
+export type RemindSetting = { on: boolean; discord: boolean };
+
+const readRemindSetting = readJson((body: unknown): RemindSetting | null => {
+  const row = asRecord(body);
+  return typeof row?.["on"] === "boolean" && typeof row["discord"] === "boolean" ? { on: row["on"], discord: row["discord"] } : null;
+});
+
+/** `GET /profile/remind`: the player's switch and whether the account has a Discord sign-in. */
+export const readRemind = (io: AccountIo): Promise<ApiResult<RemindSetting>> => run(io, { method: "GET", route: "/profile/remind", signedIn: true }, readRemindSetting);
+
+/** `PUT /profile/remind`: turns the switch on or off. */
+export const putRemind = (io: AccountIo, on: boolean): Promise<ApiResult<RemindSetting>> => run(io, { method: "PUT", route: "/profile/remind", signedIn: true, json: { on } }, readRemindSetting);
+
+/**
+ * `POST /rooms/remind`: has the bot send the other seat of the table one direct message. Only a player's tap calls it. The value is the time the next reminder to this player is allowed. Refused with `forbidden` (no seat, or no other player),
+ * `cannot_remind` (the other player turned reminders off or a block stands: one answer for both), `no_discord`, `remind_too_soon` (with `nextAt`), `dms_closed` (the limit is not used), `unavailable` and `rate_limited`.
+ */
+export const remindPlayer = (io: AccountIo, room: string): Promise<ApiResult<number>> =>
+  run(io, { method: "POST", route: "/rooms/remind", signedIn: true, json: { room } }, readJson((body: unknown) => {
+    const next = asRecord(body)?.["nextAt"];
+    return typeof next === "number" && Number.isFinite(next) ? next : null;
+  }));

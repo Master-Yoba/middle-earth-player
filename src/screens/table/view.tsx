@@ -110,6 +110,7 @@ export type OnlineRequest = {
   note?: string;
   /** A line under the title in the danger tone (the table stopped). */
   problem?: string;
+  why?: string; // Why the primary does not answer: it is drawn dimmed with this line above it (a reminder that went or cannot go).
 };
 
 /** What an online table adds (src/screens/online/table-view.tsx): the dock's one line while the player cannot decide (the other player's decision, or why no move can go), the Resign question of the menu, and a request of a Resign that waits for an answer. */
@@ -394,7 +395,7 @@ export function TableView({ session, store, clock, nav, intents, online }: { ses
               picked={choice.picked} unavailable={choice.unavailable}
               readout={line ? null : dockReadout(choice.readout, meterShown)}
               refusal={request?.problem ?? refusal}
-              dock={request ? { primary: request.primary, why: null, secondary: request.secondary, single: false } : line ? NO_DOCK : choice.dock}
+              dock={request ? { primary: request.primary, why: request.why ?? null, secondary: request.secondary, single: false } : line ? NO_DOCK : choice.dock}
               onButton={request ? request.answer : choice.onButton}
               extras={pills.pills}
               more={pills.more} aidsFolded={aidsFolded} onMore={more.show} onLines={more.showLines}

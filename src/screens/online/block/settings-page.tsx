@@ -4,12 +4,12 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 
 import type { BlockedPlayer } from "../../account/answers-lobby";
-import { listBlocks, readProfile, unblockPlayer } from "../../account/api";
-import { BodyText, Label, Section, TextButton } from "../../kit/chrome";
+import { listBlocks, putRemind, readProfile, readRemind, unblockPlayer, type RemindSetting } from "../../account/api";
+import { BodyText, Label, SettingSwitch, Section, TextButton } from "../../kit/chrome";
 import { useUiScale } from "../../../ui/ui-scale";
 import { NameSheet } from "../sheets";
 import { useOnlineAccount } from "../use-account";
-import { BLOCKED_TITLE, BLOCKS_FAILED, DISPLAY_NAME_ROW, NAME_CHANGE, NO_BLOCKS, NO_NAME_YET, SETTINGS_SIGN_IN, UNBLOCK, blockedOn, unblockHint } from "../words";
+import { BLOCKED_TITLE, BLOCKS_FAILED, DISPLAY_NAME_ROW, NAME_CHANGE, NO_BLOCKS, NO_NAME_YET, REMIND_SETTING, REMIND_SETTING_DETAIL, REMIND_SETTING_FAILED, REMIND_SETTING_NO_DISCORD, SETTINGS_SIGN_IN, UNBLOCK, blockedOn, unblockHint } from "../words";
 
 type Asked = "asking" | "failed" | "done";
 
@@ -19,6 +19,8 @@ export function OnlineSettingsPage() {
   const signedIn = state.kind === "signed-in";
   const [name, setName] = useState<string | null>(null);
   const [blocks, setBlocks] = useState<BlockedPlayer[]>([]);
+  const [remind, setRemind] = useState<RemindSetting | null>(null);
+  const [remindFailed, setRemindFailed] = useState(false);
   const [asked, setAsked] = useState<Asked>("asking");
   const [sheet, setSheet] = useState(false);
   const [round, setRound] = useState(0);
@@ -26,11 +28,12 @@ export function OnlineSettingsPage() {
   useEffect(() => {
     if (!signedIn) return;
     let current = true;
-    void Promise.all([readProfile(io), listBlocks(io)]).then(([profile, list]) => {
+    void Promise.all([readProfile(io), listBlocks(io), readRemind(io)]).then(([profile, list, setting]) => {
       if (!current) return;
       if (profile.ok) setName(profile.value.displayName);
       if (list.ok) setBlocks(list.value);
-      setAsked(profile.ok && list.ok ? "done" : "failed");
+      if (setting.ok) setRemind(setting.value);
+      setAsked(profile.ok && list.ok && setting.ok ? "done" : "failed");
     });
     return () => {
       current = false;
@@ -41,6 +44,19 @@ export function OnlineSettingsPage() {
     const done = await unblockPlayer(io, player.publicId);
     if (done.ok) setBlocks((now) => now.filter((each) => each.publicId !== player.publicId));
     else setAsked("failed");
+  }
+
+  // The switch is kept on the account server: it shows the new value at once and goes back when the server does not take it.
+  async function changeRemind(on: boolean): Promise<void> {
+    if (remind === null) return;
+    setRemind({ ...remind, on });
+    setRemindFailed(false);
+    const done = await putRemind(io, on);
+    if (done.ok) setRemind(done.value);
+    else {
+      setRemind(remind);
+      setRemindFailed(true);
+    }
   }
 
   if (!signedIn) {
@@ -59,6 +75,24 @@ export function OnlineSettingsPage() {
         <BodyText testID="app-settings-online-name">{name ?? NO_NAME_YET}</BodyText>
         <TextButton testID="app-settings-online-change" label={NAME_CHANGE} tone="accent" onPress={() => setSheet(true)} />
       </View>
+      {remind !== null ? (
+        <>
+          <SettingSwitch
+            roomy
+            testID="app-settings-online-remind"
+            label={REMIND_SETTING}
+            detail={remind.discord ? REMIND_SETTING_DETAIL : REMIND_SETTING_NO_DISCORD}
+            value={remind.on}
+            dim={!remind.discord}
+            onChange={(on) => void changeRemind(on)}
+          />
+          {remindFailed ? (
+            <Label tone="danger" testID="app-settings-online-remind-failed">
+              {REMIND_SETTING_FAILED}
+            </Label>
+          ) : null}
+        </>
+      ) : null}
       <Section title={BLOCKED_TITLE} />
       {asked === "failed" ? (
         <Label tone="danger" testID="app-settings-online-failed">

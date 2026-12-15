@@ -243,6 +243,14 @@ export function refusalText(reason: Reason, retryAfter?: number): string {
       return "You changed your name a short time ago. Try again later.";
     case "room_limit":
       return "You have too many open tables. Close one first.";
+    case "no_discord":
+      return "This player did not sign in with Discord.";
+    case "cannot_remind":
+      return "This player cannot get reminders.";
+    case "remind_too_soon":
+      return "You reminded this player not long ago.";
+    case "dms_closed":
+      return "The bot cannot send this player a message.";
     case "failed":
       return "The account server failed. Try again.";
   }

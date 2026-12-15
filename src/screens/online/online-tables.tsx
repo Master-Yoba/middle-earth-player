@@ -11,6 +11,7 @@ import { useDatabases } from "../data/databases";
 import { scenarioName } from "../data/campaign-data";
 import { listOnlineGames, type OnlineGameRow } from "../data/online-games";
 import { Label, ListRow, PrimaryButton, SearchField, Section } from "../kit/chrome";
+import { RemindRow } from "./remind/row";
 import { tableRows } from "./table-list";
 import { useOnlineAccount } from "./use-account";
 import { ONLINE_TABLES_TITLE, PUBLIC_HINT, PUBLIC_TITLE, JOIN_BAD, LIST_FAILED, NO_TABLES, openTableHint, JOIN_BUTTON, JOIN_LABEL, JOIN_PLACEHOLDER, JOIN_TITLE } from "./words";
@@ -60,17 +61,21 @@ export function OnlineTables() {
           {LIST_FAILED}
         </Label>
       ) : null}
-      {rows.map((row) => (
-        <ListRow
-          key={row.code}
-          testID={`online-table-${row.code}`}
-          label={scenarioName(row.scenarioId)}
-          detail={row.detail}
-          accessibilityHint={openTableHint(scenarioName(row.scenarioId))}
-          leading={row.mine ? <View testID={`online-table-turn-${row.code}`} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" className="size-2.5 rounded-full bg-accent" /> : undefined}
-          onPress={() => router.push({ pathname: "/online/[code]", params: { code: row.code } })}
-        />
-      ))}
+      {rows.map((row) =>
+        row.waiting && signedIn && row.other !== null ? (
+          <RemindRow key={row.code} row={row} name={row.other} io={io} />
+        ) : (
+          <ListRow
+            key={row.code}
+            testID={`online-table-${row.code}`}
+            label={scenarioName(row.scenarioId)}
+            detail={row.detail}
+            accessibilityHint={openTableHint(scenarioName(row.scenarioId))}
+            leading={row.mine ? <View testID={`online-table-turn-${row.code}`} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" className="size-2.5 rounded-full bg-accent" /> : undefined}
+            onPress={() => router.push({ pathname: "/online/[code]", params: { code: row.code } })}
+          />
+        ),
+      )}
       <ListRow testID="online-public-tables" label={PUBLIC_TITLE} accessibilityHint={PUBLIC_HINT} onPress={() => router.push("/online/public")} />
       <Label tone="muted" className="mb-2 mt-3">
         {JOIN_TITLE}

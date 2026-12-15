@@ -15,20 +15,22 @@ export type TableListRow = {
   detail: string;
   /** Whether the player is the one to act, so the list can mark it. */
   mine: boolean;
+  /** Whether a game in play waits for the other player's decision: the row then offers Remind on Discord. */
+  waiting: boolean;
   updatedAt: number;
 };
 
 const detailOf = (line: string, other: string | null): string => (other === null || line.includes(other) ? line : `${line} · ${other}`);
 
-function lineOf(state: "lobby" | "playing" | "over" | "stopped", turn: OnlineGameRow["turn"], other: string | null): { line: string; mine: boolean } {
-  if (state === "lobby") return { line: other === null ? NO_OTHER_PLAYER : WAITING_ROOM_STATE, mine: false };
-  if (state === "over") return { line: TABLE_OVER, mine: false };
-  if (state === "stopped") return { line: TABLE_STOPPED, mine: false };
-  if (turn === "mine") return { line: YOUR_TURN, mine: true };
-  return { line: other === null ? NO_OTHER_PLAYER : waitingFor(other), mine: false };
+function lineOf(state: "lobby" | "playing" | "over" | "stopped", turn: OnlineGameRow["turn"], other: string | null): { line: string; mine: boolean; waiting: boolean } {
+  if (state === "lobby") return { line: other === null ? NO_OTHER_PLAYER : WAITING_ROOM_STATE, mine: false, waiting: false };
+  if (state === "over") return { line: TABLE_OVER, mine: false, waiting: false };
+  if (state === "stopped") return { line: TABLE_STOPPED, mine: false, waiting: false };
+  if (turn === "mine") return { line: YOUR_TURN, mine: true, waiting: false };
+  return { line: other === null ? NO_OTHER_PLAYER : waitingFor(other), mine: false, waiting: other !== null && turn === "theirs" };
 }
 
-const rowLine = (state: "lobby" | "playing" | "over" | "stopped", turn: OnlineGameRow["turn"], other: string | null): { line: string; detail: string; mine: boolean } => {
+const rowLine = (state: "lobby" | "playing" | "over" | "stopped", turn: OnlineGameRow["turn"], other: string | null): { line: string; detail: string; mine: boolean; waiting: boolean } => {
   const made = lineOf(state, turn, other);
   return { ...made, detail: detailOf(made.line, other) };
 };

@@ -38,7 +38,7 @@ export const noMatchBody = (waiting: number): string => `${waiting} ${waiting ==
 export const CLEAR_ALL = "Clear all filters";
 export const OPEN_LIKE_THIS = "Open a table like this";
 export const FILTERS_KEPT = "The filters stay until you clear them. The app keeps them on this device.";
-export const PUBLIC_FAILED = "The list of public tables did not load. Check the connection.";
+export const PUBLIC_FAILED = "The list of public tables did not load. Check the connection, then try again.";
 export const SIGN_IN_FOR_PUBLIC = "Sign in to see the public tables and to join one.";
 export const FILTERS_TITLE = "Filters";
 export const SCENARIO_FILTER = "Scenario";

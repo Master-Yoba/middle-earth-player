@@ -106,7 +106,7 @@ describe("the dock's decisions about a seat", () => {
     expect(whole.title).toBe("The table stopped");
     expect(whole.problem).toBe("The two games no longer agree. You can go on alone from your game, as a two-handed game.");
     expect(whole.primary?.label).toBe("Continue alone");
-    expect(whole.secondary.map((button) => button.label)).toEqual(["Send report", "Leave table"]);
+    expect(whole.secondary.map((button) => button.label)).toEqual(["Send a fault report", "Leave table"]);
     const bare = stoppedRequest({ world: true, canContinue: false, canReport: false, press });
     expect(bare.problem).toBe("The two devices have different card data.");
     expect(bare.primary).toBeNull();

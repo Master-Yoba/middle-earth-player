@@ -44,7 +44,7 @@ function Frame({ children, onBack, action, title, home }: { children: string; on
   );
 }
 
-/** A table this build is too old for: the line behind, and the update sheet over it (src/screens/update/needed-sheet.tsx), open until the player says Not now. */
+/** A table this build is too old for: the line behind, and the update sheet over it (src/screens/update/needed-sheet.tsx), open until the player says Cancel. */
 const WEB = Platform.OS === "web";
 
 function UpdateNeededFrame({ needs, code }: { needs: UpdateNeeds | null; code: string }) {

@@ -6,6 +6,7 @@ import { refusalText } from "../account/words";
 import { bannedSentence } from "./chat/words";
 import { dayLabel } from "./when";
 import type { EndReason, Status } from "../../campaign/online";
+import { LEAVE_SHEET_TITLE, LEAVE_STAY } from "./seat/words";
 
 // --- The briefing ---
 export const ONLINE_WORD = "Online";
@@ -38,7 +39,7 @@ export const SIGN_IN_BODY = "An online table needs an account, so the table know
 export const SIGN_IN_PRIVACY = "The server keeps the id that Google or Discord gives it and your display name. It keeps no email and no picture.";
 export const SIGN_IN_INVITE_BODY = "An online table needs an account, so the table knows who sits where. You come back to this table.";
 export const SIGN_IN_LOBBY_BODY = "Public tables need an account, so the table knows who sits where. You come back to this list.";
-export const SIGN_IN_CLOSE = "Not now";
+export const SIGN_IN_CLOSE = "Cancel";
 export const SIGN_IN_BUTTON = "Sign in";
 
 // --- The display name ---
@@ -113,8 +114,8 @@ export const CLOSE_BODY = "The table is deleted and the other player is sent out
 export const CLOSE_KEEP = "Keep it open";
 export const CLOSE_CONFIRM = "Close table";
 export const removeLabel = (name: string): string => `Remove ${name}`;
-export const removeAsk = (name: string): { title: string; body: string; keep: string } => ({ title: `Remove ${name}?`, body: `${name} leaves the table and must use the link again.`, keep: "Keep at table" });
-export const LEAVE_ASK = { title: "Leave this table?", body: "Your seat is given up. You need the link to sit again.", keep: "Stay at table" } as const;
+export const removeAsk = (name: string): { title: string; body: string; keep: string } => ({ title: `Remove ${name}?`, body: `${name} leaves the table and must use the link again.`, keep: `Keep ${name} at the table` });
+export const LEAVE_ASK = { title: LEAVE_SHEET_TITLE, body: "Your seat is given up. You need the link to sit again.", keep: LEAVE_STAY } as const;
 export const INVITE_TITLE = "Invite link";
 export const INVITE_NOTE = "Send this link to the other player. It opens this waiting room.";
 export const COPY_LINK = "Copy link";
@@ -192,8 +193,8 @@ export const STATUS_CONTINUE = "Continue";
 export const STATUS_STOPPED = "The table stopped. The two games no longer agree.";
 export const STATUS_STOPPED_WORLD = "The table stopped. The two devices have different card data.";
 export const UPDATE_BUTTON = "Update";
-export const REPORT_BUTTON = "Send report";
-export const REPORT_SENT = "Report sent. Thank you.";
+export const REPORT_BUTTON = "Send a fault report";
+export const REPORT_SENT = "Fault report sent.";
 export const REPORT_TOO_LARGE = "This table's report is too large to send.";
 export const RESIGN_OPEN = "Ask to resign";
 export const RESIGN_WITHDRAW = "Withdraw";

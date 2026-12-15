@@ -25,7 +25,7 @@ export const RULES_LINES = [
   "The server stores a table's messages while the table exists. A player can report a message, and a moderator can then read it. A moderator can ban an account.",
 ] as const;
 export const RULES_ACCEPT = "I accept";
-export const RULES_LATER = "Not now";
+export const RULES_LATER = "Cancel";
 
 export const reportTitle = (name: string): string => `Report ${name}`;
 export const REPORT_BODY = "Pick the messages that the moderators must read.";

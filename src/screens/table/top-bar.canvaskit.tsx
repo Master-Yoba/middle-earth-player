@@ -1,7 +1,7 @@
 // The table's top bar on the web and the desktop (top-bar.tsx is the phone's; metro.config.js serves this file in its place on the web platform only): the same bar, with the seat
 // dials capped at Large's size as the phone's are (dialScale) and then multiplied by the fit factor, so they grow with the table in a large window (docs/design-system-table.md, Wide window).
 // The fit factor is read from the fit frame (src/ui/web/fit-factor.ts); scripts/checks/web-copies.test.ts holds this file to the phone's apart from the listed edits.
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { Pressable, ScrollView, useWindowDimensions, View, type LayoutChangeEvent } from "react-native";
 
 import { setDialsEdge } from "../../play/chrome/bar-edge";
@@ -22,7 +22,7 @@ import { dialProps, dialTap, type TableDial } from "../../play/readouts/dials";
 import { defenseLimitWords } from "../../play/words/scenarios/fortress";
 import { useTableTokens } from "../../ui/use-table-tokens";
 import { withAlphaHex } from "../../ui/tokens";
-import { BAR_PAD, chipCompact, dialZones, DIAL_GAP, keepWidest, dialBoxOf, dialScale, EDGE_FADE, HEADING_BADGE_OVER, headingCompact, headingOffset, railWide, scrollCue, seatDialId, TOP_BAR, warnedDialId } from "../../play/chrome/top-bar-layout";
+import { BAR_PAD, chatTrail, chipCompact, dialZones, DIAL_GAP, keepWidest, dialBoxOf, dialScale, EDGE_FADE, HEADING_BADGE_OVER, headingCompact, headingOffset, railWide, scrollCue, seatDialId, TOP_BAR, warnedDialId } from "../../play/chrome/top-bar-layout";
 import { UiScaleContext, useUiScale } from "../../ui/ui-scale";
 import { useFitFactor } from "../../ui/web/fit-factor";
 
@@ -94,9 +94,11 @@ export type TopBarProps = {
   onThreat: (seat: number) => void;
   onRail: () => void;
   onMenu: () => void;
+  // At an online table the Chat pill, drawn beside the menu button; the bar leaves room for it.
+  trail?: ReactNode;
 };
 
-export function TableTopBar({ threats, seatNames, mySeat = null, acting, viewed, life, burdenDeck, tokens = null, heading = null, island = null, onIsland, onNightmare = null, onDial = null, onDialPile = null, onDialReading = null, rail, stopAhead, pausesOpen, narrow, areas, ticks, limits, pursuit = null, defense = null, scenarioDials, hands, held, menuOpen, onThreat, onRail, onMenu }: TopBarProps) {
+export function TableTopBar({ threats, seatNames, mySeat = null, acting, viewed, life, burdenDeck, tokens = null, heading = null, island = null, onIsland, onNightmare = null, onDial = null, onDialPile = null, onDialReading = null, rail, stopAhead, pausesOpen, narrow, areas, ticks, limits, pursuit = null, defense = null, scenarioDials, hands, held, menuOpen, onThreat, onRail, onMenu, trail }: TopBarProps) {
   const t = useTableTokens();
   const s = useUiScale();
   // The cap on the seat dials is on the Text size; the fit factor multiplies what is left.
@@ -138,7 +140,7 @@ export function TableTopBar({ threats, seatNames, mySeat = null, acting, viewed,
   const rowKey = [s, threats.length, life, burdenDeck, tokens?.name, pursuit != null, defense != null, island != null, heading != null, onNightmare != null, held?.length, hands?.map((mark) => mark.label).join(","), scenario.map((dial) => `${dial.id}:${dial.label}`).join(",")].join("|");
   const [labelled, setLabelled] = useState({ key: "", width: 0 });
   const withWords = scenario.length > 0 && labelled.key === rowKey ? labelled.width : 0;
-  const zones = bar.width > 0 && (dials > 0 || waited) ? dialZones(bar.width - 2 * BAR_PAD, dials, withWords, s, center) : null;
+  const zones = bar.width > 0 && (dials > 0 || waited) ? dialZones(bar.width - 2 * BAR_PAD, dials, withWords, s, center, trail ? chatTrail(s) : 0) : null;
   const captioned = zones?.captioned === true;
   // The row's width with the names beside the rings is kept from the layout event, while they stand there; within one makeup the widest width is kept, never a narrower one (keepWidest).
   // A layout event can reach the handler of the render before the one that moved the names or changed the row (the web build does), so the handler reads the row's key and its captions' state through a ref that a layout effect keeps current: the key travels with the value, so a width measured on one row is never kept for another.
@@ -299,7 +301,10 @@ export function TableTopBar({ threats, seatNames, mySeat = null, acting, viewed,
         <PhaseRail rail={rail} wide={zones != null && railWide(zones.rail, narrow, s)} stopAhead={stopAhead} open={pausesOpen} onPress={onRail} />
       </View>
       <View testID="top-bar-right" style={{ width: zones?.right ?? "30%", alignItems: "flex-end" }}>
-        <MenuButton open={menuOpen} onPress={onMenu} />
+        <View className="flex-row items-center" style={{ gap: 8 * s }}>
+          {trail}
+          <MenuButton open={menuOpen} onPress={onMenu} />
+        </View>
       </View>
     </View>
   );

@@ -7,6 +7,7 @@ import { onlineConfig, type OnlineStore } from "../../campaign/online";
 import { useDatabases } from "../data/databases";
 import { BodyText, NavBar, PrimaryButton, Screen } from "../kit/chrome";
 import { goBack } from "../nav/go-back";
+import { ChatLayer, ChatProvider } from "./chat/host";
 import { LobbyView } from "./lobby-view";
 import { nonceOf } from "./open-table";
 import { NameSheet, SignInSheet } from "./sheets";
@@ -37,7 +38,11 @@ export function WaitingRoom({ code, at = "lobby" }: { code: string; at?: "lobby"
   const { user, catalog } = useDatabases();
   const { io } = useOnlineAccount();
   const [store] = useState(() => openTable({ user, io, code, config: onlineConfig({ worldFor: worldForCatalog(catalog), nonce: nonceOf(io.random(9)) }) }));
-  return store ? <Room store={store} code={code} at={at} /> : null;
+  return store ? (
+    <ChatProvider store={store}>
+      <Room store={store} code={code} at={at} />
+    </ChatProvider>
+  ) : null;
 }
 
 function Room({ store, code, at }: { store: OnlineStore; code: string; at: "lobby" | "table" | "result" }) {
@@ -104,7 +109,19 @@ function Room({ store, code, at }: { store: OnlineStore; code: string; at: "lobb
   if (room === null) return <Frame>{status.kind === "disconnected" ? DROPPED_LINE : CONNECTING_LINE}</Frame>;
   if (room.phase !== "lobby" || status.kind !== "lobby") {
     // Dropped in the lobby: the screen stays and says so. Dealt or over: the table's route is next.
-    return room.phase === "lobby" ? <LobbyView store={store} code={code} room={room} seat={seat} dropped /> : <Frame>{TABLE_STARTING}</Frame>;
+    return room.phase === "lobby" ? (
+      <>
+        <LobbyView store={store} code={code} room={room} seat={seat} dropped />
+        <ChatLayer />
+      </>
+    ) : (
+      <Frame>{TABLE_STARTING}</Frame>
+    );
   }
-  return <LobbyView store={store} code={code} room={room} seat={seat} dropped={false} />;
+  return (
+    <>
+      <LobbyView store={store} code={code} room={room} seat={seat} dropped={false} />
+      <ChatLayer />
+    </>
+  );
 }

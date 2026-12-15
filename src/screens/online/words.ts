@@ -2,6 +2,7 @@
 // Join with a link control and the name sheet. Plain functions of their inputs, so a test reads each one. Refusals of the account server are `refusalText` (account/words.ts).
 import type { NameFault, Reason, Refusal } from "../account/api";
 import { refusalText } from "../account/words";
+import { bannedSentence } from "./chat/words";
 import type { EndReason, Status } from "../../campaign/online";
 
 // --- The briefing ---
@@ -151,7 +152,7 @@ export function endedWords(reason: EndReason): string {
 }
 
 /** Why a ticket was refused for good (the store's `blocked`, a reason of the account server), as the waiting room says it. `no_name` and `unauthorized` open a sheet instead. */
-export const blockedWords = (reason: string): string => refusalText(reason as Reason);
+export const blockedWords = (reason: string): string => bannedSentence(reason) ?? refusalText(reason as Reason);
 
 /** The line under a seat: its deck's state in words. */
 export function seatState(seat: { hasDeck: boolean; ready: boolean; connected: boolean }): string {
@@ -175,7 +176,7 @@ export const PLAYER_SHEET_LINE = "A player from one of your online tables.";
 export const PLAYER_SHEET_CLOSE = "Close";
 export const blockButton = (name: string): string => `Block ${name}`;
 export const blockArmed = (name: string): string => `Tap again to block ${name}`;
-export const blockNote = (name: string): string => `You do not see ${name}'s public tables, and ${name} cannot join your tables. ${name} is not told.`;
+export const blockNote = (name: string): string => `You do not see ${name}'s public tables or messages, and ${name} cannot join your tables. ${name} is not told.`;
 export const blockedDone = (name: string): string => `${name} is blocked. You can unblock ${name} in Settings.`;
 export const BLOCK_FAILED = "The block did not go through. Check the connection, then try again.";
 export const playerNameHint = (name: string): string => `Open the sheet of ${name}`;
@@ -370,7 +371,7 @@ export const PICK_SCENARIO = "Pick a scenario";
 
 // --- Settings: Online play ---
 export const ONLINE_SETTINGS_TITLE = "Online play";
-export const ONLINE_SETTINGS_SUMMARY = "Display name, blocked players";
+export const ONLINE_SETTINGS_SUMMARY = "Display name, chat, blocked players";
 export const DISPLAY_NAME_ROW = "Display name";
 export const NAME_CHANGE = "Change";
 export const NO_NAME_YET = "No name yet";

@@ -24,4 +24,6 @@ export type OnlineBits = {
   layer?: (frame: { top: number; width: number; height: number; open: string | null; view: (id: string) => void }) => ReactNode;
   /** A long press on a card of the table: true when the card menu took it. */
   hold?: (id: string) => boolean;
+  /** The Chat pill beside the menu button (src/screens/online/chat); the bar leaves room for it. */
+  pill?: ReactNode;
 };

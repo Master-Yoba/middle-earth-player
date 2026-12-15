@@ -8,6 +8,7 @@ import { SheetModal } from "../kit/sheet-modal";
 import { touch, useUiScale } from "../../ui/ui-scale";
 import { Text } from "../../ui/text";
 import { BlockControl } from "./block/control";
+import { ReportControl } from "./chat/report-control";
 import { useNight } from "./sheets";
 import { PLAYER_SHEET_CLOSE, PLAYER_SHEET_LINE, playerNameHint } from "./words";
 
@@ -46,6 +47,11 @@ function PlayerSheet({ name, publicId, visible, onClose, testID }: { name: strin
           {publicId ? (
             <View className="mt-4">
               <BlockControl name={name} publicId={publicId} night={night} testID={testID} />
+            </View>
+          ) : null}
+          {publicId ? (
+            <View className="mt-4">
+              <ReportControl name={name} publicId={publicId} night={night} testID={testID} onOpen={onClose} />
             </View>
           ) : null}
         </PaperSheet>

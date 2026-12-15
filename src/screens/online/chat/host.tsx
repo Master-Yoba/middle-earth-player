@@ -1,0 +1,101 @@
+// The chat of one table, as one provider (docs/architecture.md, Online session, Chat in the app): it holds the draft, the rules sheet and the Report sheet, hands the pieces to the table (the Chat pill, the panel and the preview) and a
+// name sheet (Report) through a context, and reads the device's Table chat switch. A spectator has no chat, so the kit is null for one and nothing draws. Everything that changes a number is the room's: this only sends text.
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useStore } from "zustand";
+
+import type { ChatStore, OnlineStore, Presence } from "../../../campaign/online";
+import { tableSettings } from "../../../ui/table-settings";
+import { useUiScale } from "../../../ui/ui-scale";
+import { useOnlineAccount } from "../use-account";
+import { presenceOfSnapshot, seatOfSnapshot, useStoreValue, watchingOf } from "../use-store-value";
+import { ChatPanel, panelWidth } from "./panel";
+import { ChatPreview } from "./pill";
+import { ReportSheet } from "./report-sheet";
+import { RulesSheet } from "./rules-sheet";
+import { CHAT_DOWN } from "./words";
+
+/** What the chat gives the screens below it: the chat, the other player (null while the seat is empty) and the way to open the Report sheet. */
+export type ChatKit = {
+  chat: ChatStore;
+  seat: number | null;
+  other: { publicId: string; name: string } | null;
+  /** Opens the Report sheet, with `ids` picked. */
+  report: (ids?: readonly number[]) => void;
+  /** The text in the panel's field, what changes it, what Send does, and the line under the field when a send did not go. */
+  draft: string;
+  setDraft: (text: string) => void;
+  send: () => void;
+  problem: string | null;
+  /** The Chat pill, the preview and the panel show: not for a spectator, and not while chat is off on this device. */
+  visible: boolean;
+};
+
+const ChatContext = createContext<ChatKit | null>(null);
+
+/** The chat of the table in scope, or null (a spectator, or a screen outside a table). */
+export const useChatKit = (): ChatKit | null => useContext(ChatContext);
+
+const otherOf = (presence: readonly Presence[], seat: number | null): { publicId: string; name: string } | null => {
+  const one = presence.find((each) => each.seat !== seat);
+  return one ? { publicId: one.publicId, name: one.displayName } : null;
+};
+
+export function ChatProvider({ store, children }: { store: OnlineStore; children: ReactNode }) {
+  const { io } = useOnlineAccount();
+  const seat = useStoreValue(store, seatOfSnapshot);
+  const watching = useStoreValue(store, watchingOf);
+  const presence = useStoreValue(store, presenceOfSnapshot);
+  const chatOff = useStore(tableSettings, (state) => state.settings.chatOff);
+  const [reporting, setReporting] = useState<readonly number[] | null>(null);
+  const [rules, setRules] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const chat = store.chat;
+  const other = otherOf(presence, seat);
+
+  useEffect(() => {
+    chat.setOff(chatOff);
+  }, [chat, chatOff]);
+
+  function send(text: string): void {
+    const result = chat.send(text);
+    if (result === "sent") {
+      setDraft("");
+      setProblem(null);
+    } else if (result === "rules") setRules(true);
+    else if (result === "down") setProblem(CHAT_DOWN);
+  }
+  const kit: ChatKit | null = watching ? null : { chat, seat, other, report: (ids) => setReporting(ids ?? []), draft, setDraft, send: () => send(draft), problem, visible: !chatOff };
+  function accept(): void {
+    chat.accept();
+    setRules(false);
+    send(draft);
+  }
+
+  return (
+    <ChatContext.Provider value={kit}>
+      {children}
+      {kit ? <RulesSheet open={rules} onAccept={accept} onLater={() => setRules(false)} /> : null}
+      {kit && other && reporting !== null ? <ReportSheet key={reporting.join(",")} visible chat={chat} seat={seat} name={other.name} publicId={other.publicId} initial={reporting} io={io} onClose={() => setReporting(null)} /> : null}
+    </ChatContext.Provider>
+  );
+}
+
+/** The preview and the panel of the table in scope, laid over the table. The preview stands under the bar at the right, as wide as the panel. Nothing for a spectator or while chat is off on this device. */
+export function ChatLayer() {
+  const kit = useChatKit();
+  const window = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const s = useUiScale();
+  if (!kit || !kit.visible) return null;
+  const name = kit.other?.name ?? "";
+  const width = panelWidth(window.width, s);
+  return (
+    <>
+      <ChatPreview chat={kit.chat} name={name} top={insets.top + 60 * s} right={insets.right + 8 * s} width={width - 8 * s} />
+      <ChatPanel chat={kit.chat} seat={kit.seat} otherName={name} text={kit.draft} onText={kit.setDraft} onSend={kit.send} onReport={(id) => kit.report([id])} problem={kit.problem} />
+    </>
+  );
+}

@@ -63,6 +63,15 @@ A player at an online table who waits for the other player can tap Remind on Dis
 - **The bot needs nothing more.** The bot's role does not need a permission for a direct message. The Worker's own checks refuse an id, name, scenario or link it does not know (`unknown-id`).
 - **Local run.** `scripts/rooms/local-bot/` is a bot with no Discord behind it that keeps each reminder (`docs/development.md`, Playing a table live).
 
+## Chat reports and bans
+
+A player at an online table can report the other player's chat. The room server takes the lines from its own storage, the account server stores the report and calls `postChatReport` of `FeatPoster` (`discord/mod-post.ts`), and the bot posts it in the moderation channel: the reason, the reported name, the table's code, the lines, and three buttons: **Ban** (chat, 7 days, the report's reason), **Reset name** and **Close**. The bot shows no ping: it mentions nobody.
+
+- **Commands.** `/ban public_id scope reason days text` bans an account from chat or from online play (`days` empty means no end). `/unban public_id` lifts the bans of that account. `/reset-name public_id` gives the account a neutral name. They are for members with Manage Messages, in the project's server only, and the bot answers only the person who used them.
+- **How a ban works.** The bot calls `POST /bot/moderate` on the account server with the moderation key. The account server keeps the ban as a keyed hash of the sign-in, so it holds after the player deletes the account. The ticket refuses a play ban with the reason, and the room refuses a chat ban; a ban placed during a game holds within about a minute (`docs/architecture.md`, Chat relay).
+- **What the banned player reads.** The reason, your short text, the end and the contact address, in the app. Write each text as the player will read it, short and true (`docs/online-chat-duties.md`).
+- **Local run.** `scripts/rooms/local-bot/` keeps each report (`docs/development.md`, Playing a table live).
+
 ## The /feats command
 
 `/feats` is for every member of the server, with no Manage Messages check (the guild check stays: `GUILD_ID`). It has no option, so no member can ask for another member's feats. It reads the member's account at the account server and shows what the account holds, which the app uploaded (Settings, Saves, Online save): the earned feats and the printed achievements the player's save holds as completed. Nothing in it is read from the game.
@@ -189,6 +198,17 @@ This step turns on Feat posts.
 
 This step turns on the fault reports of online tables (`docs/architecture.md`, Room server, Fault report). Make a text channel only the maintainers read, give the bot's role **View Channel**, **Send Messages** and **Attach Files** there, copy its ID and run `npx wrangler secret put FAULT_REPORTS_CHANNEL_ID` in the `discord` folder. Until it is set, the bot posts no report and the account server says it is not configured. A report is a short text and a `report.json` file with every mention off. Each report holds both decks and the log of the game.
 
+### Set the moderation channel and key
+
+This step turns on chat reports and bans (`docs/architecture.md`, Chat reports and bans). Make a text channel only you read, give the bot's role **View Channel**, **Send Messages** and **Embed Links** there, copy its ID and run `npx wrangler secret put MODERATION_CHANNEL_ID` in the `discord` folder. Until it is set, the account server stores each report and the bot posts none.
+
+1. Make a long random key, for example `openssl rand -base64 48`.
+2. In the `discord` folder run `npx wrangler secret put ACCOUNTS_MODERATION_KEY` and paste it. In the `accounts` folder run `npx wrangler secret put MODERATION_KEY --env production` and paste the same key.
+3. In the `accounts` folder run `npx wrangler secret put BAN_KEY --env production` with another long random key. It hashes a banned sign-in. Keep it: with a new key every ban is lost. The account server refuses a ban with no `BAN_KEY`.
+4. Run **Register the commands** again, so `/ban`, `/unban` and `/reset-name` show.
+
+`POST /bot/moderate` answers 401 for a wrong key and 503 while `MODERATION_KEY` is not set. Replace `CONTACT_ADDRESS` in `src/screens/account/contact.ts` with your address before the chat goes live (`docs/online-chat-duties.md`).
+
 ### Connect `/feats` to the account server
 
 This step turns on The /feats command. The account server (`docs/development.md`, The account server on Cloudflare) must be deployed with its own `FEATS_READ_KEY` secret set to the same value.
@@ -212,7 +232,7 @@ curl -X PUT "https://discord.com/api/v10/applications/$APP_ID/commands" \
   --data @commands.json
 ```
 
-Discord answers with the three commands as JSON. Run the same command again after you change `commands.json`. Global commands can take some minutes to show in the Discord app; restart the app if they do not show.
+Discord answers with the commands as JSON. Run the same command again after you change `commands.json`. Global commands can take some minutes to show in the Discord app; restart the app if they do not show.
 
 ### Add the bot to the server
 

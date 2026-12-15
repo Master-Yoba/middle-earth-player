@@ -327,6 +327,7 @@ export function TableView({ session, store, clock, nav, intents, online }: { ses
           hands={hands}
           held={held}
           menuOpen={menuOpen}
+          trail={online?.pill}
           onThreat={(threatSeat) => { choice.foldOutside(); setReading(peek.tap(threatSeat) ? null : { kind: "threat", seat: threatSeat }); }}
           onRail={() => setReading((now) => openReading(now, { kind: "pauses" }))}
           onMenu={() => setMenuOpen((open) => !open)}

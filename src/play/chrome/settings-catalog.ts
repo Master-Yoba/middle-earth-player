@@ -301,7 +301,7 @@ export function categorySummary(id: CategoryId, settings: TableSettings, platfor
     case "storage":
       return platform.storageSummary ?? "Card pictures, music and booklets";
     case "online":
-      return "Display name, blocked players";
+      return "Display name, chat, blocked players";
     case "community":
       return "Player count and shared games";
     case "about":

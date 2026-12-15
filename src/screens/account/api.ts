@@ -2,6 +2,7 @@
 // that body, each returning a value or a refusal that words.ts turns into a sentence. A call that needs the session sends the token as `Authorization: Bearer`; a 401 to one ends the session here (the token is cleared and the page says so), so no caller forgets to.
 // Every answer is read through answers.ts and facts.ts.
 import type { PostOutcome, PostRequest } from "../../campaign/feats/share/post.ts";
+import { BanNoticeSchema, type BanNotice } from "../../campaign/online/protocol";
 import { parseBlocks, parsePreview, parsePublicList, type BlockedPlayer, type PublicList, type TablePreview } from "./answers-lobby";
 import { parseFileHeaders, parseGrant, parseJoined, parseLink, parsePostAnswer, parsePosts, parseProfile, parseTables, parseTicket, parseWho, type Grant, type Profile, type TableRow, type Ticket } from "./answers";
 import type { FeatRow, PrintedTick } from "../data/feat-merge";
@@ -35,6 +36,7 @@ export type Reason =
   | "cannot_remind"
   | "remind_too_soon"
   | "dms_closed"
+  | "banned"
   | "failed"
   | "bad_answer";
 
@@ -43,7 +45,7 @@ export type NameFault = "too_short" | "too_long" | "characters" | "spaces";
 const NAME_FAULTS: ReadonlySet<string> = new Set<NameFault>(["too_short", "too_long", "characters", "spaces"]);
 
 /** A refusal. `online` is the server's current facts for a conflict (null when it holds no save); `retryAfter` the seconds a rate limit asks to wait; `fault` the rule a refused name broke (`bad_request` of `PUT /profile/name`); `nextChangeAt` the time a name may change again (`name_too_soon`); `nextAt` the time the next reminder to the same player is allowed (`remind_too_soon`). */
-export type Refusal = { reason: Reason; online?: SaveFacts | null; retryAfter?: number; fault?: NameFault; nextChangeAt?: number; nextAt?: number };
+export type Refusal = { reason: Reason; online?: SaveFacts | null; retryAfter?: number; fault?: NameFault; nextChangeAt?: number; nextAt?: number; ban?: BanNotice };
 export type ApiResult<T> = { ok: true; value: T } | { ok: false; refusal: Refusal };
 
 /** A call that carries JSON, and the longest a call that carries a whole file may take. A request that has not answered, body included, by then is dropped. */
@@ -54,7 +56,7 @@ export const FILE_TIMEOUT_MS = 120_000;
 export const JSON_MAX_BYTES = 64 * 1024;
 export const FILE_MAX_BYTES = 33 * 1024 * 1024;
 
-const KNOWN: ReadonlySet<string> = new Set<Reason>(["unauthorized", "not_ready", "rate_limited", "too_large", "not_a_backup", "conflict", "not_found", "unavailable", "bad_request", "forbidden", "no_name", "name_taken", "name_too_soon", "room_limit", "table_full", "no_spectators", "no_discord", "cannot_remind", "remind_too_soon", "dms_closed"]);
+const KNOWN: ReadonlySet<string> = new Set<Reason>(["unauthorized", "not_ready", "rate_limited", "too_large", "not_a_backup", "conflict", "not_found", "unavailable", "bad_request", "forbidden", "no_name", "name_taken", "name_too_soon", "room_limit", "table_full", "no_spectators", "no_discord", "cannot_remind", "remind_too_soon", "dms_closed", "banned"]);
 
 const refused = (reason: Reason, more: Omit<Refusal, "reason"> = {}): { ok: false; refusal: Refusal } => ({ ok: false, refusal: { reason, ...more } });
 const done = <T>(value: T): { ok: true; value: T } => ({ ok: true, value });
@@ -144,6 +146,8 @@ async function refusalOf(response: AccountResponse): Promise<Refusal> {
   if (reason === "bad_request" && typeof fault === "string" && NAME_FAULTS.has(fault)) refusal.fault = fault as NameFault;
   const next = row?.["nextChangeAt"];
   if (reason === "name_too_soon" && typeof next === "number" && Number.isFinite(next)) refusal.nextChangeAt = next;
+  const ban = BanNoticeSchema.safeParse(row?.["ban"]);
+  if (reason === "banned" && ban.success) refusal.ban = ban.data;
   const nextAt = row?.["nextAt"];
   if (reason === "remind_too_soon" && typeof nextAt === "number" && Number.isFinite(nextAt)) refusal.nextAt = nextAt;
   return refusal;

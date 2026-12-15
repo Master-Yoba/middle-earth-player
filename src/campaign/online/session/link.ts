@@ -1,7 +1,7 @@
 // The online session's socket (docs/architecture.md, Online session, The link): opens a WebSocket for a ticket, feeds the session what the room says, applies the session's effects and connects again when the socket is lost,
 // after a random 1 to 5 seconds and then longer. It queues nothing: a message the session sends while the socket is not open is dropped, and the session itself refuses a move while it is down. Its own code and no
 // library, since a reconnecting socket library keeps a message to send it later. The socket, the ticket fetch, the timers and the frame clock are injected, so it runs in a test with none of them. No React Native import.
-import { PING_EVERY_MS, PING_TEXT, PONG_TEXT, RECONNECT_FIRST_MS, ServerMessageSchema, type ServerMessage } from "../protocol/index.ts";
+import { PING_EVERY_MS, PING_TEXT, PONG_TEXT, RECONNECT_FIRST_MS, ServerMessageSchema, type ClientMessage, type ServerMessage } from "../protocol/index.ts";
 
 import { heldOf } from "./table.ts";
 import { onlineStep } from "./step.ts";
@@ -43,6 +43,9 @@ function readFrame(text: string): { ok: true; message: ServerMessage } | { ok: f
   return parsed.success ? { ok: true, message: parsed.data } : { ok: false, why: "schema" };
 }
 
+/** A message only the chat store reads. */
+const isChatOnly = (message: ServerMessage): boolean => message.type === "chat" || message.type === "chatLog" || message.type === "chatState" || message.type === "chatReported";
+
 export interface LinkDeps {
   session: Session;
   openSocket: OpenSocket;
@@ -60,6 +63,8 @@ export interface LinkDeps {
   onSession: (session: Session) => void;
   /** A live signal of the other seat, with the number the session has applied. The session never sees one: a signal changes nothing it keeps. */
   onSignal?: (message: Extract<ServerMessage, { type: "signal" }>, applied: number) => void;
+  /** A message the chat store reads (`store/chat.ts`): the chat messages, which the session never sees, and the `joined` and `refused` messages, which the session reads too. */
+  onChat?: (message: ServerMessage) => void;
 }
 
 export interface Link {
@@ -68,6 +73,8 @@ export interface Link {
   /** The app is back in the foreground: connect again now, whatever the wait, and resume. */
   wake(): void;
   dispatch(input: Input): void;
+  /** Sends a message that is no part of the session (chat). False when the socket is not open: nothing is queued. */
+  send(message: ClientMessage): boolean;
   readonly session: Session;
 }
 
@@ -161,6 +168,8 @@ export function createLink(deps: LinkDeps): Link {
           if (socket !== opened || text === PONG_TEXT) return;
           const parsed = readFrame(text);
           if (parsed.ok && parsed.message.type === "signal") return deps.onSignal?.(parsed.message, session.applied);
+          if (parsed.ok && isChatOnly(parsed.message)) return deps.onChat?.(parsed.message);
+          if (parsed.ok && (parsed.message.type === "joined" || parsed.message.type === "refused")) deps.onChat?.(parsed.message);
           feed(parsed.ok ? { type: "message", message: parsed.message } : { type: "unread", why: parsed.why });
         };
         opened.onclose = () => lost(opened);
@@ -208,6 +217,11 @@ export function createLink(deps: LinkDeps): Link {
       connect();
     },
     dispatch: feed,
+    send(message) {
+      if (!socket || !live) return false;
+      socket.send(JSON.stringify(message));
+      return true;
+    },
     get session() {
       return session;
     },

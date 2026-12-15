@@ -2,11 +2,14 @@
 // the profile and the list when it shows, and draws only while a player is signed in; a signed-out player is told where to sign in. Nothing is sent before the page shows.
 import { useEffect, useState } from "react";
 import { View } from "react-native";
+import { useStore } from "zustand";
 
 import type { BlockedPlayer } from "../../account/answers-lobby";
 import { listBlocks, putRemind, readProfile, readRemind, unblockPlayer, type RemindSetting } from "../../account/api";
 import { BodyText, Label, SettingSwitch, Section, TextButton } from "../../kit/chrome";
+import { tableSettings } from "../../../ui/table-settings";
 import { useUiScale } from "../../../ui/ui-scale";
+import { SETTINGS_CHAT, SETTINGS_CHAT_DETAIL } from "../chat/words";
 import { NameSheet } from "../sheets";
 import { useOnlineAccount } from "../use-account";
 import { BLOCKED_TITLE, BLOCKS_FAILED, DISPLAY_NAME_ROW, NAME_CHANGE, NO_BLOCKS, NO_NAME_YET, REMIND_SETTING, REMIND_SETTING_DETAIL, REMIND_SETTING_FAILED, REMIND_SETTING_NO_DISCORD, SETTINGS_SIGN_IN, UNBLOCK, blockedOn, unblockHint } from "../words";
@@ -24,6 +27,7 @@ export function OnlineSettingsPage() {
   const [asked, setAsked] = useState<Asked>("asking");
   const [sheet, setSheet] = useState(false);
   const [round, setRound] = useState(0);
+  const chatOff = useStore(tableSettings, (state) => state.settings.chatOff);
 
   useEffect(() => {
     if (!signedIn) return;
@@ -93,6 +97,7 @@ export function OnlineSettingsPage() {
           ) : null}
         </>
       ) : null}
+      <SettingSwitch roomy testID="app-settings-online-chat" label={SETTINGS_CHAT} detail={SETTINGS_CHAT_DETAIL} value={!chatOff} onChange={(on) => tableSettings.getState().update({ chatOff: !on })} />
       <Section title={BLOCKED_TITLE} />
       {asked === "failed" ? (
         <Label tone="danger" testID="app-settings-online-failed">

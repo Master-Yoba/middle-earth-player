@@ -1,4 +1,4 @@
-// Table chat (docs/architecture.md, Room server, Chat; docs/online-chat-duties.md): plain text between the two seats of one table. A message has no markup, no link that opens and no picture; the room cleans
+// Table chat (docs/architecture.md, Room server, Chat relay; docs/online-chat-duties.md): plain text between the two seats of one table. A message has no markup, no link that opens and no picture; the room cleans
 // its text (`cleanChat`), counts it against a rate and keeps the last `CHAT_BUFFER` of a table in its own storage so a reconnect and a report have their context. A spectator neither reads nor writes it.
 import { z } from "zod";
 
@@ -29,7 +29,7 @@ export type ReportReason = z.infer<typeof ReportReasonSchema>;
 export const BanScopeSchema = z.enum(["chat", "play"]);
 export type BanScope = z.infer<typeof BanScopeSchema>;
 
-/** A ban as the banned player reads it: the reason, the words, when it ends (null: no end). The statement of reasons (docs/online-chat-duties.md, DSA Article 17). */
+/** A ban as the banned player reads it: the reason, the words, when it ends (null: no end). The statement of reasons (docs/online-chat-duties.md, What the owner must do, a ban with a statement of reasons). */
 export const BanNoticeSchema = z.strictObject({ scope: BanScopeSchema, reason: ReportReasonSchema, text: z.string().max(MAX_BAN_TEXT), until: z.int().min(0).nullable() });
 export type BanNotice = z.infer<typeof BanNoticeSchema>;
 

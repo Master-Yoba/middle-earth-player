@@ -32,6 +32,8 @@ import { peekTo } from "../../play/store/use-peek";
 import { slotsOf } from "../../play/store/slot-reads";
 import { commitsWhat, defendsWhat } from "../../play/words/online/signals";
 import { nameOfCard } from "../../play/store/signal-facts";
+import { ChatLayer, useChatKit } from "./chat/host";
+import { ChatPill } from "./chat/pill";
 import { SignalLayer } from "./signals/signal-layer";
 import { usePrepared } from "./signals/use-prepared";
 import { preparedRequest } from "./signals/prepared-request";
@@ -99,6 +101,7 @@ function DealtTable({ store, table, opened, code }: { store: OnlineStore; table:
   // The prepared answer: held while the other player decides, sent when its question comes (signals/prepared.ts). A long press on a card opens the card menu.
   const prepared = usePrepared(store, table, opened.ctx, spectating ? null : seat);
   const [menu, setMenu] = useState<string | null>(null);
+  const chat = useChatKit();
   const held = watching && !spectating ? prepared.prepared : null;
   const prepareText = held === null ? null : held.kind === "defend" ? defendsWhat(nameOfCard(game, opened.ctx, held.cardId)) : commitsWhat(held.cardIds.map((id) => nameOfCard(game, opened.ctx, id)));
   const waiting = held !== null && prepareText !== null && asked === null ? preparedRequest({ title: line, what: prepareText, base: baseRequest, clear: () => prepared.holder.set(null, table.getState().moment?.seq ?? 0) }) : baseRequest;
@@ -117,6 +120,7 @@ function DealtTable({ store, table, opened, code }: { store: OnlineStore; table:
     layer: (frame) => (
       <SignalLayer store={store} table={table} ctx={opened.ctx} frame={frame} seat={spectating ? null : seat} prepared={prepared} openHands={openHands} open={frame.open} menu={menu} onMenuClose={() => setMenu(null)} view={frame.view} />
     ),
+    pill: chat?.visible ? <ChatPill chat={chat.chat} /> : undefined,
     hands: (row) => (row === "spectators" ? setListOpen(true) : store.dispatch({ type: "option", option: "openHands", value: !openHands })),
   };
   return (
@@ -124,6 +128,7 @@ function DealtTable({ store, table, opened, code }: { store: OnlineStore; table:
       <TableMusic store={table} />
       <TableView session={opened} store={table} clock={clock} nav={nav} intents={() => store.session.active?.intents ?? null} online={online} />
       <OnlineOverlay store={store} handsOpen={openHands && !peeking} peeking={peeking} />
+      <ChatLayer />
       {spectating ? null : (
         <SpectatorsSheet
           open={listOpen}

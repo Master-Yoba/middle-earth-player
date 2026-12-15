@@ -1,4 +1,4 @@
-// Table chat in the room (docs/architecture.md, Room server, Chat; docs/online-chat-duties.md): a seat's line is cleaned, rated, stored in the table's bounded buffer and passed to the two seats, never to a
+// Table chat in the room (docs/architecture.md, Room server, Chat relay; docs/online-chat-duties.md): a seat's line is cleaned, rated, stored in the table's bounded buffer and passed to the two seats, never to a
 // spectator. A seat that did not accept the rules or is banned is refused; a seat that blocked the other hides its lines and is not told by anything the other sees. A report is read from this buffer, not from
 // the reporter's client. Pure.
 import { CHAT_BUFFER, CHAT_REPEAT_MS, REPORT_CONTEXT, cleanChat, type BanNotice, type ChatMessage, type ChatState, type ClientMessage, type Seat } from "../src/campaign/online/protocol/index.ts";
@@ -16,7 +16,9 @@ type Msg<T extends ClientMessage["type"]> = Extract<ClientMessage, { type: T }>;
 export const activeBan = (ban: BanNotice | null | undefined, now: number): BanNotice | null => (ban && (ban.until === null || ban.until > now) ? ban : null);
 
 /** A seat's chat as a ticket's answer says it: the rules, the ban, and whether it blocked the other seat (`otherId`). */
-export function seatChatOf(answer: RedeemedChat, otherId: string | null, now: number): SeatChat {
+export function seatChatOf(redeemed: RedeemedChat | undefined, otherId: string | null, now: number): SeatChat {
+  // An account server deployed before this part sends no chat state: the seat has not accepted the rules, has no ban and hides no one.
+  const answer = redeemed ?? { accepted: false, ban: null, blocked: [] };
   return { accepted: answer.accepted, ban: activeBan(answer.ban, now), hides: otherId !== null && answer.blocked.includes(otherId), checkedAt: now };
 }
 

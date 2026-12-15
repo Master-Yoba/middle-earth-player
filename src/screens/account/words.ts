@@ -2,6 +2,7 @@
 // draws them; it writes no sentence of its own. Refusals come from api.ts (`Reason`) and from the run files (sign-in-run.ts, sync-run.ts), which return a `Say`.
 import { localTime } from "../browser/words";
 import type { Reason } from "./api";
+import { CONTACT_ADDRESS } from "./contact";
 import type { Provider, SaveFacts } from "./facts";
 import type { Latest } from "./latest";
 
@@ -251,6 +252,8 @@ export function refusalText(reason: Reason, retryAfter?: number): string {
       return "You reminded this player not long ago.";
     case "dms_closed":
       return "The bot cannot send this player a message.";
+    case "banned":
+      return `You cannot play online with this account. A person made this decision. To ask for a review, write to ${CONTACT_ADDRESS}.`;
     case "failed":
       return "The account server failed. Try again.";
   }

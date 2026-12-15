@@ -296,17 +296,13 @@ Built (design A of Approved on 2026-12-15): `docs/architecture.md`, Accounts, Pu
 
 ## 11. Chat and moderation
 
-Not built.
+Built (`docs/architecture.md`, Chat relay, Chat reports and bans, Chat in the app; `docs/online-chat-duties.md` holds the duties and what the owner does; `docs/discord-issues.md`, Chat reports and bans). The chat is at the table and in the waiting room. A spectator neither reads nor writes it (the picture's default was read-only; the duties doc says why). Nobody is told of a block, a mute or a report.
 
-- **Duties first.** The chat is at the table only. Before any chat ships: Ofcom's check and its illegal content risk assessment, and the Digital Services Act's contact point, terms and report route, each read against its text. The result is a doc in the repository and the lines of `PRIVACY.md`. If the duties are more than one owner can keep, the user chooses fixed phrases.
-- **Rules.** The player accepts a short text before the first chat message; the server keeps the time.
-- **Chat.** Text only: no pictures, and no link that opens. Each message has an id and is stored with its room. A blocked player's messages are not shown.
-- **Report.** A report names stored message ids, or a display name. The server reads the messages from its own storage and sends them, the two public ids and the room to a moderators' channel on Discord.
-- **Ban.** A Discord command bans an account, for the owner and for a moderator role (`docs/discord-issues.md`, Choose who can use it). A ban closes the account's sockets and refuses a new ticket. It is kept as a keyed hash of the provider's id, so it outlasts the account's deletion; `PRIVACY.md` says so.
-- **Names.** A moderator can reset a display name.
-- **One moderator.** While the owner is the only one, a report waits for the owner. Block is what a player has at once.
-
-`PRIVACY.md` says what a chat message is, who reads it and how long it lasts. Exit: the duties doc is written, and tests cover the limits, a block, a report of a stored message, a ban, and a banned provider id that signs up again.
+Open:
+- **The owner's tasks** (`docs/online-chat-duties.md`, What the owner must do): the contact address (`src/screens/account/contact.ts` holds a placeholder), whether a legal representative is needed in the EU and the UK (depends on where the owner lives), the Ofcom risk assessment and children's access assessment, `MODERATION_KEY`, `BAN_KEY`, `MODERATION_CHANNEL_ID` and the bot's new commands. The chat stays off with online play (`ONLINE_PLAY_LIVE`) until these are done.
+- **A ban during a game** holds within about a minute: the room asks the account server. A push needs the account server to bind the room server, which the deploy order forbids today.
+- **The report's note** is in the protocol (200 characters) and the Discord post, and the app has no field for it.
+- **Reports are read by one person**: a report waits for the owner. A second moderator means a role on `/ban` (`docs/discord-issues.md`, Choose who can use it).
 
 ## 12. Live signals and Point
 

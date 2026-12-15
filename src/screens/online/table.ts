@@ -7,13 +7,14 @@ import type { Refusal, TicketFor } from "../account/api";
 import { onlinePlayLive } from "../account/host";
 import type { AccountIo } from "../account/io";
 import { deleteOnlineGame, readOnlineGame, setOnlineState, writeOnlineGame, type OnlineState, type OtherPlayer } from "../data/online-games";
+import { banBlock } from "./chat/words";
 import { followAppState } from "./lifecycle";
 import { webSocketOpener, type SocketConstructor } from "./socket";
 
 type UserDb = BaseSQLiteDatabase<"sync", unknown>;
 
 /** The refusals a new ticket will not change: a signed-out player, a player with no display name, the limit of open tables, a client the server does not allow, or a table that has no seat for the player (full, or closed to them). */
-const FOR_GOOD: ReadonlySet<string> = new Set(["unauthorized", "no_name", "room_limit", "forbidden", "bad_request", "table_full", "no_spectators"]);
+const FOR_GOOD: ReadonlySet<string> = new Set(["unauthorized", "no_name", "room_limit", "forbidden", "bad_request", "table_full", "no_spectators", "banned"]);
 
 export type TableArgs = {
   user: UserDb;
@@ -76,7 +77,8 @@ function makeStore(args: TableArgs): OnlineStore {
       io: args.io,
       request: () => requestOf(args.code, session),
       onRefusal: (refusal: Refusal) => {
-        if (FOR_GOOD.has(refusal.reason)) ref.store?.block(refusal.reason);
+        // A ban carries its sentence, so the waiting room reads the reason and the end (chat/words.ts, banBlock).
+        if (FOR_GOOD.has(refusal.reason)) ref.store?.block(refusal.reason === "banned" && refusal.ban ? banBlock(refusal.ban) : refusal.reason);
       },
       live: true,
       ...(args.socket ? { socket: args.socket } : {}),

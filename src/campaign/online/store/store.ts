@@ -6,6 +6,7 @@ import type { RoomView, Seat, ViewSignal, Watcher } from "../protocol/index.ts";
 import { canAct, canHandOver, canUndo, createLink, faultReport, reportTooLarge, statusOf, whyNot, type FaultReport, type Input, type Link, type OpenSocket, type Session, type Status, type StoredCopy } from "../session/index.ts";
 
 import { createScheduler, type Scheduler } from "./scheduler.ts";
+import { createChat, type ChatStore } from "./chat.ts";
 import { createBoard, createSender, type Board } from "./signals.ts";
 
 /** One seat as the dock shows who is at the table. */
@@ -60,6 +61,8 @@ export interface StoreDeps {
   now?: () => number;
   random?: () => number;
   /** The table to show and the moves to animate: for the table's own view, which reads `shown` from the snapshot and the moves here. */
+  /** Chat is off on this device (Settings, Online play) when the store opens. */
+  chatOff?: boolean;
   onShow?: (state: ScenarioState, moves: ShowMoves) => void;
 }
 
@@ -95,6 +98,8 @@ export interface OnlineStore {
   readonly board: Board;
   /** What this seat shows now (sent on change, about ten a second at most, and not while the app is hidden). */
   show(view: ViewSignal): void;
+  /** The table's chat (`chat.ts`): apart from the snapshot, so a line wakes what reads the chat and nothing else. */
+  readonly chat: ChatStore;
   /** Point at a card for the other seat; false when the last Point was too near. */
   point(place: string): boolean;
   readonly session: Session;
@@ -121,6 +126,7 @@ export function createOnlineStore(deps: StoreDeps): OnlineStore {
   const showListeners = new Set<ShowListener>();
   const timing = { now: deps.now ?? Date.now, setTimer: scheduler.setTimer };
   const board = createBoard(timing);
+  const chat = createChat({ seat: () => link.session.seat, send: (message) => link.send(message), setTimer: scheduler.setTimer, off: deps.chatOff });
   const sender = createSender(timing, (data) => link.dispatch({ type: "signal", data }));
 
   function read(session: Session, previous: OnlineSnapshot | null): OnlineSnapshot {
@@ -153,6 +159,7 @@ export function createOnlineStore(deps: StoreDeps): OnlineStore {
     setTimer: scheduler.setTimer,
     now: deps.now ?? Date.now,
     random: deps.random ?? Math.random,
+    onChat: (message) => chat.receive(message),
     onSignal: (message, applied) => board.receive(message.from, message.n, message.data, applied),
     requestFrame: scheduler.requestFrame,
     frameYield: scheduler.frameYield,
@@ -229,6 +236,7 @@ export function createOnlineStore(deps: StoreDeps): OnlineStore {
       away = false;
       sender.pause();
       board.stop();
+      chat.stop();
       link.stop();
     },
     background() {
@@ -245,6 +253,7 @@ export function createOnlineStore(deps: StoreDeps): OnlineStore {
       link.wake();
     },
     board,
+    chat,
     show: (view) => sender.show(view),
     point: (place) => sender.point(place),
     report: () => faultReport(link.session),

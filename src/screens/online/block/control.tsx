@@ -6,6 +6,7 @@ import { View } from "react-native";
 import { blockPlayer } from "../../account/api";
 import { SecondaryButton } from "../../kit/chrome";
 import { Text } from "../../../ui/text";
+import { useChatKit } from "../chat/host";
 import { useOnlineAccount } from "../use-account";
 import { BLOCK_FAILED, blockArmed, blockButton, blockedDone, blockNote } from "../words";
 
@@ -13,6 +14,7 @@ type Step = "idle" | "armed" | "busy" | "done" | "failed";
 
 export function BlockControl({ name, publicId, night, testID }: { name: string; publicId: string; night: boolean; testID: string }) {
   const { io } = useOnlineAccount();
+  const kit = useChatKit();
   const [step, setStep] = useState<Step>("idle");
   const muted = `text-label ${night ? "text-muted" : "text-inkMuted"}`;
 
@@ -21,6 +23,8 @@ export function BlockControl({ name, publicId, night, testID }: { name: string; 
     if (step !== "armed") return;
     setStep("busy");
     const done = await blockPlayer(io, publicId);
+    // At a table the room stops passing the player's lines at once; the account's block holds from the next table on.
+    if (done.ok && kit?.other?.publicId === publicId) kit.chat.block(publicId);
     setStep(done.ok ? "done" : "failed");
   }
 

@@ -20,6 +20,7 @@ import { seatMinimum, useCasualDecks } from "../deck/minimum";
 import { deckFaces } from "../deck/store";
 import { Label, Section } from "../kit/chrome";
 import { goBack } from "../nav/go-back";
+import { LobbyChatRow } from "./chat/lobby-row";
 import { InvitePanel } from "./invite-panel";
 import { LobbyBar, TableControls } from "./lobby-bar";
 import { chosenDeck, rememberDeck } from "./chosen";
@@ -113,6 +114,7 @@ export function LobbyView({ store, code, room, seat, dropped }: Props) {
         <SeatTile line={lobby.seats[0]} index={0} heroes={heroesOf(0)} {...(theirs && theirDeck && theirs.seat === 0 ? { onReadDeck: () => setReading(true) } : {})} />
         <SeatTile line={lobby.seats[1]} index={1} heroes={heroesOf(1)} {...(theirs && theirDeck && theirs.seat === 1 ? { onReadDeck: () => setReading(true) } : {})} />
       </View>
+      <LobbyChatRow ready={seat !== null && lobby.seats[1] !== null} />
       {openHands ? (
         <Label tone="muted" testID="online-open-hands-line" className="mt-2">
           {OPEN_HANDS_LOBBY_LINE}

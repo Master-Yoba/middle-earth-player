@@ -1,9 +1,9 @@
-// Table chat in the room (docs/architecture.md, Room server, Chat; docs/online-chat-duties.md): the rules before a first line, a line cleaned and passed to both seats and no spectator, the length and the rate, the
+// Table chat in the room (docs/architecture.md, Room server, Chat relay; docs/online-chat-duties.md): the rules before a first line, a line cleaned and passed to both seats and no spectator, the length and the rate, the
 // bounded buffer that survives a sleep, a block that hides a seat's lines without a word, a ban and its check, and a report read from the room's own lines.
 import { describe, expect, it } from "vitest";
 
 import { CHAT_BUFFER, CHAT_REPEAT_MS, MAX_CHAT_CHARS, RATES, type BanNotice, type ClientMessage } from "../src/campaign/online/protocol/index.ts";
-import { CHAT_CHECK_MS } from "./chat.ts";
+import { CHAT_CHECK_MS, seatChatOf } from "./chat.ts";
 import { Harness, SPEC, type Client } from "./test-kit.ts";
 
 const line = (text: string): ClientMessage => ({ type: "chat", text });
@@ -265,5 +265,11 @@ describe("a report", () => {
     const { h, alice, watcher } = chatting({ watched: true });
     h.say(watcher, { type: "chatReport", report: { about: alice.publicId, ids: [], reason: "other" } });
     expect(h.refusals(watcher)).toEqual(["spectator"]);
+  });
+});
+
+describe("a ticket with no chat state", () => {
+  it("reads as rules not accepted, no ban and no block (an account server deployed before the chat)", () => {
+    expect(seatChatOf(undefined, "other", 5)).toEqual({ accepted: false, ban: null, hides: false, checkedAt: 5 });
   });
 });

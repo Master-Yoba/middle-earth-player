@@ -322,12 +322,14 @@ Signals follow `.claude/rules/code-standards.md` (Rendering the table and screen
 
 ## 13. Table options: Open hands and Spectators
 
-Open hands is built (`docs/architecture.md`, The waiting room's room and The table and the result): a table option the host sets when the table opens; on, the waiting room lists the other player's whole deck (Read deck) and the table's peek shows their hand face up, to read only; an older client that sends no option opens a closed table. Either player can ask to turn it on during the game (the other player's OK) and turn it off at once, from the table menu. Not built: Spectators.
+Open hands and Spectators are built (`docs/architecture.md`, Room server, Seats; Online session, The table and the result): both are options the host sets when the table opens, and a change in play needs the other player's OK in both directions (Open hands turned off applies at once). A spectator joins with a `watch` ticket (Watch on the public list) or the table's link when both seats are held, replays the log, sees a hand only while Open hands is on, and acts on nothing; a player removes a spectator, who cannot return, and turning Spectators off removes all. Still open:
 
-- **Spectators.** A signed-in player joins with Watch in the lobby or with the invite link. A spectator's device gets the decks, the seed and the log, as a player's does, and replays them in frame slices. A spectator sees the table and the live signals, uses the table chat, and sends no move. A spectator sees the hands only while Open hands is on (`rooms/` already keeps the option and takes up to eight spectators).
-- **The lobby row** shows both options.
+- **The lobby row** does not show the two options as a row; the waiting room says only that Open hands is on.
+- A spectator sees no live signals and no table chat until sections 11 and 12 are built; their room messages must refuse a spectator the way the other acting messages do.
+- The list of spectators has no "Since round N" line: the room keeps no round for a spectator.
+- The spectators' count chip and the dock's line of a spectator use the same words as a player's (`otherLine`); the design's WATCHING overline in the dock is not drawn.
 
-Exit: tests cover Spectators at opening and a proposed change of it both ways, and a spectator's intent is refused by the server.
+Exit: tests cover Spectators at opening and a proposed change of it both ways, a spectator's intent and every other acting message refused by the server, the audience scrub, removal and the cap on removed ids, and a spectator's session replaying and following the log (`rooms/spectators.test.ts`, `src/campaign/online/session/spectator.test.ts`); `scripts/browser/online-spectators.ts` plays the flow in three browsers.
 
 ## 14. Remind on Discord
 

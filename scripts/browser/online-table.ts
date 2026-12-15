@@ -88,6 +88,41 @@ async function step(page: Page, mine: boolean): Promise<boolean> {
   return true;
 }
 
+/** Before the game is played: the host asks to resign (the app's own question, then the dock waits with Withdraw), the guest sees the request in the dock and keeps playing, and the guest's connection drops for the danger line. */
+async function askAndKeepPlaying(hostPage: Page, guestPage: Page, app: App, say: (line: string) => void): Promise<void> {
+  for (const page of [hostPage, guestPage]) {
+    await page.waitForSelector('[data-testid="quest-advance"]', { timeout: 30000 }).catch(() => undefined);
+    if (await has(page, "quest-advance")) await passGate(page);
+  }
+  await hostPage.waitForFunction(() => !/Catching up/.test(document.querySelector('[data-testid="dock"]')?.textContent ?? ""), undefined, { timeout: 30000 }).catch(() => undefined);
+  await app.tap(hostPage, "table-menu");
+  await app.shot(hostPage, "10-host-menu-online");
+  await app.tap(hostPage, "resign-open");
+  await app.shot(hostPage, "10a-host-resign-question");
+  await app.tap(hostPage, "online-resign-sheet-confirm");
+  await hostPage.waitForTimeout(1500);
+  await app.shot(hostPage, "10b-host-resign-waiting");
+  await guestPage.waitForSelector('[data-testid="online-resign-keep"]', { timeout: 20000 });
+  await app.shot(guestPage, "11-guest-resign-request");
+  await app.tap(guestPage, "online-resign-keep");
+  await hostPage.waitForTimeout(1000);
+  say(`resign kept: host dock ${await dockOf(hostPage)}`);
+  const context = guestPage.context();
+  await context.setOffline(true);
+  await guestPage.waitForTimeout(6000);
+  say(`guest status offline: ${(await guestPage.locator('[data-testid="online-status"]').innerText(SHORT).catch(() => "none")).trim()}`);
+  await app.shot(guestPage, "16-guest-connection-dropped");
+  // The host's table says the guest is away, and the peek banner shares the band: the small phone is the tight case.
+  await hostPage.setViewportSize({ width: 667, height: 375 });
+  await hostPage.locator('[data-testid="threat-1"]').click({ timeout: 3000 }).catch(() => undefined);
+  await hostPage.waitForTimeout(1200);
+  await app.shot(hostPage, "17-host-peek-and-status");
+  await hostPage.keyboard.press("Escape");
+  await hostPage.setViewportSize({ width: 844, height: 390 });
+  await context.setOffline(false);
+  await guestPage.waitForTimeout(8000);
+}
+
 export default async function (app: App, log?: { notice: (line: string) => void }): Promise<void> {
   const say = (line: string): void => (log ? log.notice(line) : console.log(line));
   const [host, guest] = seedLocalPlayers(["Aragorn", "Gimli"]) as [Player, Player];
@@ -95,6 +130,7 @@ export default async function (app: App, log?: { notice: (line: string) => void 
   const hostPage = await app.open("/standalone/briefing/a-shadow-of-the-past", { wait: "seats-online" });
   hostPage.on("dialog", (dialog) => void dialog.accept());
   await app.tap(hostPage, "seats-online");
+  await app.shot(hostPage, "00-briefing-online");
   await app.tap(hostPage, "deck-pick-0-stealth-and-steadfastness");
   await app.tap(hostPage, "ringbearer-141001");
   await app.tap(hostPage, "difficulty-easy");
@@ -107,7 +143,7 @@ export default async function (app: App, log?: { notice: (line: string) => void 
   say(`invite ${link}`);
   await app.shot(hostPage, "01-host-lobby");
 
-  const second = await app.browser.newContext({ viewport: { width: 390, height: 844 } });
+  const second = await app.browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: "light" });
   await signIn(second, app.base, guest);
   const guestPage = await second.newPage();
   guestPage.on("dialog", (dialog) => void dialog.accept());
@@ -122,6 +158,7 @@ export default async function (app: App, log?: { notice: (line: string) => void 
   await hostPage.setViewportSize({ width: 844, height: 390 });
   await guestPage.setViewportSize({ width: 844, height: 390 });
   const pages = [["host", hostPage], ["guest", guestPage]] as const;
+  await askAndKeepPlaying(hostPage, guestPage, app, say);
   const seen: Record<string, string> = {};
   let round = 0;
   let shotOwn = false;
@@ -139,8 +176,8 @@ export default async function (app: App, log?: { notice: (line: string) => void 
       const key = `${bar} | ${dock}`;
       if (seen[who] !== key) { changed = true; seen[who] = key; say(`${i} ${who}: ${key.slice(0, 200)}`); }
       if ((await has(page, "key-hint-Space")) && !(await has(page, "quest-advance")) && !shotOwn) { shotOwn = true; await app.shot(page, "03-table-my-turn"); }
-      if (!(await has(page, "key-hint-Space")) && /chooses|decides|waits/i.test(dock) && !shotOther) { shotOther = true; await app.shot(page, "04-table-other-decides"); }
-      if (await step(page, /^Player \d/.test(dock))) acted = true;
+      if (!(await has(page, "key-hint-Space")) && !(await has(page, "quest-advance")) && /Waiting for/i.test(dock) && !shotOther) { shotOther = true; await app.shot(page, "04-table-other-decides"); }
+      if (await step(page, /^(Player \d|You) ·/.test(dock))) acted = true;
     }
     if (!acted && i % 10 === 0) say(`idle ids host: ${(await app.testIds(hostPage)).join(" ")}`);
     if (i % 10 === 0) say(`iteration ${i}: round ${round}, acted ${acted}, notice host "${await hostPage.locator('[data-testid="online-notice"]').innerText(SHORT).catch(() => "")}"`);
@@ -213,10 +250,14 @@ export default async function (app: App, log?: { notice: (line: string) => void 
     await hostPage.waitForFunction(() => !/Catching up/.test(document.querySelector('[data-testid="dock"]')?.textContent ?? ""), undefined, { timeout: 30000 });
     await app.tap(hostPage, "table-menu");
     await app.tap(hostPage, "resign-open");
+    await app.shot(hostPage, "10a-host-resign-question");
+    await app.tap(hostPage, "online-resign-sheet-confirm");
     await hostPage.waitForTimeout(1500);
     await app.shot(hostPage, "10-host-resign-asked");
     await back.waitForSelector('[data-testid="online-resign-agree"]', { timeout: 20000 });
     await app.shot(back, "11-guest-resign-proposal");
+    // Agree is a second tap, as every dock answer that ends something is.
+    await app.tap(back, "online-resign-agree");
     await app.tap(back, "online-resign-agree");
     await back.waitForTimeout(1500);
   }

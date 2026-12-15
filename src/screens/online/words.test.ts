@@ -44,7 +44,8 @@ const seat = (name: string, over: { hasDeck?: boolean; ready?: boolean } = {}) =
 describe("lobbyLine", () => {
   it("tells the host what holds the table back, and the guest what to do and who deals", () => {
     const base = { problem: "No Aragorn twice.", seats: [seat("Anna"), seat("Bo")] as const };
-    expect(lobbyLine({ ...base, mine: 0, wait: "seat", seats: [seat("Anna"), null] })).toBe("Waiting for the other player.");
+    // The free seat tile says it, so the bar adds nothing.
+    expect(lobbyLine({ ...base, mine: 0, wait: "seat", seats: [seat("Anna"), null] })).toBeNull();
     expect(lobbyLine({ ...base, mine: 0, wait: "ready" })).toBe("Both players need to be ready.");
     expect(lobbyLine({ ...base, mine: 0, wait: "cards" })).toBe("No Aragorn twice.");
     expect(lobbyLine({ ...base, mine: 1, wait: "decks", seats: [seat("Anna"), seat("Bo", { hasDeck: false })] })).toBe("Pick a deck, then tap I'm ready.");

@@ -83,7 +83,8 @@ export function lobbyLine(lobby: { wait: "seat" | "decks" | "cards" | "ready" | 
   const own = lobby.mine === null ? null : lobby.seats[lobby.mine];
   if (lobby.mine === null || !own) return null;
   if (lobby.mine === 0) {
-    if (lobby.wait === "seat") return NO_OTHER;
+    // The free seat says it already.
+    if (lobby.wait === "seat") return null;
     if (lobby.wait === "decks") return "Both players need a deck.";
     if (lobby.wait === "cards") return lobby.problem;
     return lobby.wait === "ready" ? "Both players need to be ready." : null;

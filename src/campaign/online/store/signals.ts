@@ -2,7 +2,7 @@
 // were made on another log number than the one this client has applied, cleared when the table moves on, and expired when no update comes. `createSignalSender` sends what this seat shows: on change only, at most
 // once every `SIGNAL_EVERY_MS` with the newest value last (a trailing edge), nothing while paused. Neither is part of the session or the snapshot: a signal re-renders what reads the board and nothing else.
 // A signal is a hint: a lost one, a late one or one dropped here changes no game.
-import { EMPTY_VIEW, isEmptyView, type Seat, type SignalData, type ViewSignal } from "../protocol/index.ts";
+import { EMPTY_VIEW, isEmptyView, type ArmedKind, type Seat, type SignalData, type Spot, type ViewSignal } from "../protocol/index.ts";
 
 /** The gap between two views this seat sends: about ten a second at most. */
 export const SIGNAL_EVERY_MS = 100;
@@ -12,6 +12,8 @@ export const VIEW_TTL_MS = 8_000;
 export const POINT_TTL_MS = 6_000;
 /** The least time between two Points of this seat, so a tap held down does not flood the other player. */
 export const POINT_EVERY_MS = 1_500;
+/** How long an armed button is shown when no update comes: a little over the longest wait the dock gives an armed button (10 s), so the sender's own clear arrives first. */
+export const ARMED_TTL_MS = 12_000;
 
 export interface PointMark {
   at: string;
@@ -23,16 +25,18 @@ export interface PointMark {
 export interface Marks {
   views: Readonly<Partial<Record<Seat, ViewSignal>>>;
   points: Readonly<Partial<Record<Seat, PointMark>>>;
+  /** The seats that have a two-tap dock button armed, and what it does. */
+  armed: Readonly<Partial<Record<Seat, ArmedKind>>>;
 }
 
-export const NO_MARKS: Marks = { views: {}, points: {} };
+export const NO_MARKS: Marks = { views: {}, points: {}, armed: {} };
 
 export interface Board {
   subscribe(listener: () => void): () => void;
   getSnapshot(): Marks;
   /** A signal of `from`, made on log number `n`, while this client has applied `applied`. */
   receive(from: Seat, n: number, data: SignalData, applied: number): void;
-  /** The table moved on: the views go (a Point stays until its time). */
+  /** The table moved on: the views and the armed buttons go (a Point stays until its time). */
   tableMoved(): void;
   /** The player tapped the Point of `seat`, or its card is gone. */
   dismiss(seat: Seat): void;
@@ -53,7 +57,7 @@ export function createBoard({ now, setTimer }: Timing): Board {
   let marks: Marks = NO_MARKS;
   const listeners = new Set<() => void>();
   // When each mark was made, by seat; apart from `marks` so the marks keep their identity while an update that changed nothing only moves the time.
-  const seen: { views: Partial<Record<Seat, number>>; points: Partial<Record<Seat, number>> } = { views: {}, points: {} };
+  const seen: { views: Partial<Record<Seat, number>>; points: Partial<Record<Seat, number>>; armed: Partial<Record<Seat, number>> } = { views: {}, points: {}, armed: {} };
   const counts: Partial<Record<Seat, number>> = {};
   let cancel: (() => void) | null = null;
 
@@ -68,6 +72,7 @@ export function createBoard({ now, setTimer }: Timing): Board {
     const at = now();
     let views = marks.views;
     let points = marks.points;
+    let armed = marks.armed;
     for (const seat of [0, 1] as const) {
       const viewed = seen.views[seat];
       if (viewed !== undefined && at - viewed >= VIEW_TTL_MS) {
@@ -81,15 +86,21 @@ export function createBoard({ now, setTimer }: Timing): Board {
         points = rest;
         delete seen.points[seat];
       }
+      const armedAt = seen.armed[seat];
+      if (armedAt !== undefined && at - armedAt >= ARMED_TTL_MS) {
+        const { [seat]: _gone, ...rest } = armed;
+        armed = rest;
+        delete seen.armed[seat];
+      }
     }
-    publish(views === marks.views && points === marks.points ? marks : { views, points });
+    publish(views === marks.views && points === marks.points && armed === marks.armed ? marks : { views, points, armed });
     arm();
   }
 
   function arm(): void {
     cancel?.();
     cancel = null;
-    const due = [...Object.values(seen.views).map((at) => at + VIEW_TTL_MS), ...Object.values(seen.points).map((at) => at + POINT_TTL_MS)];
+    const due = [...Object.values(seen.views).map((at) => at + VIEW_TTL_MS), ...Object.values(seen.points).map((at) => at + POINT_TTL_MS), ...Object.values(seen.armed).map((at) => at + ARMED_TTL_MS)];
     if (due.length === 0) return;
     cancel = setTimer(Math.max(0, Math.min(...due) - now()), expire);
   }
@@ -102,10 +113,20 @@ export function createBoard({ now, setTimer }: Timing): Board {
     getSnapshot: () => marks,
     receive(from, n, data, applied) {
       if (n !== applied) return;
-      if (data.k === "p") {
+      if (data.k === "a") {
+        if (data.what === null) {
+          delete seen.armed[from];
+          const { [from]: _gone, ...rest } = marks.armed;
+          publish(marks.armed[from] === undefined ? marks : { ...marks, armed: rest });
+        } else {
+          seen.armed[from] = now();
+          publish(marks.armed[from] === data.what ? marks : { ...marks, armed: { ...marks.armed, [from]: data.what } });
+        }
+      } else if (data.k === "p" || data.k === "s") {
+        const at = data.k === "p" ? data.at : data.on;
         counts[from] = (counts[from] ?? 0) + 1;
         seen.points[from] = now();
-        publish({ ...marks, points: { ...marks.points, [from]: { at: data.at, count: counts[from] ?? 1 } } });
+        publish({ ...marks, points: { ...marks.points, [from]: { at, count: counts[from] ?? 1 } } });
       } else if (isEmptyView(data)) {
         delete seen.views[from];
         const { [from]: _gone, ...rest } = marks.views;
@@ -118,7 +139,8 @@ export function createBoard({ now, setTimer }: Timing): Board {
     },
     tableMoved() {
       seen.views = {};
-      publish(Object.keys(marks.views).length === 0 ? marks : { ...marks, views: {} });
+      seen.armed = {};
+      publish(Object.keys(marks.views).length === 0 && Object.keys(marks.armed).length === 0 ? marks : { ...marks, views: {}, armed: {} });
       arm();
     },
     dismiss(seat) {
@@ -130,6 +152,7 @@ export function createBoard({ now, setTimer }: Timing): Board {
     clear() {
       seen.views = {};
       seen.points = {};
+      seen.armed = {};
       publish(marks === NO_MARKS ? marks : NO_MARKS);
       arm();
     },
@@ -145,6 +168,10 @@ export interface Sender {
   show(view: ViewSignal): void;
   /** Point at a card. False when the last Point was less than `POINT_EVERY_MS` ago (nothing is sent). */
   point(at: string): boolean;
+  /** Point at a place of the table that is not a card, on the same rate as a Point at a card. */
+  spot(on: Spot): boolean;
+  /** This seat armed a two-tap dock button (`what`), or disarmed, acted or timed out (null). Sent when it differs from the last one sent. */
+  arm(what: ArmedKind | null): void;
   /** The app is hidden or the socket is down: nothing is sent and what is waiting goes, and the next `show` sends again whatever it was. */
   pause(): void;
   resume(): void;
@@ -159,6 +186,7 @@ export function createSender({ now, setTimer }: Timing, send: (data: SignalData)
   let cancel: (() => void) | null = null;
   let paused = false;
   let pointedAt = Number.NEGATIVE_INFINITY;
+  let armedSent: ArmedKind | null = null;
 
   function flush(view: ViewSignal): void {
     sent = view;
@@ -195,8 +223,20 @@ export function createSender({ now, setTimer }: Timing, send: (data: SignalData)
       send({ k: "p", at });
       return true;
     },
+    spot(on) {
+      if (paused || now() - pointedAt < POINT_EVERY_MS) return false;
+      pointedAt = now();
+      send({ k: "s", on });
+      return true;
+    },
+    arm(what) {
+      if (paused || what === armedSent) return;
+      armedSent = what;
+      send({ k: "a", what });
+    },
     pause() {
       paused = true;
+      armedSent = null;
       cancel?.();
       cancel = null;
       waiting = null;

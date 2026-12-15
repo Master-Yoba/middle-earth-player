@@ -370,7 +370,7 @@ export function TableView({ session, store, clock, nav, intents, online }: { ses
                 onDrop={choice.onDrop}
               />
             ) : null}
-            {size ? online?.layer?.({ top: peekRoom, width: size.width - commandWidth, height: size.height - peekRoom, open: preview?.id ?? null, view: onPreview }) : null}
+            {size ? online?.layer?.({ top: peekRoom, width: size.width - commandWidth, height: size.height - peekRoom, open: preview?.id ?? null, view: onPreview, tap: choice.onTap }) : null}
           </View>
           {/* The command column lies over the canvas's right edge, its empty top passing taps to the canvas. It stands on a fade to the night at its foot and right edge, clear (0 alpha) at its left edge and at its top so no straight edge shows (one radial gradient of the column's own width and height from the bottom-right corner), drawn under the canvas (above) so a row that runs on under the column stays clear; the dock has no panel of its own. */}
           <View testID="command" pointerEvents="box-none" className="justify-between px-2" onLayout={(event) => setColumnHeight(Math.round(event.nativeEvent.layout.height))} style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: commandWidth, paddingBottom: footPad }}>
@@ -386,6 +386,7 @@ export function TableView({ session, store, clock, nav, intents, online }: { ses
               refusal={request?.problem ?? refusal}
               dock={request ? { primary: request.primary, why: request.why ?? null, secondary: request.secondary, single: false } : line ? NO_DOCK : choice.dock}
               onButton={request ? request.answer : choice.onButton}
+              onArm={online?.arm}
               extras={pills.pills}
               more={pills.more} aidsFolded={aidsFolded} onMore={more.show} onLines={more.showLines}
               resetKey={choice.resetKey} momentKey={choice.sheet.key} stay={choice.stayFocus}

@@ -2,7 +2,7 @@
 // of `onlineStep` that are not the link's own (`show`, `save`, `notice`; the link applies `send`, `close` and `work`), and exposes the pieces a screen reads as fields of a snapshot that keeps its identity while
 // nothing it holds changed. No React here, and every outside thing (the socket, the copy's table, the clocks, the app's foreground) is given. Pure TypeScript: `src/screens/online/` wires it.
 import type { ScenarioState } from "../../../rules/engine/reduce.ts";
-import type { RoomView, Seat, ViewSignal, Watcher } from "../protocol/index.ts";
+import type { ArmedKind, RoomView, Seat, Spot, ViewSignal, Watcher } from "../protocol/index.ts";
 import { canAct, canHandOver, canSendSeat, canUndo, createLink, faultReport, reportTooLarge, statusOf, whyNot, type FaultReport, type Input, type Link, type OpenSocket, type Session, type Status, type StoredCopy } from "../session/index.ts";
 
 import { createScheduler, type Scheduler } from "./scheduler.ts";
@@ -104,6 +104,10 @@ export interface OnlineStore {
   readonly chat: ChatStore;
   /** Point at a card for the other seat; false when the last Point was too near. */
   point(place: string): boolean;
+  /** Point at a place of the table that is not a card; false when the last Point was too near. */
+  pointSpot(on: Spot): boolean;
+  /** This seat armed a two-tap dock button (what it does), or the button went (null). */
+  arm(what: ArmedKind | null): void;
   readonly session: Session;
   readonly running: boolean;
 }
@@ -261,6 +265,8 @@ export function createOnlineStore(deps: StoreDeps): OnlineStore {
     chat,
     show: (view) => sender.show(view),
     point: (place) => sender.point(place),
+    pointSpot: (on) => sender.spot(on),
+    arm: (what) => sender.arm(what),
     report: () => faultReport(link.session),
     reportTooLarge: () => reportTooLarge(link.session),
     get session() {

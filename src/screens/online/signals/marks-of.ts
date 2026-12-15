@@ -1,11 +1,13 @@
 // What the other player's marks are on this player's table (docs/design-system-table.md, Live signals): from the board's last view and Point of each seat and the canvas's card slots, the rings, the ghost of a dragged
 // card and the tags for a card in a closed hand. Pure. A mark on a card this table does not draw (another seat's area, a card that left, a folded row) is not shown. One card has one ring for each seat, with the label
 // of the strongest mark on it: a Point, then a card open large, then a pick, then a look.
-import { readPlace, type Place, type Seat, type ViewSignal } from "../../../campaign/online/protocol";
+import { readPlace, SpotSchema, type Place, type Seat, type ViewSignal } from "../../../campaign/online/protocol";
 import type { Marks } from "../../../campaign/online";
 import { slotBounds } from "../../../play/layout/hits";
 import type { CardSlot, Rect } from "../../../play/layout/layout";
-import { handMark, markName, movesMark, pointMark, readsMark } from "../../../play/words/online/signals";
+import type { SpotRect } from "../../../play/layout/spots";
+import { chipBelow } from "./chip-place";
+import { aboutToWords, handMark, markName, movesMark, placeName, pointMark, pointsAtPlace, readsMark, type PlaceWord } from "../../../play/words/online/signals";
 
 export type Mark =
   /** A ring on a card, and its label above the card (below it for a Point). `point`: the Point's count, which starts the flash again. */
@@ -13,13 +15,21 @@ export type Mark =
   /** The place a dragged card is at, as a card-sized ghost centred on the point. */
   | { kind: "ghost"; key: string; seat: Seat; x: number; y: number; w: number; h: number; label: string }
   /** A card in a hand that is closed: no card to ring, so a tag says so. */
-  | { kind: "tag"; key: string; seat: Seat; label: string };
+  | { kind: "tag"; key: string; seat: Seat; label: string }
+  /** A Point at a place that is not a card: a ring on the place's rect and a chip above it (below it when a word of the canvas is there) that says where (`label`). `point` is the Point's count. */
+  | { kind: "spot"; key: string; seat: Seat; rect: Rect; label: string; point: number; below: boolean }
+  /** The other player has armed a dock button: a small sign that says what it is about to do. */
+  | { kind: "armed"; key: string; seat: Seat; label: string };
 
 export type MarkContext = {
   /** This player's seat; null for a spectator, who sees both seats' marks. */
   me: number | null;
   names: readonly string[];
   slots: readonly CardSlot[];
+  /** The places of the table a Point can name besides a card, with their rects. */
+  spots: readonly SpotRect[];
+  /** The rects of the words the canvas draws in an empty zone; a chip keeps clear of them. */
+  words: readonly Rect[];
   openHands: boolean;
   /** The printed type of a card by its instance, for the label of a drag. */
   typeOf: (cardId: string) => string | null;
@@ -46,6 +56,13 @@ function labelFor(why: Why, name: string): string {
   return why === "open" ? readsMark(name) : why === "point" ? pointMark(name) : markName(name);
 }
 
+/** The words for a spot as the reader says it ("your deck", "Gimli's deck", "the staging area"). */
+export function spotWords(spot: string, names: readonly string[], me: number | null): string {
+  const [word, seat] = spot.split(":");
+  const owner = seat === undefined ? null : Number(seat);
+  return placeName(word as PlaceWord, owner === null ? null : { name: nameOf(names, owner as Seat), mine: owner === me });
+}
+
 /** The rings and tags of one seat's view and Point. */
 function viewMarks(seat: Seat, view: ViewSignal | undefined, point: { at: Place; count: number } | undefined, c: MarkContext): Mark[] {
   const name = nameOf(c.names, seat);
@@ -67,10 +84,16 @@ function viewMarks(seat: Seat, view: ViewSignal | undefined, point: { at: Place;
   add(view?.l, "look");
   add(view?.p, "pick");
   add(view?.o, "open");
-  add(point?.at, "point", point?.count ?? null);
+  const spot = point === undefined ? null : SpotSchema.safeParse(point.at);
+  if (spot?.success !== true) add(point?.at, "point", point?.count ?? null);
   for (const [id, { why, count }] of onCard) {
     const slot = slotOf(c.slots, id);
-    if (slot) marks.push({ kind: "ring", key: `${seat}:ring:${id}${count === null ? "" : `:${count}`}`, seat, rect: boundsOf(slot), label: labelFor(why, name), below: why === "point", point: count, card: id, why });
+    if (slot) marks.push({ kind: "ring", key: `${seat}:ring:${id}${count === null ? "" : `:${count}`}`, seat, rect: boundsOf(slot), label: labelFor(why, name), below: chipBelow(boundsOf(slot), why === "point", labelFor(why, name), c.frame, c.words), point: count, card: id, why });
+  }
+  if (spot?.success === true && point) {
+    const place = c.spots.find((one) => one.spot === spot.data);
+    const label = pointsAtPlace(name, spotWords(spot.data, c.names, c.me));
+    if (place) marks.push({ kind: "spot", key: `${seat}:spot:${spot.data}:${point.count}`, seat, rect: place.rect, label, point: point.count, below: chipBelow(place.rect, false, label, c.frame, c.words) });
   }
   if (tags.size > 0) marks.push({ kind: "tag", key: `${seat}:tag`, seat, label: handMark(name) });
   if (view?.d) {
@@ -84,5 +107,9 @@ function viewMarks(seat: Seat, view: ViewSignal | undefined, point: { at: Place;
 }
 
 export function marksOf(board: Marks, c: MarkContext): Mark[] {
-  return ([0, 1] as const).flatMap((seat) => (seat === c.me ? [] : viewMarks(seat, board.views[seat], board.points[seat], c)));
+  return ([0, 1] as const).flatMap((seat) => {
+    if (seat === c.me) return [];
+    const what = board.armed[seat];
+    return [...viewMarks(seat, board.views[seat], board.points[seat], c), ...(what === undefined ? [] : [{ kind: "armed" as const, key: `${seat}:armed`, seat, label: aboutToWords(nameOf(c.names, seat), what) }])];
+  });
 }

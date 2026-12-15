@@ -7,6 +7,8 @@ import { Harness, SPEC, startedGame } from "./test-kit.ts";
 
 const view = (patch: Partial<Extract<SignalData, { k: "v" }>> = {}): ClientMessage => ({ type: "signal", n: 0, data: { k: "v", l: null, p: null, o: null, d: null, ...patch } });
 const point = (at: string): ClientMessage => ({ type: "signal", n: 0, data: { k: "p", at } });
+const spot = (on: Extract<SignalData, { k: "s" }>["on"]): ClientMessage => ({ type: "signal", n: 0, data: { k: "s", on } });
+const armed = (what: "pass" | "act" | null): ClientMessage => ({ type: "signal", n: 0, data: { k: "a", what } });
 const WATCHED = { ...SPEC, options: { openHands: false, spectators: true } };
 
 function watched() {
@@ -118,5 +120,35 @@ describe("the rate of signals", () => {
     h.now += RATES.point.windowMs;
     h.say(alice, point("c:i2"));
     expect(h.got(bob, "signal")).toHaveLength(RATES.point.max + 1);
+  });
+
+  it("passes a Point at a place and the armed button on as they are, and a seat's spectator sees them too", () => {
+    const { h, alice, bob, watcher } = watched();
+    h.say(alice, spot("engaged:0"));
+    h.say(alice, armed("pass"));
+    expect(h.last(bob, "signal")?.data).toEqual({ k: "a", what: "pass" });
+    expect(h.got(bob, "signal").map((one) => one.data)).toEqual([{ k: "s", on: "engaged:0" }, { k: "a", what: "pass" }]);
+    expect(h.got(watcher, "signal")).toHaveLength(2);
+    expect(h.got(alice, "signal")).toHaveLength(0);
+  });
+
+  it("gives a Point at a place the Point rate, shared with a Point at a card, and drops the rest with no answer", () => {
+    const { h, alice, bob } = startedGame();
+    h.say(alice, point("c:i1"));
+    for (let at = 0; at < RATES.point.max + 4; at += 1) h.say(alice, spot("quest"));
+    expect(h.got(bob, "signal")).toHaveLength(RATES.point.max);
+    expect(h.refusals(alice)).toEqual([]);
+    h.now += RATES.point.windowMs;
+    h.say(alice, spot("staging"));
+    expect(h.got(bob, "signal")).toHaveLength(RATES.point.max + 1);
+  });
+
+  it("keeps the armed button under the signal rate only, and a spectator sends none", () => {
+    const { h, alice, bob, watcher } = watched();
+    for (let at = 0; at < RATES.point.max + 2; at += 1) h.say(alice, armed(at % 2 === 0 ? "pass" : null));
+    expect(h.got(bob, "signal")).toHaveLength(RATES.point.max + 2);
+    h.say(watcher, armed("pass"));
+    h.say(watcher, spot("quest"));
+    expect(h.refusals(watcher)).toEqual(["spectator", "spectator"]);
   });
 });

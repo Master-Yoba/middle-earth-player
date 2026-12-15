@@ -23,8 +23,33 @@ export const pointsAtCard = (name: string, title: string): string => `${name} po
 /** The label of Point. */
 export const pointMark = (name: string): string => `${name} points here`;
 
+/**
+ * The words for a place of the table that is not a card, as the player who reads them says it: "your" for this player's own, the other player's name for theirs. `owner` is the seat the place belongs to (null for a
+ * place the players share); `mine` is whether that is the reader (a spectator reads the name).
+ */
+const PLACES = {
+  quest: "the quest",
+  staging: "the staging area",
+  location: "the active location",
+  location2: "the second active location",
+  engaged: "engagement area",
+  deck: "deck",
+  discard: "discard pile",
+  threat: "threat dial",
+  encounterDeck: "the encounter deck",
+  encounterDiscard: "the encounter discard pile",
+} as const;
+export type PlaceWord = keyof typeof PLACES;
+export const placeName = (place: PlaceWord, owner: { name: string; mine: boolean } | null): string => (owner === null ? PLACES[place] : `${owner.mine ? "your" : `${owner.name}'s`} ${PLACES[place]}`);
+/** What a screen reader hears, and the chip says, when the other player points at a place. */
+export const pointsAtPlace = (name: string, place: string): string => `${name} points at ${place}`;
+/** The label of the other player's armed dock button. */
+export const aboutToWords = (name: string, what: "pass" | "act"): string => (what === "pass" ? `${name} is about to pass` : `${name} is about to act`);
+
 export const VIEW_CARD = "View the card";
 export const POINT_AT_CARD = "Point at this card";
+export const POINT_AT_PLACE = "Point at this place";
+export const OPEN_PILE = "Open the pile";
 export const PREPARE_DEFEND = "Defend the next attack";
 export const PREPARE_COMMIT = "Commit to the quest";
 export const PREPARE_COMMIT_OFF = "Do not commit this character";

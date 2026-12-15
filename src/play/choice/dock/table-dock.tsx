@@ -76,6 +76,7 @@ export function TableDock({
   refusal,
   dock,
   onButton,
+  onArm,
   extras = [],
   more = [],
   aidsFolded = false,
@@ -115,6 +116,8 @@ export function TableDock({
   refusal: string | null;
   dock: Dock;
   onButton: (button: DockButton) => void;
+  // An online table hears the armed button (dock/use-arm-report.ts).
+  onArm?: (button: DockButton | null) => void;
   extras?: readonly DockExtra[];
   // The quiet pills folded behind the More pill, and what it does (dock/extras.ts, dockPills; dock/more.tsx).
   more?: readonly DockExtra[];
@@ -264,7 +267,7 @@ export function TableDock({
             </Text>
           ) : null}
           {dock.reason && showsReason(dense, s, fontScale) ? <PauseReasonLine reason={dock.reason} onButton={onButton} /> : null}
-          <DockButtons key={resetKey} dock={dock} extras={extras} more={more} aidsFolded={aidsFolded} onMore={onMore} picked={picked} dense={dense} chars={chars} onButton={onButton} />
+          <DockButtons key={resetKey} dock={dock} extras={extras} more={more} aidsFolded={aidsFolded} onMore={onMore} picked={picked} dense={dense} chars={chars} onButton={onButton} onArm={onArm} />
         </View>
       </View>
     </View>

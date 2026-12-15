@@ -12,6 +12,9 @@ export interface Attention {
   rest(id: string | null): void;
   /** The dragged card and its point (shares of the canvas), or "" for the card when the drag ended. */
   drag(id: string, x: number, y: number): void;
+  /** A long press on empty ground or a pile (a point of the canvas): the layer opens the place menu there. Heard by `onHold` listeners only, so a press wakes nothing else. */
+  hold(x: number, y: number): void;
+  onHold(listener: (x: number, y: number) => void): () => void;
 }
 
 const held = new WeakMap<TableStore, Attention>();
@@ -23,6 +26,7 @@ export function attentionOf(store: TableStore): Attention {
   let rest: string | null = null;
   let drag: Dragged | null = null;
   const listeners = new Set<() => void>();
+  const holders = new Set<(x: number, y: number) => void>();
   const tell = () => {
     for (const listener of [...listeners]) listener();
   };
@@ -30,6 +34,13 @@ export function attentionOf(store: TableStore): Attention {
     subscribe(listener) {
       listeners.add(listener);
       return () => void listeners.delete(listener);
+    },
+    hold(x, y) {
+      for (const listener of [...holders]) listener(x, y);
+    },
+    onHold(listener) {
+      holders.add(listener);
+      return () => void holders.delete(listener);
     },
     rested: () => rest,
     dragged: () => drag,

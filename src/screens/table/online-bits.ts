@@ -20,8 +20,10 @@ export type OnlineRequest = {
 /** What an online table adds (src/screens/online/table-view.tsx): the dock's one line while the player cannot decide (the other player's decision, or why no move can go), the Resign question of the menu, and a request of a Resign that waits for an answer. */
 export type OnlineBits = {
   line: string | null; resign: ResignWords; request: OnlineRequest | null; hands: (row: "hands" | "spectators") => void;
-  /** The live signals over the canvas (src/screens/online/signals): drawn in the canvas's frame; `open` is the card shown large now, `view` opens one. */
-  layer?: (frame: { top: number; width: number; height: number; open: string | null; view: (id: string) => void }) => ReactNode;
+  /** The live signals over the canvas (src/screens/online/signals): drawn in the canvas's frame; `open` is the card shown large now, `view` opens one, `tap` does what a tap on a card or a pile does (it opens a pile's list). */
+  layer?: (frame: { top: number; width: number; height: number; open: string | null; view: (id: string) => void; tap: (id: string) => void }) => ReactNode;
+  /** The player armed a two-tap dock button (or it went, null): the other player is told. */
+  arm?: (button: DockButton | null) => void;
   /** A long press on a card of the table: true when the card menu took it. */
   hold?: (id: string) => boolean;
   /** What stands beside the menu button in the top bar (src/screens/online): the Watching and spectator chips and the Chat pill. `pillWidth` is its width in points at Medium, which the bar leaves room for. */

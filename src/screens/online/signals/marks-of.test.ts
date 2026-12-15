@@ -10,9 +10,9 @@ import { marksOf, type MarkContext } from "./marks-of";
 
 const slot = (id: string, patch: Partial<CardSlot> = {}): CardSlot => ({ id, code: "x", zone: "staging", kind: "card", exhausted: false, faceDown: false, landscape: false, resources: 0, damage: 0, progress: 0, tilt: 0, x: 10, y: 20, w: 50, h: 70, ...patch }) as CardSlot;
 const slots = [slot("i1"), slot("i2", { x: 100, zone: "play", exhausted: true }), slot("i3", { zone: "hand", x: 200 })];
-const ctx = (patch: Partial<MarkContext> = {}): MarkContext => ({ me: 0, names: ["Aragorn", "Gimli"], slots, openHands: false, typeOf: (id) => (id === "i1" ? "ally" : null), frame: { width: 800, height: 400 }, ...patch });
+const ctx = (patch: Partial<MarkContext> = {}): MarkContext => ({ me: 0, names: ["Aragorn", "Gimli"], slots, spots: [], words: [], openHands: false, typeOf: (id) => (id === "i1" ? "ally" : null), frame: { width: 800, height: 400 }, ...patch });
 const view = (patch: Partial<ViewSignal>): ViewSignal => ({ ...EMPTY_VIEW, ...patch });
-const board = (views: Marks["views"], points: Marks["points"] = {}): Marks => ({ views, points });
+const board = (views: Marks["views"], points: Marks["points"] = {}, armed: Marks["armed"] = {}): Marks => ({ views, points, armed });
 
 describe("the rings", () => {
   it("rings the card the other seat looks at, with its name", () => {
@@ -74,5 +74,43 @@ describe("a drag", () => {
   it("says only a card for a card of a closed hand", () => {
     const [mark] = marksOf(board({ 1: view({ d: { at: "h", x: 0.1, y: 0.1 } }) }), ctx());
     expect(mark).toMatchObject({ kind: "ghost", label: "Gimli moves a card", w: 50, h: 70 });
+  });
+});
+
+describe("a Point at a place", () => {
+  const spots = [{ spot: "staging" as const, rect: { x: 10, y: 60, w: 300, h: 80 } }, { spot: "deck:1" as const, rect: { x: 700, y: 300, w: 50, h: 70 } }];
+
+  it("rings the place and names it with the reader's words", () => {
+    const [mark] = marksOf(board({}, { 1: { at: "staging", count: 2 } }), ctx({ spots }));
+    expect(mark).toEqual({ kind: "spot", key: "1:spot:staging:2", seat: 1, rect: spots[0]?.rect, label: "Gimli points at the staging area", point: 2, below: false });
+  });
+
+  it("says whose a seat's own place is: the reader's is yours, the other's carries the name", () => {
+    const [mine] = marksOf(board({}, { 1: { at: "deck:0", count: 1 } }), ctx({ spots: [{ spot: "deck:0", rect: { x: 0, y: 0, w: 5, h: 5 } }] }));
+    expect(mine).toMatchObject({ label: "Gimli points at your deck" });
+    const [theirs] = marksOf(board({}, { 1: { at: "deck:1", count: 1 } }), ctx({ spots }));
+    expect(theirs).toMatchObject({ label: "Gimli points at Gimli's deck" });
+    const [watcher] = marksOf(board({}, { 1: { at: "deck:0", count: 1 } }), ctx({ me: null, spots: [{ spot: "deck:0", rect: { x: 0, y: 0, w: 5, h: 5 } }] }));
+    expect(watcher).toMatchObject({ label: "Gimli points at Aragorn's deck" });
+  });
+
+  it("shows nothing for a place this table does not draw", () => {
+    expect(marksOf(board({}, { 1: { at: "quest", count: 1 } }), ctx({ spots }))).toEqual([]);
+  });
+
+  it("puts the chip below the place when a word of the canvas is above it", () => {
+    const [mark] = marksOf(board({}, { 1: { at: "staging", count: 1 } }), ctx({ spots, words: [{ x: 10, y: 30, w: 120, h: 22 }] }));
+    expect(mark).toMatchObject({ kind: "spot", below: true });
+  });
+});
+
+describe("the armed button", () => {
+  it("is a sign that says what the other seat is about to do", () => {
+    expect(marksOf(board({}, {}, { 1: "pass" }), ctx())).toEqual([{ kind: "armed", key: "1:armed", seat: 1, label: "Gimli is about to pass" }]);
+    expect(marksOf(board({}, {}, { 1: "act" }), ctx())).toEqual([{ kind: "armed", key: "1:armed", seat: 1, label: "Gimli is about to act" }]);
+  });
+
+  it("is not shown for this player's own seat", () => {
+    expect(marksOf(board({}, {}, { 0: "pass" }), ctx())).toEqual([]);
   });
 });

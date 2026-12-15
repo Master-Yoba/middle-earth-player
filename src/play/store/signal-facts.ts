@@ -15,7 +15,7 @@ export const nameOfCard = (game: ScenarioState, ctx: ReduceContext, cardId: stri
 };
 
 /** The rows of the card menu. `view` and `point` are on every card of the table; the others prepare an answer, on a character of this player's own. */
-export type MenuRow = "view" | "point" | "defend" | "commit" | "uncommit" | "clear";
+export type MenuRow = "view" | "point" | "defend" | "commit" | "uncommit" | "clear" | "pointPlace" | "openPile";
 
 /** A character this player controls, in play: a hero or an ally. */
 function ownCharacter(game: ScenarioState, ctx: ReduceContext, seat: number, cardId: string): boolean {

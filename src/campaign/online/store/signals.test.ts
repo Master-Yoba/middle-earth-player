@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { EMPTY_VIEW, type SignalData, type ViewSignal } from "../protocol/index.ts";
 
-import { createBoard, createSender, NO_MARKS, POINT_EVERY_MS, POINT_TTL_MS, SIGNAL_EVERY_MS, VIEW_TTL_MS } from "./signals.ts";
+import { ARMED_TTL_MS, createBoard, createSender, NO_MARKS, POINT_EVERY_MS, POINT_TTL_MS, SIGNAL_EVERY_MS, VIEW_TTL_MS } from "./signals.ts";
 
 function clock() {
   let at = 1000;
@@ -118,6 +118,49 @@ describe("the board", () => {
   });
 });
 
+describe("a Point at a place and the armed button on the board", () => {
+  it("holds a Point at a place as a Point, counted and expired like one", () => {
+    const c = clock();
+    const board = createBoard(c);
+    board.receive(1, 0, { k: "s", on: "staging" }, 0);
+    board.receive(1, 0, { k: "s", on: "staging" }, 0);
+    expect(board.getSnapshot().points[1]).toEqual({ at: "staging", count: 2 });
+    c.advance(POINT_TTL_MS);
+    expect(board.getSnapshot().points[1]).toBeUndefined();
+  });
+
+  it("holds the armed button until it is cleared, the table moves, a Point-sized time passes or the socket is lost", () => {
+    const c = clock();
+    const board = createBoard(c);
+    board.receive(1, 0, { k: "a", what: "pass" }, 0);
+    expect(board.getSnapshot().armed[1]).toBe("pass");
+    board.receive(1, 0, { k: "a", what: null }, 0);
+    expect(board.getSnapshot().armed[1]).toBeUndefined();
+    board.receive(1, 0, { k: "a", what: "act" }, 0);
+    board.tableMoved();
+    expect(board.getSnapshot().armed[1]).toBeUndefined();
+    board.receive(1, 0, { k: "a", what: "act" }, 0);
+    c.advance(ARMED_TTL_MS - 1);
+    expect(board.getSnapshot().armed[1]).toBe("act");
+    c.advance(1);
+    expect(board.getSnapshot().armed[1]).toBeUndefined();
+    board.receive(1, 0, { k: "a", what: "pass" }, 0);
+    board.clear();
+    expect(board.getSnapshot()).toBe(NO_MARKS);
+  });
+
+  it("drops an armed signal made on another number and tells a listener only of a change", () => {
+    const board = createBoard(clock());
+    let calls = 0;
+    board.subscribe(() => (calls += 1));
+    board.receive(1, 3, { k: "a", what: "pass" }, 4);
+    expect(calls).toBe(0);
+    board.receive(1, 4, { k: "a", what: "pass" }, 4);
+    board.receive(1, 4, { k: "a", what: "pass" }, 4);
+    expect(calls).toBe(1);
+  });
+});
+
 describe("the sender", () => {
   function rig() {
     const c = clock();
@@ -198,3 +241,35 @@ describe("the sender", () => {
     expect(sent).toEqual([{ k: "p", at: "c:i1" }, { k: "p", at: "c:i2" }]);
   });
 });
+
+describe("the sender's place Point and armed button", () => {
+  function rig() {
+    const c = clock();
+    const sent: SignalData[] = [];
+    return { c, sent, sender: createSender(c, (data) => sent.push(data)) };
+  }
+
+  it("points at a place on the Point's own rate, shared with a Point at a card", () => {
+    const { sender, sent, c } = rig();
+    expect(sender.point("c:i1")).toBe(true);
+    expect(sender.spot("staging")).toBe(false);
+    c.advance(POINT_EVERY_MS);
+    expect(sender.spot("staging")).toBe(true);
+    expect(sender.point("c:i2")).toBe(false);
+    expect(sent).toEqual([{ k: "p", at: "c:i1" }, { k: "s", on: "staging" }]);
+  });
+
+  it("sends the armed button on change only, and nothing while paused", () => {
+    const { sender, sent } = rig();
+    sender.arm(null);
+    sender.arm("pass");
+    sender.arm("pass");
+    sender.arm(null);
+    sender.pause();
+    sender.arm("act");
+    sender.resume();
+    sender.arm("act");
+    expect(sent).toEqual([{ k: "a", what: "pass" }, { k: "a", what: null }, { k: "a", what: "act" }]);
+  });
+});
+

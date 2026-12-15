@@ -58,7 +58,7 @@ const commandLeft = () => document.querySelector('[data-testid="command"]')?.get
 
 // The hover's state and its page events, driving the phone's scrub values (the canvas draws the pose from them). Returns the spread the canvas draws: the phone's (anchored
 // over the resting hand on the web), slid sideways as a hover opens the hand.
-function useMouse({ layout, canvas, k, live, draggable, onTap, onPreview }: Args, scrub: Scrub): Spread {
+function useMouse({ layout, canvas, k, live, draggable, onTap, onPreview, onHoldAt }: Args, scrub: Scrub): Spread {
   const { rise, apart, lift: lifted, index, left, drop, spread: base } = scrub;
   const riseTiming = useMemo(() => timing(MOTION.scrubRise, k), [k]);
   const apartTiming = useMemo(() => timing(MOTION.scrubSpread, k), [k]);
@@ -243,7 +243,7 @@ function useMouse({ layout, canvas, k, live, draggable, onTap, onPreview }: Args
   useEffect(() => {
     if (typeof window === "undefined") return;
     const here = { width: canvasWidth, height: canvasHeight };
-    const unbindHand = bindHandEvents({ layout, base, aimed, here, draggable, rig, live, open, index, held, rest, pressed, grab, tapped, lastPress, touch, close, raise, lifting, slideTo, onTap, onPreview });
+    const unbindHand = bindHandEvents({ layout, base, aimed, here, draggable, rig, live, open, index, held, rest, pressed, grab, tapped, lastPress, touch, close, raise, lifting, slideTo, onTap, onPreview, onHoldAt });
     // After the hand's events, so the hand has answered a move when the look reads where it stands.
     const unbindLook = bindAltLookEvents({
       layout,
@@ -265,7 +265,7 @@ function useMouse({ layout, canvas, k, live, draggable, onTap, onPreview }: Args
       unbindLook();
       unbindHand();
     };
-  }, [layout, base, canvasWidth, canvasHeight, live, draggable, onTap, onPreview, open, held, pressed, touch, rest, index, rig, raise, lifting, close, slideTo]);
+  }, [layout, base, canvasWidth, canvasHeight, live, draggable, onTap, onPreview, onHoldAt, open, held, pressed, touch, rest, index, rig, raise, lifting, close, slideTo]);
   return shown;
 }
 

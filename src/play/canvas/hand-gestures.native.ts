@@ -52,6 +52,8 @@ type Args = {
   // A tap that hits no slot (the table's empty ground, the covered band under the command column): the screen folds an open tray for it.
   onEmptyTap?: () => void;
   onPreview: (cardId: string) => void;
+  /** An online table: a long press on empty ground or a pile, at a point of the canvas, asks for the place menu (a pile then no longer opens its list on the hold; the menu offers it). */
+  onHoldAt?: (x: number, y: number) => void;
   onDrop: (cardId: string, target: string) => void;
   // A card let go on a drop target, where it was let go: its offset from its slot's centre and its scale. Its copy glides home after it
   // (`onHomed` once there), and a state that plays it at once starts its motion from that point (card-motion.native.tsx, LetGo).
@@ -70,7 +72,7 @@ function pickedFeedback(): void {
   playSound("card.pick");
 }
 
-export function useTableGestures({ layout, canvas, draggable, targets, k, hurry, revealed, live, swallow, select, onTap, onEmptyTap, onPreview, onDrop, onLetGo, onHomed, onRest, onDragAt }: Args) {
+export function useTableGestures({ layout, canvas, draggable, targets, k, hurry, revealed, live, swallow, select, onTap, onEmptyTap, onPreview, onHoldAt, onDrop, onLetGo, onHomed, onRest, onDragAt }: Args) {
   const { progress: hurryProgress, stepping: hurryStepping, clear: hurryClear } = hurry;
   const liftTiming = useMemo(() => timing(MOTION.dragLift, k), [k]);
   const returnTiming = useMemo(() => timing(MOTION.dragReturn, k), [k]);
@@ -326,7 +328,9 @@ export function useTableGestures({ layout, canvas, draggable, targets, k, hurry,
       .minDuration(350)
       .onStart((event) => {
         const slot = slots.get()[hitSlot(slots.get(), event.x, event.y)];
-        if (swallow.get() || onShown(event.x, event.y) || !slot) return;
+        if (swallow.get() || onShown(event.x, event.y)) return;
+        if (onHoldAt && (!slot || slot.kind === "pile")) return void scheduleOnRN(onHoldAt, event.x, event.y);
+        if (!slot) return;
         if (slot.kind === "pile") scheduleOnRN(onTap, slot.id);
         // A facedown card of The Steward's Fear's underworld stack opens the location it lies under, as its tap does.
         else if (slot.opens !== undefined) scheduleOnRN(onPreview, slot.opens);
@@ -420,7 +424,7 @@ export function useTableGestures({ layout, canvas, draggable, targets, k, hurry,
       });
 
     return Gesture.Race(pan, scrub, hold, tap);
-  }, [slots, lifts, spreadNow, push, carrying, grabX, grabY, dragging, dx, dy, lift, rise, apart, index, scrubbing, begun, k, liftTiming, riseTiming, apartTiming, hurryProgress, hurryStepping, hurryClear, revealed, swallow, live, settle, lifting, release, reportDrag, endReport, select, onTap, onEmptyTap, onPreview, onScrub, onRest]);
+  }, [slots, lifts, spreadNow, push, carrying, grabX, grabY, dragging, dx, dy, lift, rise, apart, index, scrubbing, begun, k, liftTiming, riseTiming, apartTiming, hurryProgress, hurryStepping, hurryClear, revealed, swallow, live, settle, lifting, release, reportDrag, endReport, select, onTap, onEmptyTap, onPreview, onHoldAt, onScrub, onRest]);
 
   const scrub: Scrub = useMemo(() => ({ rise, apart, lift: scrubLift, index, left, drop, spread }), [rise, apart, scrubLift, index, left, drop, spread]);
   return { gesture, liftTransform, scrub };

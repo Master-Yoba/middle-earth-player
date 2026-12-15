@@ -11,9 +11,8 @@ import { useMotionScale } from "../../../ui/motion-run";
 import { Text } from "../../../ui/text";
 import { useTableTokens } from "../../../ui/use-table-tokens";
 import { useUiScale } from "../../../ui/ui-scale";
+import { CHIP_GAP, CHIP_H, CHIP_W } from "./chip-place";
 import type { Mark } from "./marks-of";
-
-const CHIP_W = 220;
 /** How long one beat of a Point's glow lasts, in ms, at the normal speed; it beats three times. */
 const BEAT_MS = 420;
 /** How long a ghost takes to reach the next point, in ms: about one sample of the other player's drag. */
@@ -25,8 +24,8 @@ export type OwnMark = { key: string; rect: Rect };
 function Chip({ id, label, rect, below, frame, onPress, fill, ink }: { id: string; label: string; rect: Rect; below: boolean; frame: { width: number; height: number }; onPress?: () => void; fill: string; ink: string }) {
   const s = useUiScale();
   const left = Math.min(Math.max(0, rect.x + rect.w / 2 - CHIP_W / 2), Math.max(0, frame.width - CHIP_W));
-  const height = 22 * s;
-  const top = below ? Math.min(rect.y + rect.h + 4, Math.max(0, frame.height - height)) : Math.max(0, rect.y - height - 4);
+  const height = CHIP_H * s;
+  const top = below ? Math.min(rect.y + rect.h + CHIP_GAP, Math.max(0, frame.height - height)) : Math.max(0, rect.y - height - CHIP_GAP);
   const body = (
     <View style={{ backgroundColor: fill, borderRadius: 11 * s, paddingHorizontal: 10 * s, height, justifyContent: "center", maxWidth: CHIP_W }}>
       <Text className="text-label font-semibold" style={{ color: ink }} numberOfLines={1}>
@@ -110,6 +109,14 @@ export function SignalMarks({ marks, own, frame, onDismiss }: { marks: readonly 
             <Chip id={mark.point !== null ? "signal-point-chip" : "signal-chip"} label={mark.label} rect={mark.rect} below={mark.below} frame={frame} fill={t.spiritInk} ink={t.night} onPress={mark.point !== null ? () => onDismiss(mark.seat) : undefined} />
           </View>
         );
+        if (mark.kind === "spot") return (
+          <View key={mark.key} pointerEvents="box-none" style={{ position: "absolute", left: 0, top: 0 }}>
+            <Ring id="signal-spot-ring" rect={mark.rect} color={t.spirit} beat />
+            <Chip id="signal-spot-chip" label={mark.label} rect={mark.rect} below={mark.below} frame={frame} fill={t.spiritInk} ink={t.night} onPress={() => onDismiss(mark.seat)} />
+          </View>
+        );
+        // The armed button: a small sign at the canvas's right edge, beside the dock where the button is, above the foot.
+        if (mark.kind === "armed") return <Chip key={mark.key} id="signal-armed" label={mark.label} rect={{ x: frame.width, y: frame.height - 56, w: 0, h: 0 }} below={false} frame={frame} fill={t.spiritInk} ink={t.night} />;
         if (mark.kind === "ghost") return <Ghost key={mark.key} mark={mark} frame={frame} color={t.spirit} fill={t.spiritInk} ink={t.night} />;
         return <Chip key={mark.key} id="signal-tag" label={mark.label} rect={{ x: frame.width / 2, y: frame.height - 6, w: 0, h: 0 }} below={false} frame={frame} fill={t.spiritInk} ink={t.night} />;
       })}

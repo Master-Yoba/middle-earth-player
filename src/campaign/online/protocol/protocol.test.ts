@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { MAX_INTENT_BYTES as ENGINE_INTENT_BYTES } from "../../../rules/core/intent-schema.ts";
 import { MAX_INTENT_BYTES } from "./limits.ts";
-import { ClientMessageSchema, EMPTY_VIEW, EntrySchema, HelloProbeSchema, PROTOCOL_VERSION, ServerMessageSchema, handPlace, isEmptyView, readPlace, scrubSignal, tablePlace, type ClientMessage } from "./index.ts";
+import { ClientMessageSchema, EMPTY_VIEW, EntrySchema, HelloProbeSchema, PROTOCOL_VERSION, SPOTS, ServerMessageSchema, handPlace, isEmptyView, readPlace, scrubSignal, tablePlace, type ClientMessage } from "./index.ts";
 
 const digest = { n: 3, online: "0123456789abcdef", table: 42 };
 const clientSamples: ClientMessage[] = [
@@ -24,6 +24,9 @@ const clientSamples: ClientMessage[] = [
   { type: "reply", base: 4, id: "p-1", proposal: 5, ok: true },
   { type: "signal", n: 4, data: { k: "v", l: "c:i4", p: null, o: "h", d: { at: "h:i9", x: 0.5, y: 0.125 } } },
   { type: "signal", n: 4, data: { k: "p", at: "c:i4" } },
+  { type: "signal", n: 4, data: { k: "s", on: "engaged:1" } },
+  { type: "signal", n: 4, data: { k: "a", what: "pass" } },
+  { type: "signal", n: 4, data: { k: "a", what: null } },
   { type: "repairDigest", item: digest },
   { type: "stateCopy", n: 4, state: { a: [1] } },
   { type: "stateCheck", n: 4, ok: true },
@@ -101,6 +104,20 @@ describe("signals", () => {
     expect(scrubSignal(view, false)).toEqual({ k: "v", l: "h", p: "c:i2", o: "h", d: { at: "h", x: 0.1, y: 0.2 } });
     expect(scrubSignal(view, true)).toBe(view);
     expect(scrubSignal({ k: "p", at: "h:i1" }, false)).toEqual({ k: "p", at: "h" });
+  });
+
+  it("passes a place and an armed button on as they are, whatever Open hands says", () => {
+    const spot = { k: "s" as const, on: "staging" as const };
+    const armed = { k: "a" as const, what: "pass" as const };
+    expect(scrubSignal(spot, false)).toBe(spot);
+    expect(scrubSignal(armed, false)).toBe(armed);
+  });
+
+  it("names a place of the table from a closed list, never a coordinate", () => {
+    for (const on of SPOTS) expect(ClientMessageSchema.safeParse({ type: "signal", n: 1, data: { k: "s", on } }).success).toBe(true);
+    for (const data of [{ k: "s", on: "hand" }, { k: "s", on: "deck:2" }, { k: "s", on: "staging", x: 0.5 }, { k: "s", x: 0.2, y: 0.3 }, { k: "a", what: "quit" }, { k: "a" }, { k: "a", what: "pass", extra: 1 }]) {
+      expect(ClientMessageSchema.safeParse({ type: "signal", n: 1, data }).success).toBe(false);
+    }
   });
 
   it("holds the empty view", () => {

@@ -63,6 +63,8 @@ import { drawBody, TablePiece } from "./table-piece.native.tsx";
 import { bodyProps, pieceProps, type PieceContext } from "./table-piece.ts";
 import { attentionOf } from "../store/attention.ts";
 import { publishSlots } from "../store/slot-reads.ts";
+import { publishPlaces } from "../store/spot-reads.ts";
+import { spotRects } from "../layout/spots.ts";
 import { useUiScale } from "../../ui/ui-scale.ts";
 import { useTableTokens } from "../../ui/use-table-tokens.ts";
 
@@ -221,7 +223,9 @@ function Table({ assets, store, width, height, column, reach, onRowFeet, avatars
   useLayoutEffect(() => {
     if (online) publishSlots(store, reachable.slots);
   }, [online, store, reachable]);
-  const { gesture, liftTransform, scrub } = useTableGestures({ layout: reachable, canvas: { width, height, bottom: bottomInset }, draggable, targets, k, hurry, revealed, live, swallow, select, onTap, onEmptyTap, onPreview, onDrop, onLetGo, onHomed, ...(attention ? { onRest: attention.rest, onDragAt: attention.drag } : {}) });
+  // The places a Point can name (zones and piles of the seat shown), made again only when the layout changes.
+  const spots = online ? spotRects(reachable, seat) : null;
+  const { gesture, liftTransform, scrub } = useTableGestures({ layout: reachable, canvas: { width, height, bottom: bottomInset }, draggable, targets, k, hurry, revealed, live, swallow, select, onTap, onEmptyTap, onPreview, onDrop, onLetGo, onHomed, ...(attention ? { onRest: attention.rest, onDragAt: attention.drag, onHoldAt: attention.hold } : {}) });
   // The lifted copy: the selected card's, or the copy of one let go on a target on its way home, while the card still stands where it was let go from.
   const homing = letGo ? (layout.slots.find((slot) => slot.id === letGo.cardId && slot.kind === "card" && slot.x === letGo.from.x && slot.y === letGo.from.y) ?? null) : null;
   const lifted = (selected ? (layout.slots.find((slot) => slot.id === selected && slot.kind === "card") ?? null) : null) ?? homing;
@@ -270,6 +274,12 @@ function Table({ assets, store, width, height, column, reach, onRowFeet, avatars
     ...(views.engaged.entries.length === 0 ? [[layout.zones.engaged, emptyEngagedWord(game, seat, (id) => nameOf(game.cards[id]?.code ?? "")), layout.stagingFoot] as [Rect, string, number?]] : []),
     ...(views.activeLocation.entries.length === 0 ? [[layout.zones.activeLocation, "No location"] as [Rect, string]] : []),
   ];
+
+  // The words of the empty zones, as rects: a Point's chip keeps clear of them.
+  const words = online ? emptyWords.map(([rect, text, foot]) => ({ x: rect.x, y: Math.max(rect.y, foot ?? rect.y), w: fonts.small.getTextWidth(text) + 12 * s, h: 22 * s })) : null;
+  useLayoutEffect(() => {
+    if (spots && words) publishPlaces(store, { spots, words });
+  }, [spots, words, store]);
 
   return (
     <>

@@ -37,11 +37,11 @@ export function onResume({ room, head, socket, conn }: Ctx, message: ResumeMessa
   return result(follows, [{ type: "attach", socket, attachment: { ...conn, synced: true } }], ...pages.map((page) => sendTo(socket, page)), ...promptFor(room, head).map((prompt) => sendTo(socket, prompt)));
 }
 
-/** A live signal: not stored, not ordered, passed to every other live connection, spectators included (they send none). A card in a hand loses its instance unless Open hands is on (`scrubSignal`), and Point has a rate of its own: a signal over either is dropped with no answer. */
+/** A live signal: not stored, not ordered, passed to every other live connection, spectators included (they send none). A card in a hand loses its instance unless Open hands is on (`scrubSignal`), and Point (at a card or at a place) has a rate of its own: a signal over either is dropped with no answer. */
 export function onSignal({ room, head, socket, conn, now }: Ctx, message: SignalMessage): Result {
   if (conn.seat === null) return refuse(room, socket, "spectator");
   if (head.phase !== "playing") return refuse(room, socket, "not_started");
-  const point = message.data.k === "p" ? spend(room, socket, "point", now) : { room, ok: true };
+  const point = message.data.k === "p" || message.data.k === "s" ? spend(room, socket, "point", now) : { room, ok: true };
   if (!point.ok) return unchanged(point.room);
   return result(point.room, send(allSockets(room, socket), { type: "signal", from: conn.seat, n: message.n, data: scrubSignal(message.data, head.options.openHands) }));
 }

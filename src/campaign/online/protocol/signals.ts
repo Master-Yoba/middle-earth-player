@@ -3,6 +3,8 @@
 //
 // A place names a card by where it is and which one, never by what it is: `c:<id>` a card of the table, `h` a card in a hand (no more), `h:<id>` a card in a hand of an Open hands table. The room drops the id
 // of a hand card while Open hands is off (`scrubSignal`), whatever the sender put there.
+//
+// A spot is a place on the table that is not a card (Point at a place): a name from a closed list, never a coordinate, so a signal cannot name a point the table does not have. A seat's own places carry the seat.
 import { z } from "zod";
 
 /** A card on the table, a card in a hand, or a card in a hand named by its instance (Open hands only). */
@@ -25,7 +27,25 @@ export type ViewSignal = z.infer<typeof ViewSignalSchema>;
 export const PointSignalSchema = z.strictObject({ k: z.literal("p"), at: PlaceSchema });
 export type PointSignal = z.infer<typeof PointSignalSchema>;
 
-export const SignalDataSchema = z.discriminatedUnion("k", [ViewSignalSchema, PointSignalSchema]);
+/** The places a Point can name besides a card: the quest, the staging area, the active locations, a seat's engagement area, deck, discard pile and threat dial, and the encounter deck and discard pile. */
+export const SPOTS = ["quest", "staging", "location", "location2", "engaged:0", "engaged:1", "deck:0", "deck:1", "discard:0", "discard:1", "threat:0", "threat:1", "encounterDeck", "encounterDiscard"] as const;
+export const SpotSchema = z.enum(SPOTS);
+export type Spot = z.infer<typeof SpotSchema>;
+
+/** Point at a place of the table that is not a card. It has the Point rate of the room. */
+export const SpotSignalSchema = z.strictObject({ k: z.literal("s"), on: SpotSchema });
+export type SpotSignal = z.infer<typeof SpotSignalSchema>;
+
+/** What a seat is about to do with a button it armed: pass, or any other answer. */
+export const ARMED_KINDS = ["pass", "act"] as const;
+export const ArmedKindSchema = z.enum(ARMED_KINDS);
+export type ArmedKind = z.infer<typeof ArmedKindSchema>;
+
+/** The armed button: the seat armed a two-tap dock button (`what`), or null when it disarmed, acted or timed out. The signal is the whole state. */
+export const ArmedSignalSchema = z.strictObject({ k: z.literal("a"), what: ArmedKindSchema.nullable() });
+export type ArmedSignal = z.infer<typeof ArmedSignalSchema>;
+
+export const SignalDataSchema = z.discriminatedUnion("k", [ViewSignalSchema, PointSignalSchema, SpotSignalSchema, ArmedSignalSchema]);
 export type SignalData = z.infer<typeof SignalDataSchema>;
 
 /** The place of a card of the table. */
@@ -44,6 +64,7 @@ const hidden = (place: Place): Place => (place.startsWith("h") ? "h" : place);
 export function scrubSignal(data: SignalData, openHands: boolean): SignalData {
   if (openHands) return data;
   if (data.k === "p") return { k: "p", at: hidden(data.at) };
+  if (data.k === "s" || data.k === "a") return data;
   return { k: "v", l: data.l === null ? null : hidden(data.l), p: data.p === null ? null : hidden(data.p), o: data.o === null ? null : hidden(data.o), d: data.d === null ? null : { ...data.d, at: hidden(data.d.at) } };
 }
 

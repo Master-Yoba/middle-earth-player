@@ -1,12 +1,14 @@
 // The layer of live signals over the table's canvas (docs/design-system-table.md, Live signals; docs/architecture.md, Online session): the other player's marks, this player's prepared answer, the line that says one went, and the card menu.
 // It also runs what this player's hand shows to the other seat (the view source) while it is mounted. It reads the board, the canvas's slots and the table's game itself, so a signal re-renders this layer and not the table.
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { View } from "react-native";
 import { useStore } from "zustand";
 
 import type { OnlineStore } from "../../../campaign/online";
 import { tablePlace } from "../../../campaign/online/protocol";
 import { slotsOf, subscribeSlots } from "../../../play/store/slot-reads";
+import { placesOf, subscribePlaces } from "../../../play/store/spot-reads";
+import { spotAt, type SpotRect } from "../../../play/layout/spots";
 import { slotBounds } from "../../../play/layout/hits";
 import { attentionOf } from "../../../play/store/attention";
 import { toggledCommit } from "../../../play/store/prepared";
@@ -41,6 +43,8 @@ export type SignalLayerProps = {
   onMenuClose: () => void;
   /** Opens the card large (the table's preview). */
   view: (id: string) => void;
+  /** What a tap on a pile does (opens its list): the place menu offers it for a pile, as the long press did before it. */
+  tap: (id: string) => void;
 };
 
 const rectOf = (slot: Parameters<typeof slotBounds>[0]) => {
@@ -48,18 +52,23 @@ const rectOf = (slot: Parameters<typeof slotBounds>[0]) => {
   return { x, y, w, h };
 };
 
-export function SignalLayer({ store, table, ctx, frame, seat, prepared, openHands, open, menu, onMenuClose, view }: SignalLayerProps) {
+/** The menu of a long press on empty ground or a pile: the place it is on, the pile there (if any) and the press point. */
+type PlaceMenu = { place: SpotRect; pile: string | null; at: { x: number; y: number } };
+
+export function SignalLayer({ store, table, ctx, frame, seat, prepared, openHands, open, menu, onMenuClose, view, tap }: SignalLayerProps) {
   const t = useTableTokens();
   const board = useSyncExternalStore(store.board.subscribe, store.board.getSnapshot);
   const slots = useSyncExternalStore((listener) => subscribeSlots(table, listener), () => slotsOf(table));
+  const places = useSyncExternalStore((listener) => subscribePlaces(table, listener), () => placesOf(table));
+  const [spotMenu, setSpotMenu] = useState<PlaceMenu | null>(null);
   const game = useStore(table, (state) => state.game);
   const names = useStore(table, (state) => state.seatNames);
   const watching = useStore(table, (state) => state.watching);
   const size = { width: frame.width, height: frame.height };
-  const marks = marksOf(board, { me: seat, names, slots, openHands, typeOf: (id) => typeOfCard(game, ctx, id), frame: size });
+  const marks = marksOf(board, { me: seat, names, slots, spots: places.spots, words: places.words, openHands, typeOf: (id) => typeOfCard(game, ctx, id), frame: size });
 
   // A Point, a card the other player reads and a dropped prepared answer are said to a screen reader; a plain look is not.
-  const heard = marks.flatMap((mark) => (mark.kind === "ring" && mark.why === "point" ? [{ key: mark.key, text: pointsAtCard(names[mark.seat] ?? "", nameOfCard(game, ctx, mark.card)) }] : mark.kind === "ring" && mark.why === "open" ? [{ key: mark.key, text: mark.label }] : []));
+  const heard = marks.flatMap((mark) => (mark.kind === "ring" && mark.why === "point" ? [{ key: mark.key, text: pointsAtCard(names[mark.seat] ?? "", nameOfCard(game, ctx, mark.card)) }] : mark.kind === "ring" && mark.why === "open" ? [{ key: mark.key, text: mark.label }] : mark.kind === "spot" || mark.kind === "armed" ? [{ key: mark.key, text: mark.label }] : []));
   useAnnounced(prepared.line ? [...heard, { key: `line:${prepared.line}`, text: prepared.line }] : heard);
 
   // What this player's hand shows goes to the other seat while the layer stands; a spectator sends nothing.
@@ -80,6 +89,17 @@ export function SignalLayer({ store, table, ctx, frame, seat, prepared, openHand
     return watchHover({ width: frame.width, height: frame.height }, () => slotsOf(table), (id) => source.current?.hover(id));
   }, [seat, table, frame.width, frame.height]);
 
+  // A long press on empty ground or a pile (the canvas's gesture, through the attention) names the place under it; the menu offers Point at this place, and Open the pile for a pile.
+  useEffect(() => {
+    if (seat === null) return;
+    return attentionOf(table).onHold((x, y) => {
+      const place = spotAt(placesOf(table).spots, x, y);
+      if (place === null) return;
+      const pile = slotsOf(table).find((one) => one.kind === "pile" && x >= one.x && x <= one.x + one.w && y >= one.y && y <= one.y + one.h);
+      setSpotMenu({ place, pile: pile?.id ?? null, at: { x, y } });
+    });
+  }, [seat, table]);
+
   const held = prepared.prepared;
   const ownIds = held === null ? [] : held.kind === "defend" ? [held.cardId] : held.cardIds;
   const own: OwnMark[] = slots.filter((slot) => ownIds.includes(slot.id) && slot.zone !== "hand").map((slot) => ({ key: `own:${slot.id}`, rect: rectOf(slot) }));
@@ -97,6 +117,14 @@ export function SignalLayer({ store, table, ctx, frame, seat, prepared, openHand
     return prepared.holder.set(toggledCommit(held, menu, game.round), moment());
   };
 
+  const onPlaceRow = (row: MenuRow) => {
+    const now = spotMenu;
+    setSpotMenu(null);
+    if (now === null) return;
+    if (row === "pointPlace") store.pointSpot(now.place.spot);
+    else if (row === "openPile" && now.pile !== null) tap(now.pile);
+  };
+
   return (
     <View pointerEvents="box-none" style={{ position: "absolute", left: 0, top: frame.top, width: frame.width, height: frame.height }}>
       <SignalMarks marks={marks} own={own} frame={size} onDismiss={(from) => store.board.dismiss(from)} />
@@ -110,6 +138,7 @@ export function SignalLayer({ store, table, ctx, frame, seat, prepared, openHand
         </View>
       ) : null}
       <CardMenu rect={slot ? rectOf(slot) : null} rows={rows} frame={size} onRow={onRow} onClose={onMenuClose} />
+      <CardMenu rect={spotMenu ? { x: spotMenu.at.x, y: spotMenu.at.y, w: 0, h: 0 } : null} rows={spotMenu?.pile != null ? ["openPile", "pointPlace"] : ["pointPlace"]} frame={size} onRow={onPlaceRow} onClose={() => setSpotMenu(null)} />
     </View>
   );
 }

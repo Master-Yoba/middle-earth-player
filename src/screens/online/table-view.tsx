@@ -125,8 +125,10 @@ function DealtTable({ store, table, opened, code }: { store: OnlineStore; table:
       setTaught(true);
       return true;
     },
+    // An armed two-tap button tells the other player (a Pass reads "about to pass", any other answer "about to act"); a spectator has none.
+    arm: spectating ? undefined : (button) => store.arm(button === null ? null : button.action.kind === "intent" && button.action.intent.type === "Pass" ? "pass" : "act"),
     layer: (frame) => (
-      <SignalLayer store={store} table={table} ctx={opened.ctx} frame={frame} seat={spectating ? null : seat} prepared={prepared} openHands={openHands} open={frame.open} menu={menu} onMenuClose={() => setMenu(null)} view={frame.view} />
+      <SignalLayer store={store} table={table} ctx={opened.ctx} frame={frame} seat={spectating ? null : seat} prepared={prepared} openHands={openHands} open={frame.open} menu={menu} onMenuClose={() => setMenu(null)} view={frame.view} tap={frame.tap} />
     ),
     pill: barWidth > 0 ? (
       <>

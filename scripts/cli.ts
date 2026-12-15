@@ -103,6 +103,7 @@ export const GROUPS: Record<string, Record<string, Command>> = {
     deploy: { steps: [{ script: "accounts/deploy.ts" }], about: "applies the D1 migrations and deploys the account server's Worker (--target test|production, --dry-run); refuses a target whose wrangler.toml still holds a placeholder; the release workflow runs it for the test target on a dry run and for production on a real release (docs/releasing.md, Account server)" },
   },
   rooms: {
+    test: { steps: [{ script: VITEST, args: ["run", "--config", "rooms/workerd/vitest.config.mts"] }], about: "the room server's shell tests in workerd: hibernation between two intents, the alarm, two joins at once (docs/development.md, The room server on Cloudflare)" },
     deploy: { steps: [{ script: "rooms/deploy.ts" }], about: "deploys the room server's Worker (--target test|production, --dry-run); the account server is deployed first (docs/development.md, The room server on Cloudflare)" },
   },
   stats: {

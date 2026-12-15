@@ -138,13 +138,13 @@ function DealtTable({ store, table, opened, code }: { store: OnlineStore; table:
     ) : undefined,
     pillWidth: barWidth,
     above: <ChatPreviewHere />,
+    overlay: <OnlineOverlay store={store} handsOpen={openHands && !peeking} peeking={peeking} code={code} />,
     hands: (row) => (row === "spectators" ? setListOpen(true) : store.dispatch({ type: "option", option: "openHands", value: !openHands })),
   };
   return (
     <>
       <TableMusic store={table} />
       <TableView session={opened} store={table} clock={clock} nav={nav} intents={() => store.session.active?.intents ?? null} online={online} />
-      <OnlineOverlay store={store} handsOpen={openHands && !peeking} peeking={peeking} code={code} />
       <ChatLayer />
       {spectating ? null : (
         <SpectatorsSheet

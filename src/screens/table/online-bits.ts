@@ -31,4 +31,6 @@ export type OnlineBits = {
   pillWidth?: number;
   /** A transient line at the head of the dock's words (the chat's preview of a new line). */
   above?: ReactNode;
+  /** The online table's quiet lines (src/screens/online/table-overlay.tsx), drawn over the table and under the card preview and the quest advance screen, so no line covers a card shown large. */
+  overlay?: ReactNode;
 };

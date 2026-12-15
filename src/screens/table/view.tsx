@@ -435,6 +435,7 @@ export function TableView({ session, store, clock, nav, intents, online }: { ses
       {/* The combat spotlight: a full-screen canvas over the table, the bar and the dock, mounted only while it plays and deaf to touches
           (the table canvas and the scrim in TableLayers catch the skip). The preview and the menu stay above it. */}
       <PicturedSpotlight handoff={handoff} picture={pictureOf} nameOf={nameOf} sphereOf={sphereOf} />
+      {online?.overlay ?? null}
       {advance.shown && advancedCard ? (
         <QuestAdvanceView
           key={advance.shown.seq}

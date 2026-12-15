@@ -49,6 +49,7 @@ export function onlineTableStore(online: OnlineStore, ctx: ReduceContext): Table
       undo: () => answer(online, { type: "undo" }),
     },
   });
+  table.getState().setOpenHands(snapshot.openHands);
   // The moves of the slice that brought the table, kept until the snapshot that shows it is published.
   let moves: Parameters<Parameters<OnlineStore["moves"]>[0]>[1] = [];
   online.moves((_state, brought) => {
@@ -56,6 +57,7 @@ export function onlineTableStore(online: OnlineStore, ctx: ReduceContext): Table
   });
   online.subscribe(() => {
     const now: OnlineSnapshot = online.getSnapshot();
+    table.getState().setOpenHands(now.openHands);
     if (!now.shown) return;
     const brought = moves;
     moves = [];

@@ -11,6 +11,7 @@ import { resumeStandalone } from "../standalone.ts";
 import { handOverGame } from "./hand-over.ts";
 import { freshActive } from "./session/base.ts";
 
+import { codesOfFace, countedCards, faceOf } from "./deck.ts";
 import { ENGINE_VERSION } from "../../rules/engine/version.ts";
 import { ONLINE_DECK_ID, onlineConfig, onlineLoadout, openSpecOf } from "./config.ts";
 import type { RoomView } from "./protocol/index.ts";
@@ -79,5 +80,23 @@ describe("the configuration of an online table", () => {
     const game = handOverGame({ code: "r", campaignId: campaign.id, loadout: dealt.loadout, active: freshActive(config, 7) });
     const world = loadWorld(catalog, campaign, loadScenario("a-shadow-of-the-past"), EFFECTS, dealtCodes(game.loadout));
     expect(resumeStandalone(game, world).ok).toBe(true);
+  });
+  it("lists the deck's cards with their copies in a face only at a table with Open hands on", () => {
+    const campaign = loadCampaign();
+    const catalog = drizzle(new Database(temporaryCatalog(), { readonly: true }));
+    const stealth = campaign.starterDecks.find((entry) => entry.id === "stealth-and-steadfastness");
+    const heroes = stealth?.rows.filter((row) => row.type === "hero").map((row) => row.code) ?? [];
+    const cards = stealth?.rows.filter((row) => row.type !== "hero").flatMap((row) => Array.from({ length: row.count }, () => row.code)) ?? [];
+    const own = { heroes, deck: cards, side: [], ringBearer: "141001" };
+    const world = loadWorld(catalog, campaign, loadScenario("a-shadow-of-the-past"), EFFECTS, [...heroes, ...cards, "141001"]);
+    const closed = faceOf(world, 0, own);
+    expect(closed.cards).toBeUndefined();
+    const open = faceOf(world, 0, own, true);
+    expect(open.cards).toEqual(countedCards(cards));
+    expect(open.cards?.reduce((sum, [, copies]) => sum + copies, 0)).toBe(cards.length);
+    expect({ ...open, cards: undefined }).toEqual({ ...closed, cards: undefined });
+    expect(faceOf(world, 0, { ...own, deck: [...cards].reverse() }, true)).toEqual(open);
+    expect(codesOfFace(open)).toEqual(expect.arrayContaining(cards));
+    expect(codesOfFace(closed)).not.toEqual(expect.arrayContaining(cards));
   });
 });

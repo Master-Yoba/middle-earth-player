@@ -23,17 +23,21 @@ export const DifficultySchema = z.string().regex(/^[A-Za-z0-9 _-]{1,24}$/).nulla
 /** The table options a host sets (docs/brief.md has the words). Each shows more when it is on. */
 export const OptionsSchema = z.strictObject({ openHands: z.boolean(), spectators: z.boolean() });
 export type Options = z.infer<typeof OptionsSchema>;
+/** What a host sends when it opens: a client built before the options existed sends none, and a missing option is off, so its table shows hands closed and takes no spectator. */
+export const OpenOptionsSchema = z.strictObject({ openHands: z.boolean().default(false), spectators: z.boolean().default(false) }).default({ openHands: false, spectators: false });
 export const OptionNameSchema = z.enum(["openHands", "spectators"]);
 export type OptionName = z.infer<typeof OptionNameSchema>;
 
 /**
- * What a seat shows of its deck before the deal (docs/architecture.md, Room server, Seats): the heroes, their starting threat and the cards of the deck that only one player may hold. The room stores it and sends it to every connection, never
+ * What a seat shows of its deck before the deal (docs/architecture.md, Room server, Seats): the heroes, their starting threat, the cards of the deck that only one player may hold and, at an Open hands table, the whole deck's cards. The room stores it and sends it to every connection, never
  * reads it, and a client reads the other seat's to check the two decks together. The deck itself stays with its seat until the deal.
  */
 export const FaceSchema = z.strictObject({
   heroes: z.array(z.string().regex(/^[A-Za-z0-9_-]{1,24}$/)).min(1).max(4),
   threat: z.int().min(0).max(100),
   shared: z.array(z.string().regex(/^[A-Za-z0-9_-]{1,24}$/)).max(24),
+  /** The deck's cards with their copies, as `[code, copies]`. A seat sends it only at a table with Open hands on, and the room keeps it only then (rooms/lobby.ts). */
+  cards: z.array(z.tuple([z.string().regex(/^[A-Za-z0-9_-]{1,24}$/), z.int().min(1).max(60)])).max(120).optional(),
 });
 export type Face = z.infer<typeof FaceSchema>;
 
@@ -47,7 +51,7 @@ export const OpenSpecSchema = z.strictObject({
   difficulty: DifficultySchema,
   engineVersion: z.int().min(0),
   isPublic: z.boolean(),
-  options: OptionsSchema,
+  options: OpenOptionsSchema,
 });
 export type OpenSpec = z.infer<typeof OpenSpecSchema>;
 

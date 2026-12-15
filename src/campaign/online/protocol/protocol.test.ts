@@ -43,6 +43,15 @@ describe("client messages", () => {
     expect(ClientMessageSchema.safeParse({ type: "undo", base: 1, id: "u", takes: 1, quiet: false }).success).toBe(false);
   });
 
+  it("reads a hello with no options, or with one missing, as hands closed", () => {
+    const bare = { scenarioId: "a-journey-to-rhosgobel", difficulty: "Normal", engineVersion: 27, isPublic: false };
+    const none = ClientMessageSchema.parse({ type: "hello", protocol: PROTOCOL_VERSION, open: bare });
+    expect(none.type === "hello" && none.open?.options).toEqual({ openHands: false, spectators: false });
+    const part = ClientMessageSchema.parse({ type: "hello", protocol: PROTOCOL_VERSION, open: { ...bare, options: { spectators: true } } });
+    expect(part.type === "hello" && part.open?.options).toEqual({ openHands: false, spectators: true });
+    expect(ClientMessageSchema.safeParse({ type: "hello", protocol: PROTOCOL_VERSION, open: { ...bare, options: { openHands: "yes" } } }).success).toBe(false);
+  });
+
   it("reads only the version of a hello of another protocol", () => {
     const future = { type: "hello", protocol: PROTOCOL_VERSION + 1, somethingNew: [1] };
     expect(ClientMessageSchema.safeParse(future).success).toBe(false);

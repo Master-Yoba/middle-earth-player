@@ -95,7 +95,7 @@ export function OnlineResult({ store, code }: { store: OnlineStore; code: string
     setSaid(null);
     setOpening(true);
     const config = onlineConfig({ worldFor: worldForCatalog(catalog), nonce: nonceOf(io.random(9)), difficulty: dealt.difficulty, openSpec: openSpecOf(room.scenarioId, dealt.difficulty, room.options) });
-    const hosting = startHosting({ user, io, config, deck, face: faceOf(dealt.world, 0, deck), deckId: null });
+    const hosting = startHosting({ user, io, config, deck, face: faceOf(dealt.world, 0, deck, room.options.openHands), deckId: null });
     const done = hosting ? await hosting.done : null;
     setOpening(false);
     if (done?.kind !== "opened") return setSaid(AGAIN_FAILED);

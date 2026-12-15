@@ -79,6 +79,8 @@ export type TableState = {
   watching: boolean;
   // The seats' display names at an online table, by seat; empty in local play.
   seatNames: readonly string[];
+  // Online only: the table's Open hands option (the room's, `OnlineSnapshot.openHands`). While it is on, a peek at the other seat shows that seat's hand face up, to read only. UI-only; always false in local play.
+  openHands: boolean;
 };
 
 export type TableActions = {
@@ -94,6 +96,8 @@ export type TableActions = {
   select: (cardId: string | null) => void;
   // Online: the room's table moved. The table shows `game` as it is now: the engine steps of the move that brought it (`steps`, the player's own or the other player's, for the banner) and the flags the online store reads (`adoptOnline`).
   adopt: (game: ScenarioState, now: OnlineNow) => void;
+  // Online: the room's Open hands option changed (or was first read).
+  setOpenHands: (on: boolean) => void;
   // Peek at a seat's whole area, or null to go back to the acting seat. A seat that is not a peek (the acting seat, one outside the
   // game, any seat in a solo game) is null. The acting seat does not change.
   peek: (seat: number | null) => void;
@@ -209,6 +213,7 @@ export function createTableStore(input: TableInput): TableStore {
     mySeat: online?.seat ?? null,
     watching: watches(input.game),
     seatNames: online?.names ?? [],
+    openHands: false,
     history: input.history ?? [],
     destroyedHeroes: input.destroyedHeroes ?? new Set(),
     spotlight: NO_SPOTLIGHT,
@@ -232,6 +237,9 @@ export function createTableStore(input: TableInput): TableStore {
     },
     setPortraitsHint: (phase) => {
       if (get().portraitsHint !== phase) set({ portraitsHint: phase });
+    },
+    setOpenHands: (on) => {
+      if (get().openHands !== on) set({ openHands: on });
     },
     adopt: (game, now) => {
       const held = get();

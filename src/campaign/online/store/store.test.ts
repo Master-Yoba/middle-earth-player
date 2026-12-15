@@ -145,6 +145,21 @@ describe("the snapshot", () => {
     expect(calls).toBe(seen);
   });
 
+  it("carries the table's Open hands option from the room's picture, and flips it when the room says the option changed", async () => {
+    const r = rig();
+    r.store.start();
+    await r.advance(0);
+    expect(r.store.getSnapshot().openHands).toBe(false);
+    r.sockets[0]?.onopen?.();
+    said(r.sockets[0], { type: "joined", you: { role: "seat", seat: 1, publicId: "B".repeat(22) }, room: roomView({ options: { openHands: true, spectators: false } }), deal: null });
+    const open = r.store.getSnapshot();
+    expect(open.openHands).toBe(true);
+    said(r.sockets[0], { type: "room", room: roomView({ options: { openHands: false, spectators: false } }) });
+    expect(r.store.getSnapshot().openHands).toBe(false);
+    said(r.sockets[0], { type: "room", room: roomView({ options: { openHands: false, spectators: false } }) });
+    expect(r.store.getSnapshot().openHands).toBe(false);
+  });
+
   it("gives each seat's presence, and the same objects while the seats did not change", async () => {
     const r = rig();
     r.store.start();

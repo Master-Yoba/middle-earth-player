@@ -39,18 +39,26 @@ export function parseOnlineDeck(value: unknown): OnlineDeck | null {
 
 /**
  * What the seat shows before the deal: the heroes it starts with (the first seat's Ring-bearer slot included), their printed starting threat added up, and the cards of its deck that only one player may hold.
- * `index` is the seat's number: only the first seat has the saga's slot.
+ * `index` is the seat's number: only the first seat has the saga's slot. At a table with Open hands on (`openHands`) it also lists the deck's cards with their copies, in code order, so the other player can read the deck.
  */
-export function faceOf(world: World, index: 0 | 1, deck: OnlineDeck): Face {
+export function faceOf(world: World, index: 0 | 1, deck: OnlineDeck, openHands = false): Face {
   const seats: BriefingSeat[] = index === 0 ? [seatOfOnlineDeck(deck)] : [{ deckId: null, heroes: [], deck: [] }, seatOfOnlineDeck(deck)];
   const heroes = [...(loadoutOf({ world, seatCount: index === 0 ? 1 : 2, seats, ringBearer: index === 0 ? deck.ringBearer : null })[index]?.heroes ?? deck.heroes)];
   const threat = heroes.reduce((sum, code) => sum + (world.cards.get(code)?.threat ?? 0), 0);
   const only = onePlayerCodes(world.effects);
-  return { heroes, threat, shared: [...new Set(deck.deck.filter((code) => only.has(code)))] };
+  const face: Face = { heroes, threat, shared: [...new Set(deck.deck.filter((code) => only.has(code)))] };
+  return openHands ? { ...face, cards: countedCards(deck.deck) } : face;
+}
+
+/** The codes of a deck with their copies, in code order: one order, so the same deck is the same face and does not clear Ready. */
+export function countedCards(codes: readonly string[]): [string, number][] {
+  const counts = new Map<string, number>();
+  for (const code of codes) counts.set(code, (counts.get(code) ?? 0) + 1);
+  return [...counts].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
 }
 
 /** The codes a face names, for the world a waiting room loads so that it can say their names. */
-export const codesOfFace = (face: Face): string[] => [...face.heroes, ...face.shared];
+export const codesOfFace = (face: Face): string[] => [...face.heroes, ...face.shared, ...(face.cards ?? []).map(([code]) => code)];
 
 /**
  * The refusal when two seats' faces cannot be dealt together, naming the card, or null (rr.deckbuilding, loadout.ts): no two players use the same hero (one title in play), and a card only one player may hold is in one deck only.

@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import { MAX_MESSAGE_BYTES, WAITING_ROOM_MS } from "../src/campaign/online/protocol/index.ts";
+import type { OpenSpec } from "../src/campaign/online/protocol/index.ts";
 import { DECK_A, DECK_B, Harness, SPEC } from "./test-kit.ts";
 
 const FACE = { heroes: ["01001", "01002"], threat: 29, shared: [] };
@@ -34,6 +35,66 @@ describe("the face of a seat", () => {
     const { h, alice } = lobby();
     h.sayText(alice, JSON.stringify({ type: "deck", deck: DECK_A, face: { heroes: [], threat: 1, shared: [] } }));
     expect(h.refusals(alice)).toEqual(["bad_message"]);
+  });
+});
+
+describe("the table's Open hands option", () => {
+  it("is in the picture of both seats, as the host opened it", () => {
+    const h = new Harness();
+    const alice = h.client("alice");
+    const bob = h.client("bob");
+    h.connect(alice, { open: { ...SPEC, options: { openHands: true, spectators: false } } });
+    h.connect(bob);
+    h.say(bob, { type: "deck", deck: DECK_B });
+    expect(h.last(alice, "room")?.room.options).toEqual({ openHands: true, spectators: false });
+    expect(h.last(bob, "room")?.room.options).toEqual({ openHands: true, spectators: false });
+  });
+
+  it("is off when an older client opens with no options", () => {
+    const h = new Harness();
+    const alice = h.client("alice");
+    const bob = h.client("bob");
+    const { options: _options, ...bare } = SPEC;
+    h.connect(alice, { open: bare as OpenSpec });
+    h.connect(bob);
+    h.say(bob, { type: "deck", deck: DECK_B });
+    expect(h.last(alice, "room")?.room.options).toEqual({ openHands: false, spectators: false });
+    expect(h.last(bob, "room")?.room.options).toEqual({ openHands: false, spectators: false });
+  });
+});
+
+describe("the whole deck a face shows", () => {
+  const CARDS: [string, number][] = [["01010", 3], ["01011", 2]];
+
+  it("goes to the other seat when the table has Open hands on, and a changed deck clears Ready as any face does", () => {
+    const h = new Harness();
+    const alice = h.client("alice");
+    const bob = h.client("bob");
+    h.connect(alice, { open: { ...SPEC, options: { openHands: true, spectators: false } } });
+    h.connect(bob);
+    h.say(alice, { type: "deck", deck: DECK_A, face: { ...FACE, cards: CARDS } });
+    expect(h.last(bob, "room")?.room.seats[0]?.face?.cards).toEqual(CARDS);
+    h.say(alice, { type: "ready", ready: true });
+    h.say(alice, { type: "deck", deck: DECK_A, face: { ...FACE, cards: CARDS } });
+    expect(h.last(bob, "room")?.room.seats[0]?.ready).toBe(true);
+    h.say(alice, { type: "deck", deck: DECK_A, face: { ...FACE, cards: [["01010", 1]] } });
+    expect(h.last(bob, "room")?.room.seats[0]?.ready).toBe(false);
+  });
+
+  it("is dropped by the room when Open hands is off, so the other seat sees the face and no cards", () => {
+    const { h, alice, bob } = lobby();
+    h.say(alice, { type: "deck", deck: DECK_A, face: { ...FACE, cards: CARDS } });
+    expect(h.last(bob, "room")?.room.seats[0]?.face).toEqual(FACE);
+    expect(h.last(alice, "room")?.room.seats[0]?.face).toEqual(FACE);
+  });
+
+  it("is refused when it is not a list of codes with copies", () => {
+    const h = new Harness();
+    const alice = h.client("alice");
+    h.connect(alice, { open: { ...SPEC, options: { openHands: true, spectators: false } } });
+    h.sayText(alice, JSON.stringify({ type: "deck", deck: DECK_A, face: { ...FACE, cards: [["01010", 0]] } }));
+    h.sayText(alice, JSON.stringify({ type: "deck", deck: DECK_A, face: { ...FACE, cards: [["bad code", 1]] } }));
+    expect(h.refusals(alice)).toEqual(["bad_message", "bad_message"]);
   });
 });
 

@@ -17,6 +17,12 @@ export function peekSeat(game: ScenarioState, seat: number | null, home?: number
   return seat === (home ?? actingSeat(game)) ? null : seat;
 }
 
+/**
+ * Whether the hand of the shown `seat` is left undrawn: at an online table (`mySeat` set) the other player's hand is hidden, unless the table's Open hands option is on. Then a peek at their area shows the hand face up, to read only
+ * (a peek picks nothing and drags nothing). Local play has no `mySeat`, so it hides nothing.
+ */
+export const handHidden = (mySeat: number | null, seat: number, openHands: boolean): boolean => mySeat != null && mySeat !== seat && !openHands;
+
 /** What a tap on a seat's dial does: it opens that seat's threat panel (the seat is shown), or peeks (`seat` null is the way back). */
 export type DialTap = { kind: "panel" } | { kind: "peek"; seat: number | null };
 

@@ -14,7 +14,9 @@ export function onDeck({ room, head, socket, conn }: Ctx, message: DeckMessage):
   if (head.phase !== "lobby") return refuse(room, socket, "started");
   if (jsonBytes(message.deck) > MAX_DECK_BYTES) return refuse(room, socket, "too_big");
   const seat = conn.seat;
-  const face = message.face ?? null;
+  // The whole deck's cards are shown only at a table with Open hands on: the room drops them from a face at any other table, so a client cannot show them.
+  const sent = message.face ?? null;
+  const face = sent && !head.options.openHands && sent.cards ? { heroes: sent.heroes, threat: sent.threat, shared: sent.shared } : sent;
   if (JSON.stringify(room.decks[seat]) === JSON.stringify(message.deck) && JSON.stringify(head.seats[seat]?.face ?? null) === JSON.stringify(face)) return result(room);
   const decks = seat === 0 ? ([message.deck, room.decks[1]] as const) : ([room.decks[0], message.deck] as const);
   const next = { ...room, decks, head: { ...head, seats: head.seats.map((record, at) => ({ ...record, ready: false, face: at === seat ? face : record.face })) } };

@@ -29,6 +29,8 @@ export interface OnlineSnapshot {
   /** Why a move is refused now (the words the dock shows), or null when one can go. */
   whyNot: string | null;
   room: RoomView | null;
+  /** The table's Open hands option as the room last said it: each player may read the other's hand. False until the room has spoken. */
+  openHands: boolean;
   presence: readonly Presence[];
   /** The last refused move's words, until the player's next move; null when there is none. */
   notice: string | null;
@@ -113,6 +115,7 @@ export function createOnlineStore(deps: StoreDeps): OnlineStore {
       canUndo: canUndo(session),
       whyNot: whyNot(session),
       room: session.room,
+      openHands: session.room?.options.openHands ?? false,
       presence: previous && samePresence(previous.presence, presenceOf(session.room)) ? previous.presence : presenceOf(session.room),
       notice,
       reportable: isFault(session),

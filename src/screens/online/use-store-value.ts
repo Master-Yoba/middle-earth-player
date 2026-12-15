@@ -11,6 +11,7 @@ export function useStoreValue<T>(store: OnlineStore, pick: (snapshot: OnlineSnap
 
 export const presenceOfSnapshot = (snapshot: OnlineSnapshot) => snapshot.presence;
 export const roomOf = (snapshot: OnlineSnapshot) => snapshot.room;
+export const openHandsOf = (snapshot: OnlineSnapshot) => snapshot.openHands;
 export const statusOfSnapshot = (snapshot: OnlineSnapshot) => snapshot.status;
 export const seatOfSnapshot = (snapshot: OnlineSnapshot) => snapshot.seat;
 export const blockedOf = (snapshot: OnlineSnapshot) => snapshot.blocked;

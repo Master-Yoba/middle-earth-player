@@ -97,7 +97,7 @@ export function OnlineBar({ scenarioId, world, difficulty, seat, ringBearer, opt
     if (standing.kind === "say") return setSaid(standing.text);
     const deck = onlineDeckOf(seat, ringBearer);
     const config = onlineConfig({ worldFor: worldForCatalog(catalog), nonce: nonceOf(io.random(9)), difficulty, openSpec: openSpecOf(scenarioId, difficulty, options) });
-    const hosting = startHosting({ user, io, config, deck, face: faceOf(world, 0, deck), deckId: seat.deckId });
+    const hosting = startHosting({ user, io, config, deck, face: faceOf(world, 0, deck, options.openHands), deckId: seat.deckId });
     if (hosting === null) return setSaid(TABLE_NOT_OPENED);
     setOpening(hosting);
     const done = await hosting.done;

@@ -12,7 +12,7 @@ import type { CardSpeechDeps } from "../words/card-speech.ts";
 import { cardSpeech } from "../words/card-speech.ts";
 import { lookIdsOf, lookWordOf } from "../words/look-strip.ts";
 import { beatIds } from "../store/beat-store.ts";
-import { NO_HIGHLIGHT } from "../store/peek.ts";
+import { handHidden, NO_HIGHLIGHT } from "../store/peek.ts";
 import { useReaderGateEnd } from "../spotlight/reader-gate.ts";
 import { useReaderRevealEnd } from "../motion/reveal-hold.ts";
 import { tableVisibility } from "../choice/panel-visibility.ts";
@@ -152,7 +152,7 @@ export function ReaderTable({ store, width, height, bottomInset, nameOf, inactiv
     store.getState().setCrowded(false);
   }, [store]);
   const deckFaceUp = useStore(store, (state) => state.faceUpDecks.includes(seat));
-  const hideHand = useStore(store, (state) => state.mySeat != null && state.mySeat !== seat);
+  const hideHand = useStore(store, (state) => handHidden(state.mySeat, seat, state.openHands));
   const rows = readerRows(game, seat, { facts, cards: readerSeed.cards, nameOf, playable: highlight.tappable, discover, lookWord, deckFaceUp, hideHand });
   const deps: CardSpeechDeps = { nameOf, inactive, facts, info, highlight, cards: readerSeed.cards, sheet: readerSeed.sheet, peeking };
   return (

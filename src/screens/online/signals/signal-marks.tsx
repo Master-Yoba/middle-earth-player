@@ -41,7 +41,7 @@ function Chip({ id, label, rect, below, frame, onPress, fill, ink }: { id: strin
           {body}
         </Pressable>
       ) : (
-        <View testID={id} accessible accessibilityLabel={label} accessibilityLiveRegion="polite">
+        <View testID={id} accessible accessibilityLabel={label}>
           {body}
         </View>
       )}

@@ -16,7 +16,7 @@ const board = (views: Marks["views"], points: Marks["points"] = {}): Marks => ({
 
 describe("the rings", () => {
   it("rings the card the other seat looks at, with its name", () => {
-    expect(marksOf(board({ 1: view({ l: "c:i1" }) }), ctx())).toEqual([{ kind: "ring", key: "1:ring:i1", seat: 1, rect: { x: 10, y: 20, w: 50, h: 70 }, label: "Gimli", below: false, point: null }]);
+    expect(marksOf(board({ 1: view({ l: "c:i1" }) }), ctx())).toEqual([{ kind: "ring", key: "1:ring:i1", seat: 1, rect: { x: 10, y: 20, w: 50, h: 70 }, label: "Gimli", below: false, point: null, card: "i1", why: "look" }]);
   });
 
   it("rings a card turned sideways where it is drawn", () => {

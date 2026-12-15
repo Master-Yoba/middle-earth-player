@@ -9,7 +9,7 @@ import { handMark, markName, movesMark, pointMark, readsMark } from "../../../pl
 
 export type Mark =
   /** A ring on a card, and its label above the card (below it for a Point). `point`: the Point's count, which starts the flash again. */
-  | { kind: "ring"; key: string; seat: Seat; rect: Rect; label: string; below: boolean; point: number | null }
+  | { kind: "ring"; key: string; seat: Seat; rect: Rect; label: string; below: boolean; point: number | null; card: string; why: "look" | "pick" | "open" | "point" }
   /** The place a dragged card is at, as a card-sized ghost centred on the point. */
   | { kind: "ghost"; key: string; seat: Seat; x: number; y: number; w: number; h: number; label: string }
   /** A card in a hand that is closed: no card to ring, so a tag says so. */
@@ -70,7 +70,7 @@ function viewMarks(seat: Seat, view: ViewSignal | undefined, point: { at: Place;
   add(point?.at, "point", point?.count ?? null);
   for (const [id, { why, count }] of onCard) {
     const slot = slotOf(c.slots, id);
-    if (slot) marks.push({ kind: "ring", key: `${seat}:ring:${id}${count === null ? "" : `:${count}`}`, seat, rect: boundsOf(slot), label: labelFor(why, name), below: why === "point", point: count });
+    if (slot) marks.push({ kind: "ring", key: `${seat}:ring:${id}${count === null ? "" : `:${count}`}`, seat, rect: boundsOf(slot), label: labelFor(why, name), below: why === "point", point: count, card: id, why });
   }
   if (tags.size > 0) marks.push({ kind: "tag", key: `${seat}:tag`, seat, label: handMark(name) });
   if (view?.d) {

@@ -18,6 +18,8 @@ export const readsMark = (name: string): string => `${name} reads this card`;
 export const movesMark = (name: string, type: string | null): string => `${name} moves ${(type !== null ? KINDS[type] : null) ?? "a card"}`;
 /** The label of a place where the other player holds a card of a hand that is closed. */
 export const handMark = (name: string): string => `${name} · a card in hand`;
+/** What a screen reader hears when the other player points at a card. */
+export const pointsAtCard = (name: string, title: string): string => `${name} points at ${title}`;
 /** The label of Point. */
 export const pointMark = (name: string): string => `${name} points here`;
 

@@ -10,8 +10,9 @@ import { slotsOf, subscribeSlots } from "../../../play/store/slot-reads";
 import { slotBounds } from "../../../play/layout/hits";
 import { attentionOf } from "../../../play/store/attention";
 import { toggledCommit } from "../../../play/store/prepared";
-import { menuRowsOf, typeOfCard, type MenuRow } from "../../../play/store/signal-facts";
+import { menuRowsOf, nameOfCard, typeOfCard, type MenuRow } from "../../../play/store/signal-facts";
 import type { ReduceContext, TableStore } from "../../../play/store/store";
+import { pointsAtCard } from "../../../play/words/online/signals";
 import { Text } from "../../../ui/text";
 import { useTableTokens } from "../../../ui/use-table-tokens";
 import { CardMenu } from "./card-menu";
@@ -20,6 +21,7 @@ import { marksOf } from "./marks-of";
 import type { PreparedNow } from "./use-prepared";
 import { createViewSource, type ViewSource } from "./send";
 import { SignalMarks, type OwnMark } from "./signal-marks";
+import { useAnnounced } from "./use-announced";
 
 export type LayerFrame = { top: number; width: number; height: number };
 
@@ -55,6 +57,10 @@ export function SignalLayer({ store, table, ctx, frame, seat, prepared, openHand
   const watching = useStore(table, (state) => state.watching);
   const size = { width: frame.width, height: frame.height };
   const marks = marksOf(board, { me: seat, names, slots, openHands, typeOf: (id) => typeOfCard(game, ctx, id), frame: size });
+
+  // A Point, a card the other player reads and a dropped prepared answer are said to a screen reader; a plain look is not.
+  const heard = marks.flatMap((mark) => (mark.kind === "ring" && mark.why === "point" ? [{ key: mark.key, text: pointsAtCard(names[mark.seat] ?? "", nameOfCard(game, ctx, mark.card)) }] : mark.kind === "ring" && mark.why === "open" ? [{ key: mark.key, text: mark.label }] : []));
+  useAnnounced(prepared.line ? [...heard, { key: `line:${prepared.line}`, text: prepared.line }] : heard);
 
   // What this player's hand shows goes to the other seat while the layer stands; a spectator sends nothing.
   const source = useRef<ViewSource | null>(null);
@@ -96,7 +102,7 @@ export function SignalLayer({ store, table, ctx, frame, seat, prepared, openHand
       <SignalMarks marks={marks} own={own} frame={size} onDismiss={(from) => store.board.dismiss(from)} />
       {prepared.line ? (
         <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 8, alignItems: "center" }}>
-          <View testID="signal-line" accessible accessibilityLiveRegion="polite" style={{ backgroundColor: t.night, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6, maxWidth: "90%" }}>
+          <View testID="signal-line" accessible style={{ backgroundColor: t.night, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6, maxWidth: "90%" }}>
             <Text className="text-label" style={{ color: t.bone }}>
               {prepared.line}
             </Text>

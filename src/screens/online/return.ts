@@ -13,6 +13,7 @@ import type { Say } from "../account/words";
 export type ReturnChoices = Readonly<Record<string, unknown>>;
 
 export const briefingPlace = (scenarioId: string): ReturnPlace => `briefing:${scenarioId}`;
+export const lobbyPlace: ReturnPlace = "lobby";
 export const roomPlace = (code: string): ReturnPlace => `room:${code}`;
 
 const KEY = "middle-earth-player.return-choices";
@@ -95,6 +96,12 @@ export async function signInFromBriefing(io: AccountIo, provider: Provider, scen
 export async function signInFromInvite(io: AccountIo, provider: Provider, code: string, live?: boolean): Promise<Say | null> {
   if (!onlinePlayLive(live)) return null;
   return signIn(io, provider, roomPlace(code));
+}
+
+/** Opens the provider's sign-in from the public tables' list; it returns to that list. */
+export async function signInFromLobby(io: AccountIo, provider: Provider, live?: boolean): Promise<Say | null> {
+  if (!onlinePlayLive(live)) return null;
+  return signIn(io, provider, lobbyPlace);
 }
 
 /**

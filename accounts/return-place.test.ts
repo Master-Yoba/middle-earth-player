@@ -143,6 +143,9 @@ describe("readPlace and placeRoute", () => {
   it("rebuild a place from its validated parts and turn it into a route of the app", () => {
     expect(readPlace(`briefing:${SCENARIO}`)).toBe(`briefing:${SCENARIO}`);
     expect(readPlace(`room:${CODE}`)).toBe(`room:${CODE}`);
+    expect(readPlace("lobby")).toBe("lobby");
+    expect(readPlace("lobby:x")).toBeNull();
+    expect(placeRoute("lobby")).toBe("online/public");
     for (const none of [null, undefined, 5, {}, "saves", "", "room", "briefing:"]) expect(readPlace(none)).toBeNull();
     expect(placeRoute(null)).toBe("settings/saves");
     expect(placeRoute(`briefing:${SCENARIO}`)).toBe(`standalone/briefing/${SCENARIO}`);

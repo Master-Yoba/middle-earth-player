@@ -76,7 +76,7 @@ async function makePkce(io: AccountIo): Promise<{ verifier: string; challenge: s
  * Where the browser comes back to (accounts/return-place.ts): `saves` (the Saves page, the default), `briefing:<scenario id>` or `room:<room code>`. The desktop's sign-in has no address to return to (the player types the code its page shows),
  * so it sends no place.
  */
-export type ReturnPlace = "saves" | `briefing:${string}` | `room:${string}`;
+export type ReturnPlace = "saves" | "lobby" | `briefing:${string}` | `room:${string}`;
 
 async function begin(io: AccountIo, provider: Provider, adding: boolean, link: string | null, place: ReturnPlace = "saves"): Promise<Say | null> {
   const pkce = await makePkce(io);

@@ -13,13 +13,13 @@ import { SheetModal } from "../kit/sheet-modal";
 import { usePalette } from "../kit/palette-hook";
 import { useTheme } from "../../ui/theme";
 import { Text, TextInput } from "../../ui/text";
-import { finishBriefingReturn, finishInviteReturn, signInFromBriefing, signInFromInvite, type ReturnChoices } from "./return";
+import { finishBriefingReturn, finishInviteReturn, signInFromBriefing, signInFromInvite, signInFromLobby, type ReturnChoices } from "./return";
 import { suggestedName } from "./default-name";
 import { saveName } from "./open-run";
-import { NAME_BODY, NAME_FROM_DISCORD, NAME_LABEL, NAME_PLACEHOLDER, NAME_RULES, NAME_SAVE, NAME_SAVING, NAME_TITLE, SIGN_IN_BODY, SIGN_IN_CLOSE, SIGN_IN_INVITE_BODY, SIGN_IN_PRIVACY, SIGN_IN_TITLE } from "./words";
+import { NAME_BODY, NAME_FROM_DISCORD, NAME_LABEL, NAME_PLACEHOLDER, NAME_RULES, NAME_SAVE, NAME_SAVING, NAME_TITLE, SIGN_IN_BODY, SIGN_IN_CLOSE, SIGN_IN_INVITE_BODY, SIGN_IN_LOBBY_BODY, SIGN_IN_PRIVACY, SIGN_IN_TITLE } from "./words";
 
 /** Where a sign-in comes back to: a briefing (with the choices it keeps) or an invite's waiting room. */
-export type SignInPurpose = { kind: "briefing"; scenarioId: string; keep: () => ReturnChoices } | { kind: "invite"; code: string };
+export type SignInPurpose = { kind: "briefing"; scenarioId: string; keep: () => ReturnChoices } | { kind: "invite"; code: string } | { kind: "lobby" };
 
 export function Sheet({ visible, onClose, closeLabel, testID, title, footer, children }: { visible: boolean; onClose: () => void; closeLabel: string; testID: string; title: string; footer?: ReactNode; children: ReactNode }) {
   const night = useNight();
@@ -58,7 +58,7 @@ export function SignInSheet({ visible, onClose, io, purpose, onSignedIn }: { vis
 
   async function start(provider: Provider): Promise<void> {
     setBusy(true);
-    setSay(purpose.kind === "briefing" ? await signInFromBriefing(io, provider, purpose.scenarioId, purpose.keep()) : await signInFromInvite(io, provider, purpose.code));
+    setSay(purpose.kind === "briefing" ? await signInFromBriefing(io, provider, purpose.scenarioId, purpose.keep()) : purpose.kind === "lobby" ? await signInFromLobby(io, provider) : await signInFromInvite(io, provider, purpose.code));
     setBusy(false);
   }
   async function finish(): Promise<void> {
@@ -95,7 +95,7 @@ export function SignInSheet({ visible, onClose, io, purpose, onSignedIn }: { vis
         </View>
       }
     >
-      <Text className={`text-body ${night ? "text-bone" : "text-ink"}`}>{purpose.kind === "briefing" ? SIGN_IN_BODY : SIGN_IN_INVITE_BODY}</Text>
+      <Text className={`text-body ${night ? "text-bone" : "text-ink"}`}>{purpose.kind === "briefing" ? SIGN_IN_BODY : purpose.kind === "lobby" ? SIGN_IN_LOBBY_BODY : SIGN_IN_INVITE_BODY}</Text>
       {waiting ? (
         <View className="mt-4 gap-3">
           <Text className={`text-body ${night ? "text-bone" : "text-ink"}`}>{codeWaitingLine(waiting.provider, waiting.adding)}</Text>

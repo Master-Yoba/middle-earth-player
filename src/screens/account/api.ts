@@ -2,6 +2,7 @@
 // that body, each returning a value or a refusal that words.ts turns into a sentence. A call that needs the session sends the token as `Authorization: Bearer`; a 401 to one ends the session here (the token is cleared and the page says so), so no caller forgets to.
 // Every answer is read through answers.ts and facts.ts.
 import type { PostOutcome, PostRequest } from "../../campaign/feats/share/post.ts";
+import { parseBlocks, parsePreview, parsePublicList, type BlockedPlayer, type PublicList, type TablePreview } from "./answers-lobby";
 import { parseFileHeaders, parseGrant, parseJoined, parseLink, parsePostAnswer, parsePosts, parseProfile, parseTables, parseTicket, parseWho, type Grant, type Profile, type TableRow, type Ticket } from "./answers";
 import type { FeatRow, PrintedTick } from "../data/feat-merge";
 import { asRecord, parseFeatRows, parseSaveField, type SaveFacts } from "./facts";
@@ -28,6 +29,7 @@ export type Reason =
   | "name_taken"
   | "name_too_soon"
   | "room_limit"
+  | "table_full"
   | "failed"
   | "bad_answer";
 
@@ -47,7 +49,7 @@ export const FILE_TIMEOUT_MS = 120_000;
 export const JSON_MAX_BYTES = 64 * 1024;
 export const FILE_MAX_BYTES = 33 * 1024 * 1024;
 
-const KNOWN: ReadonlySet<string> = new Set<Reason>(["unauthorized", "not_ready", "rate_limited", "too_large", "not_a_backup", "conflict", "not_found", "unavailable", "bad_request", "forbidden", "no_name", "name_taken", "name_too_soon", "room_limit"]);
+const KNOWN: ReadonlySet<string> = new Set<Reason>(["unauthorized", "not_ready", "rate_limited", "too_large", "not_a_backup", "conflict", "not_found", "unavailable", "bad_request", "forbidden", "no_name", "name_taken", "name_too_soon", "room_limit", "table_full"]);
 
 const refused = (reason: Reason, more: Omit<Refusal, "reason"> = {}): { ok: false; refusal: Refusal } => ({ ok: false, refusal: { reason, ...more } });
 const done = <T>(value: T): { ok: true; value: T } => ({ ok: true, value });
@@ -274,3 +276,18 @@ export const askTicket = (io: AccountIo, request: TicketFor): Promise<ApiResult<
 
 /** `GET /rooms`: the tables the player sits at that are not closed, newest first. */
 export const listRooms = (io: AccountIo): Promise<ApiResult<TableRow[]>> => run(io, { method: "GET", route: "/rooms", signedIn: true }, readJson(parseTables));
+
+/** `GET /rooms/public`: the public tables the player may see, the server's clock with them. The filters run in the app. */
+export const listPublicTables = (io: AccountIo): Promise<ApiResult<PublicList>> => run(io, { method: "GET", route: "/rooms/public", signedIn: true }, readJson(parsePublicList));
+
+/** `GET /blocks`: the players the account blocked, the newest block first. */
+export const listBlocks = (io: AccountIo): Promise<ApiResult<BlockedPlayer[]>> => run(io, { method: "GET", route: "/blocks", signedIn: true }, readJson(parseBlocks));
+
+/** `POST /blocks`: blocks a player by public id. The player is never told. */
+export const blockPlayer = (io: AccountIo, publicId: string): Promise<ApiResult<true>> => run(io, { method: "POST", route: "/blocks", signedIn: true, json: { publicId }, ok: [204] }, nothing);
+
+/** `DELETE /blocks?id=`: unblocks a player. */
+export const unblockPlayer = (io: AccountIo, publicId: string): Promise<ApiResult<true>> => run(io, { method: "DELETE", route: `/blocks?id=${encodeURIComponent(publicId)}`, signedIn: true, ok: [204] }, nothing);
+
+/** `GET /rooms/preview?code=`: the invite page's read with no sign-in, the scenario, difficulty, host name and heroes of a table that is not closed. `not_found` is a code that names none. */
+export const previewTable = (io: AccountIo, code: string): Promise<ApiResult<TablePreview>> => run(io, { method: "GET", route: `/rooms/preview?code=${encodeURIComponent(code)}`, signedIn: false }, readJson(parsePreview));

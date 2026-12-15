@@ -3,7 +3,7 @@
 import { SCENARIO_IDS } from "./share-ids.generated.ts";
 import { ROOM_CODE } from "./room-code.ts";
 
-/** The canonical text of a place, sealed into the state: `briefing:<scenario id>` or `room:<room code>`. The Saves page is no place (null). */
+/** The canonical text of a place, sealed into the state: `briefing:<scenario id>`, `room:<room code>` or `lobby` (the public tables). The Saves page is no place (null). */
 export type Place = string;
 
 const BRIEFING = /^briefing:([a-z0-9-]{1,64})$/;
@@ -12,6 +12,7 @@ const ROOM = /^room:([A-Za-z0-9_-]+)$/;
 /** The place a request names, rebuilt from its validated parts, or null for the Saves page (no value, `saves`, or anything that fits no shape). */
 export function readPlace(value: unknown): Place | null {
   if (typeof value !== "string" || value.length > 100) return null;
+  if (value === "lobby") return "lobby";
   const scenario = BRIEFING.exec(value)?.[1];
   if (scenario !== undefined) return SCENARIO_IDS.has(scenario) ? `briefing:${scenario}` : null;
   const room = ROOM.exec(value)?.[1];
@@ -22,6 +23,7 @@ export function readPlace(value: unknown): Place | null {
 export function placeRoute(place: Place | null): string {
   const checked = place === null ? null : readPlace(place);
   if (checked === null) return "settings/saves";
+  if (checked === "lobby") return "online/public";
   const [kind, id] = [checked.slice(0, checked.indexOf(":")), checked.slice(checked.indexOf(":") + 1)];
   return kind === "briefing" ? `standalone/briefing/${id}` : `online/${id}`;
 }

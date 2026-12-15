@@ -12,8 +12,8 @@ import { webSocketOpener, type SocketConstructor } from "./socket";
 
 type UserDb = BaseSQLiteDatabase<"sync", unknown>;
 
-/** The refusals a new ticket will not change: a signed-out player, a player with no display name, the limit of open tables, or a client the server does not allow. */
-const FOR_GOOD: ReadonlySet<string> = new Set(["unauthorized", "no_name", "room_limit", "forbidden", "bad_request"]);
+/** The refusals a new ticket will not change: a signed-out player, a player with no display name, the limit of open tables, a client the server does not allow, or a table that has no seat for the player (full, or closed to them). */
+const FOR_GOOD: ReadonlySet<string> = new Set(["unauthorized", "no_name", "room_limit", "forbidden", "bad_request", "table_full"]);
 
 export type TableArgs = {
   user: UserDb;

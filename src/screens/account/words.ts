@@ -233,6 +233,8 @@ export function refusalText(reason: Reason, retryAfter?: number): string {
       return "The account server sent an answer the app cannot read. Try again later.";
     case "no_name":
       return "Pick a display name first.";
+    case "table_full":
+      return "This table is full.";
     case "name_taken":
       return "Another player has that name, or one that looks like it. Pick another.";
     case "name_too_soon":

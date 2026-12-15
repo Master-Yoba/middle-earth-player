@@ -123,7 +123,8 @@ Read online, 2026-12-12 and 2026-12-13:
 - Whether an active object's WebSockets close when a code update resets it: the documents say they do; not tried. The clients connect again either way (section 7, Presence).
 - Workers Analytics Engine on the project's own account: the documents list it on the free plan; the deployed Worker confirms it.
 - How the shell's tests run in workerd through `@cloudflare/vitest-plugin`, which takes Vitest 5 (section 7, Tests). Not run.
-- How CI runs Hermes outside a phone.
+- How CI runs Hermes outside a phone. The multi-engine digest check has no WebKit, Firefox or Hermes run and no CI job.
+- The desktop smoke does not join a table, and the scripted live game ends before three rounds.
 - Which duties of the two laws bind this service, read against their texts. Section 11 does it.
 - Whether `expo-updates` works in the unsigned iOS build. No document or forum thread names it; section 4 checks it on a device before section 5 is built. An iOS web link that opens the app needs an entitlement a free Apple ID may not have, so section 9 plans without it.
 - When Discord lets a bot send a member a direct message.
@@ -168,13 +169,13 @@ Exit: the new tests pass, and every golden and fixture is unchanged.
 
 Not built. A throwaway relay on a Durable Object and a scratch page that sends a message and shows it on a second device.
 
-- The time from a tap on one device to the message on the other: phone to browser, both in one region, and across two regions. It is also how long a move that shows a hidden card waits. Not measured: needs a deployed Worker and real devices. Local loopback only ("What the plan rests on").
+- The time from a tap on one device to the message on the other: phone to browser, both in one region, and across two regions. It is also how long a move that shows a hidden card waits. Measured only on local loopback ("What the plan rests on"); the deployed Worker gives the numbers.
 - The time to wake a hibernated object. Not measured: needs a deployed Worker. Local: 4.9 ms against 1.8 ms warm.
 - If two players in one region wait more than about 200 ms, the same messages through a Node WebSocket server on a small VM. Not measured: needs the deployed numbers first, then a VM.
-- The cost of the online digest for each intent on a phone, and the size of a state copy. Measured in Node and in throttled Chromium, and the state copy; not measured: needs a phone (Hermes).
+- The cost of the online digest for each intent on a phone, and the size of a state copy. Measured in Node and in throttled Chromium, and the state copy; Hermes is not measured; the deployed app on a phone gives it.
 - The length of long games: the longest golden and a long two-handed game, in log entries. The log limit is set from it. Measured; the 5,000 limit stands.
 - The platform parts the room leans on, each read in the current documents and tried in the prototype: the WebSocket Hibernation API with a socket attachment, the automatic ping answer, an RPC entrypoint called from a Durable Object, and Workers Analytics Engine. All four tried in local dev and read in the documents; not tried on a deployed Worker (the free-plan Analytics Engine and an account's own settings need the account).
-- Whether `expo-updates` applies an update in the unsigned iOS build that SideStore signs. If it does not, the user decides how iOS plays before section 5 is built. Not measured: needs an iOS build signed by SideStore.
+- Whether `expo-updates` applies an update in the unsigned iOS build that SideStore signs. If it does not, the user decides how iOS plays before section 5 is built. Not measured; an iOS build signed by SideStore gives it.
 
 Exit: the numbers are in the commit body (`Measure:`), and the host, the digest, the limits and the iOS update are confirmed or changed here. The prototype is not committed.
 
@@ -208,7 +209,7 @@ Built (`docs/architecture.md`, Accounts, Online tables); the test target is not 
 
 ## 7. Room server
 
-Built (`docs/architecture.md`, Room server); the Node and workerd tests are green, the Worker is not deployed, and the app does not use it yet. Left: the deploy, the account server's binding to `RoomHost.closeAccount` (it needs a lookup of a player's rooms by public id) and the desktop app's `connect-src` and policy (`desktop/`). A new Worker, `rooms/`, with one Durable Object class for a room.
+Built (`docs/architecture.md`, Room server); the Node and workerd tests are green, the Worker is not deployed, and the app uses it only behind `ONLINE_PLAY_LIVE`, which is off. Left: the deploy, the account server's call to `RoomHost.closeAccount` (not made; it needs a lookup of a player's rooms by public id) and the desktop app's `connect-src` and policy (`desktop/`). A new Worker, `rooms/`, with one Durable Object class for a room.
 
 - **A pure room.** The room's logic is one function in the engine's style: a room state and a message in, a new room state and a list of effects out (store, send, close a socket, set the alarm, ask the account server). The Durable Object class is a shell that applies the effects, and stores before it sends. An answer from the account server comes back as a message.
 - **Protocol folder.** One leaf folder holds the Zod schema of every message and the protocol version. The app and the Worker both import it, under a lint zone as `discord/` has. It holds no engine code, and an intent is opaque JSON to it. The wire format is JSON.
@@ -263,13 +264,13 @@ The first step two people can play, on every platform. The plumbing is built and
 - **Join with a link.** The Online tables section takes a pasted invite link, for an app a link cannot open: the desktop app, and iOS when the button is not used.
 - **Update.** When a table needs a newer stamp, an installed app offers Update: it takes the update of section 5, keeps the room code and reloads into the table.
 - **Desktop.** The shell's policy and its `connect-src` allow the room server and the ticket route (`desktop/policy.ts`, `desktop/serve.ts`).
-- **Table.** The player's own seat and hand. The other seat's dial opens that play area, as the peek does in two-handed play, and never the hand. For each window kind the dock has a line for the other player's decision, with the name ("<name> chooses a defender").
-- **Scenarios tab.** An Online tables section at the head, read from the account server's table of rooms: the games in progress, each with Your turn or Waiting for and the other player's name.
+- **Table.** The player's own seat and hand. The other seat's dial opens that play area, as the peek does in two-handed play, and never the hand. For each window kind the dock has a line for the other player's decision, with the name ("Waiting for <name> to choose a defender"). The dials read "You" and the other player's name. Resign is a request in the dock: the other player keeps playing or agrees, and the asker can withdraw.
+- **Scenarios tab.** An Online tables section at the head, read from the account server's table of rooms: the games in progress, each with its state and the other player's name, and an accent mark when it is the player's turn.
 - **Result.** The outcome screen for both. Play again opens a new waiting room with the same players. Each player's device writes a run with the seat that was theirs, judged for feats as a two-handed run. A feat check that reads what a player chose reads the seat that was theirs (`RunSetup.own`): `notPrebuilt` (the seat's deck), `heroesOnlySphere`, `oneSphere`, `heroesOnlyTrait`, `heroesNamed` and `sharedTrait` (the seat's heroes), the counts of decks and heroes, the earlier relations `otherHeroes` and `sameHeroesNormalAndNightmare`, and the profile's hero, sphere, pair and deck figures. A check that reads how the game went reads the game: finished, won, difficulty, firstOfCampaign, rounds, `threatEach`, `threatAny`, `noCharacterLost`, `noHeroLost`, `heroesLeft`, `committed`, `fact`, `coveredEveryPlayer`, `endTrait` and the destroy counts (`docs/architecture.md`, Run facts). An online run keeps no deck id, so a feat that counts saved decks counts none from it. A repaired game has no play facts, as a rebased game has none (`docs/architecture.md`, Run facts).
 - **Not built in this section.** Public tables (section 10), the Android app link, the iOS "Open in the app" page, the Open hands and Spectators options, Block and chat, and a `pnpm desktop smoke` check that joins a table (the shell refuses every host but the app's own while online play is off in published builds, so the check needs the dev override and a policy allowance for the local servers).
 - **A name is one control.** Wherever another player's name shows, a tap opens a sheet. Sections 10 and 11 put Block and Report on it. The profile task replaces it.
 
-`docs/brief.md` (Screens), `docs/architecture.md` and `docs/design-system.md` describe the new screens. Exit: two browsers play a scenario to its result through `pnpm browser run scripts/browser/online-table.ts` (`docs/development.md`, Playing a table live), `pnpm desktop smoke` joins a table, and `ux` has reviewed the screens.
+`docs/brief.md` (Screens), `docs/architecture.md` and `docs/design-system.md` describe the new screens. Exit: two browsers play a scenario to its result through `pnpm browser run scripts/browser/online-table.ts` (`docs/development.md`, Playing a table live), and `ux` has reviewed the screens. `pnpm desktop smoke` does not join a table yet.
 
 ### Stop
 

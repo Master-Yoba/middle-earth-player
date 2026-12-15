@@ -1,4 +1,4 @@
-// The Resign request in the dock (docs/architecture.md, Online session, The screens; docs/design-system-table.md, Online table): the other player's request is a decision of the dock, Keep playing as its primary and Agree as
+// The Resign request in the dock (docs/architecture.md, Online session, The screens; docs/design-system.md, Online play): the other player's request is a decision of the dock, Keep playing as its primary and Agree as
 // its secondary (a second tap, since it ends the game as a loss); the player's own request shows who it waits for and a Withdraw. Pure: the table view passes the answer in.
 import type { DockButton } from "../../play/choice/table-choice";
 import type { OnlineRequest } from "../table/view";

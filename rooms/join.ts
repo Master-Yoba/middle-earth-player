@@ -11,14 +11,14 @@ export function dropSocket(room: RoomState, socket: string, reason: CloseReason)
   return result(forget(withConnection(room, socket, null), socket), sendTo(socket, { type: "refused", reason }), [{ type: "close", socket, reason }]);
 }
 
-export function connect(room: RoomState, socket: string, ticket: string, code: string, seed: number | null): Result {
-  const connection: Connection = { stage: "new", ticket, code, seed };
+export function connect(room: RoomState, socket: string, ticket: string, code: string, seed: number | null, now: number): Result {
+  const connection: Connection = { stage: "new", ticket, code, seed, since: now };
   return result(withConnection(room, socket, connection), [{ type: "attach", socket, attachment: connection }]);
 }
 
 /** The first message was read and the protocol is right: the ticket goes to the account server. */
 export function askTicket(room: RoomState, socket: string, connection: Extract<Connection, { stage: "new" }>, open: Extract<Connection, { stage: "asked" }>["open"]): Result {
-  const asked: Connection = { stage: "asked", code: connection.code, seed: connection.seed, open };
+  const asked: Connection = { stage: "asked", code: connection.code, seed: connection.seed, open, since: connection.since };
   return result(withConnection(room, socket, asked), [{ type: "attach", socket, attachment: asked }, { type: "redeem", socket, ticket: connection.ticket }]);
 }
 

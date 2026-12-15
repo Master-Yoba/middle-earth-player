@@ -103,6 +103,8 @@ export class Harness {
   /** Feeds one input and applies its effects: the stores to the model, the sends to inboxes, the account server's answers as inputs. */
   feed(input: RoomInput): Result {
     this.trail.push({ input, now: this.now });
+    // An alarm that rings is spent.
+    if (input.type === "alarm") this.alarm = null;
     const out = step(deepFreeze(this.room), input, this.now);
     deepFreeze(out.room);
     this.room = out.room;

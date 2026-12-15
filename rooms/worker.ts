@@ -1,0 +1,32 @@
+// The room server's Worker (docs/architecture.md, Room server, The Worker): the one HTTP route of the room, an upgrade to a WebSocket. `GET /open` makes a room code and a seed from the runtime's random
+// numbers and sends the request to a new room; `GET /room/<code>` sends it to that room. Both carry the player's ticket in the query (a browser cannot set a header on a WebSocket) and, from a browser, an
+// `Origin` that must be one of the app's. The room's object checks the ticket with the account server; this Worker checks nothing about the player.
+import { RoomCodeSchema } from "../src/campaign/online/protocol/index.ts";
+import type { Env } from "./env.ts";
+import { newRoomCode, newSeed } from "./ids.ts";
+import { originAllowed } from "./origins.ts";
+
+export { RoomObject } from "./shell.ts";
+export { RoomHost } from "./rpc.ts";
+
+const MAX_TICKET_CHARS = 200;
+const refuse = (status: number): Response => new Response(null, { status });
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    if (request.method !== "GET") return refuse(405);
+    if (request.headers.get("upgrade") !== "websocket") return refuse(426);
+    if (!originAllowed(request.headers.get("origin"), env.ALLOWED_ORIGINS)) return refuse(403);
+    const url = new URL(request.url);
+    const ticket = url.searchParams.get("ticket");
+    if (ticket === null || ticket === "" || ticket.length > MAX_TICKET_CHARS) return refuse(400);
+    const opening = url.pathname === "/open";
+    const joined = /^\/room\/([^/]+)$/.exec(url.pathname)?.[1];
+    const code = opening ? newRoomCode() : joined;
+    if (code === undefined || !RoomCodeSchema.safeParse(code).success) return refuse(404);
+    // Fresh headers: the object trusts the code and the seed, so nothing a client sent is passed on.
+    const headers = new Headers({ upgrade: "websocket", "x-room-code": code });
+    if (opening) headers.set("x-room-seed", String(newSeed()));
+    return env.ROOM.get(env.ROOM.idFromName(code)).fetch(new Request(`https://room.invalid/?ticket=${encodeURIComponent(ticket)}`, { headers }));
+  },
+};

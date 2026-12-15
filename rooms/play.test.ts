@@ -251,7 +251,7 @@ describe("lifetime", () => {
     h.feed({ type: "alarm" });
     expect(h.room.head).not.toBeNull();
     h.say(bob, { type: "intent", base: 1, id: "b1", intent: {} });
-    expect(h.alarm).toBe(T0 + ROOM_LIFETIME_MS);
+    expect(h.alarm).toBe(h.now + ROOM_LIFETIME_MS);
     h.advance(ROOM_LIFETIME_MS);
     h.feed({ type: "alarm" });
     expect(h.room.head).toBeNull();

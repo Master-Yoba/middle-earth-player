@@ -58,8 +58,8 @@ export interface Head {
 
 /** A connection (a socket). It is also the socket's attachment: it survives a sleep, and holds no more than a seat and a public id once the ticket was answered. */
 export type Connection =
-  | { stage: "new"; ticket: string; code: string; seed: number | null }
-  | { stage: "asked"; code: string; seed: number | null; open: OpenSpec | null }
+  | { stage: "new"; ticket: string; code: string; seed: number | null; since: number }
+  | { stage: "asked"; code: string; seed: number | null; open: OpenSpec | null; since: number }
   | { stage: "live"; publicId: string; seat: Seat | null; synced: boolean };
 export type LiveConnection = Extract<Connection, { stage: "live" }>;
 
@@ -94,7 +94,7 @@ export type Redeemed = { ok: true; publicId: string; displayName: string; purpos
 export type WriteOutcome = { ok: true } | { ok: false; reason: "bad_row" | "unknown_player" | "too_many_rooms" | "host_changed" };
 
 export type RoomInput =
-  /** A socket was accepted. The shell checked the `Origin`. `seed` is set only on a request that opens a room. */
+  /** A socket was accepted. The Worker checked the `Origin`. `seed` is set only on a request that opens a room. */
   | { type: "connect"; socket: string; ticket: string; code: string; seed: number | null }
   /** A text message of a socket, unread. */
   | { type: "message"; socket: string; text: string }

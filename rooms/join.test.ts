@@ -1,5 +1,5 @@
 // Opening a room, joining it, the protocol version, takeover, spectators, the account server's answers in any order, presence and the waiting room's close (docs/architecture.md, Room server).
-import { PROTOCOL_VERSION, WAITING_ROOM_MS, MAX_SPECTATORS } from "../src/campaign/online/protocol/index.ts";
+import { MAX_SPECTATORS, PENDING_SOCKET_MS, PROTOCOL_VERSION, WAITING_ROOM_MS } from "../src/campaign/online/protocol/index.ts";
 import { describe, expect, it } from "vitest";
 
 import { CODE, Harness, SPEC, T0 } from "./test-kit.ts";
@@ -253,5 +253,27 @@ describe("sign-out and ban", () => {
     h.feed({ type: "account", publicId: alice.publicId, reason: "signed_out" });
     expect(alice.closed).toBe("signed_out");
     expect(h.room.head?.seats).toHaveLength(2);
+  });
+});
+
+describe("a socket that never finishes", () => {
+  it("is closed 30 seconds after it connected, with an alarm for an object that holds nothing else", () => {
+    const h = new Harness();
+    const eve = h.client("eve");
+    h.feed({ type: "connect", socket: "x1", ticket: "t", code: CODE, seed: null });
+    eve.socket = "x1";
+    expect(h.alarm).toBe(T0 + PENDING_SOCKET_MS);
+    h.advance(PENDING_SOCKET_MS);
+    h.feed({ type: "alarm" });
+    expect(eve.closed).toBe("timeout");
+    expect(h.room.connections).toEqual({});
+    expect(h.alarm).toBeNull();
+  });
+
+  it("does not close a socket that is waiting for the account server's answer once it has its place", () => {
+    const { h, alice } = opened();
+    h.advance(PENDING_SOCKET_MS * 2);
+    h.feed({ type: "alarm" });
+    expect(alice.closed).toBeNull();
   });
 });

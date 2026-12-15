@@ -12,7 +12,7 @@ export { EMPTY_ROOM } from "./types.ts";
 function route(room: RoomState, input: RoomInput, now: number): Result {
   switch (input.type) {
     case "connect":
-      return connect(room, input.socket, input.ticket, input.code, input.seed);
+      return connect(room, input.socket, input.ticket, input.code, input.seed, now);
     case "message":
       return onMessage(room, input.socket, input.text, now);
     case "ticket":
@@ -28,7 +28,7 @@ function route(room: RoomState, input: RoomInput, now: number): Result {
   }
 }
 
-/** What follows from the new state whatever the input was: the head stored when it changed, the room's row written when it changed, the alarm set for the nearest deadline, and the stores first. */
+/** What follows from the new state whatever the input was: the head stored when it changed, the room's row written when it changed, the alarm set for the nearest deadline (the last move moves it at most once an hour), and the stores first. */
 function finish(before: RoomState, out: Result, now: number): Result {
   const next = out.room;
   const ops: StoreOp[] = out.effects.flatMap((effect) => (effect.type === "store" ? effect.ops : []));
@@ -42,7 +42,7 @@ function finish(before: RoomState, out: Result, now: number): Result {
   if (due === null && alarmAt !== null) {
     rest.push({ type: "alarm", at: null });
     alarmAt = null;
-  } else if (due !== null && (alarmAt === null || due < alarmAt || alarmAt <= now)) {
+  } else if (due !== null && due !== alarmAt) {
     rest.push({ type: "alarm", at: due });
     alarmAt = due;
   }

@@ -102,6 +102,9 @@ export const GROUPS: Record<string, Record<string, Command>> = {
   accounts: {
     deploy: { steps: [{ script: "accounts/deploy.ts" }], about: "applies the D1 migrations and deploys the account server's Worker (--target test|production, --dry-run); refuses a target whose wrangler.toml still holds a placeholder; the release workflow runs it for the test target on a dry run and for production on a real release (docs/releasing.md, Account server)" },
   },
+  rooms: {
+    deploy: { steps: [{ script: "rooms/deploy.ts" }], about: "deploys the room server's Worker (--target test|production, --dry-run); the account server is deployed first (docs/development.md, The room server on Cloudflare)" },
+  },
   stats: {
     deploy: { steps: [{ script: "stats/deploy.ts" }], about: "applies the D1 migrations and deploys the stats server's Worker (--target test|production, --dry-run, --skip-unfilled); refuses a target whose wrangler.toml still holds a placeholder (docs/development.md, The stats server on Cloudflare)" },
     counts: { steps: [{ script: "stats/counts.ts" }], about: "prints the devices that sent the count signal by day, week, month and kind of app, read from the stats database with the owner's Wrangler login (--target test|production)" },

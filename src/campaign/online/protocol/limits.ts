@@ -51,6 +51,8 @@ export type RateKind = keyof typeof RATES;
 
 /** A waiting room (before the deal) closes this long after its host's last connection ended. */
 export const WAITING_ROOM_MS = 30 * MINUTE;
+/** A socket that has not finished its hello and ticket this long after it connected is closed. */
+export const PENDING_SOCKET_MS = 30 * SECOND;
 /** A room is deleted this long after its last move. */
 export const ROOM_LIFETIME_MS = 30 * DAY;
 /** The room writes its last-move time at most this often, so a move does not rewrite the room's head. */
@@ -79,5 +81,6 @@ export const CLOSE_CODES = {
   room_limit: 4011,
   not_ready: 4012,
   spectators_off: 4013,
+  timeout: 4014,
 } as const;
 export type CloseReason = keyof typeof CLOSE_CODES;

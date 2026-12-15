@@ -3,7 +3,7 @@
 import { z } from "zod";
 
 import { onePlayerCodes } from "../../catalog/deck-rules.ts";
-import { MAX_DECK_BYTES, type Face, type Json } from "./protocol/index.ts";
+import type { Face, Json } from "./protocol/index.ts";
 import { loadoutOf, type BriefingSeat } from "../briefing.ts";
 import type { World } from "../world.ts";
 
@@ -36,9 +36,6 @@ export function parseOnlineDeck(value: unknown): OnlineDeck | null {
   const parsed = OnlineDeckSchema.safeParse(value);
   return parsed.success ? parsed.data : null;
 }
-
-/** Whether the deck fits the room's limit for one deck. */
-export const fitsRoom = (deck: OnlineDeck): boolean => new TextEncoder().encode(JSON.stringify(deck)).length <= MAX_DECK_BYTES;
 
 /**
  * What the seat shows before the deal: the heroes it starts with (the first seat's Ring-bearer slot included), their printed starting threat added up, and the cards of its deck that only one player may hold.

@@ -2,15 +2,18 @@
 // number and does no I/O: the link (link.ts) passes the time, parses the room's messages and applies the effects. The room's log is the truth: the session keeps a table the log gives (`confirmed`), shows it
 // or, for a move of the player's that showed nothing hidden, the table with that move (`shown`), and keeps a copy on the device (`save`) of what the room accepted.
 import { drain, settle } from "./drain.ts";
+import { draft } from "./draft.ts";
 import { copyOf, type StoredCopy } from "./copy.ts";
 import { onAgain, onLobby } from "./lobby.ts";
 import { hello, onContinue, onIntent, onOption, onReply, onResign, onUndo } from "./moves.ts";
 import { onServerMessage } from "./messages.ts";
 import { reportMessage, reportTooLarge } from "./report.ts";
-import { emptySession, heldOf, sessionFromCopy } from "./table.ts";
-import { STALL_MS, type Draft, type Effect, type Input, type Result, type Session, type SessionConfig } from "./types.ts";
+import { emptySession, fault, heldOf, sessionFromCopy } from "./table.ts";
+import { STALL_MS, type Draft, type Input, type Result, type Session, type SessionConfig } from "./types.ts";
 
-const draft = (session: Session, ...effects: Effect[]): Draft => ({ session, effects, moves: [] });
+
+/** What the dock says when a frame of the room cannot be read: the app and the server may differ in version. */
+export const UNREAD = "The app could not read a message from the table. Update the app, or send a report.";
 
 /** A session with no socket yet: or, from a copy the device kept, one that holds the game the copy holds and reads its entries in slices (`work`) before it connects. */
 export function openSession(config: SessionConfig, copy?: StoredCopy): Result {
@@ -48,6 +51,8 @@ function route(s: Session, input: Input, now: number): Draft {
       return onClosed(s);
     case "message":
       return onServerMessage(s, input.message, now);
+    case "unread":
+      return draft(fault(s, { kind: "unread", n: null, reason: input.why }), { type: "notice", text: UNREAD });
     case "intent":
       return onIntent(s, input.intent, now);
     case "undo":

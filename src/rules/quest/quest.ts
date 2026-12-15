@@ -18,6 +18,7 @@ import { checkEngages } from "./check.ts";
 import { askSplit } from "../families/smaug/split.ts";
 import { queueEvent } from "../windows/queue.ts";
 import { moveCard } from "../core/zones.ts";
+import { compareText } from "../core/compare.ts";
 import { cannotLeaveStaging } from "../core/staging-bar.ts";
 import { placeQuestingProgress, type QuestDamageCause } from "../families/defense/damage.ts";
 import { travelsOverActive } from "../families/grapple/travel.ts";
@@ -428,7 +429,7 @@ export function qualifyingEnemies(state: ScenarioState, seat: number, cards: Car
     found.push({ id, cost: checkCost(state, instance, seat, cards) ?? 0 });
   }
   // Highest cost first: the check engages the enemy with the highest cost at or below threat (Learn to Play p14).
-  found.sort((left, right) => right.cost - left.cost || (left.id < right.id ? -1 : 1));
+  found.sort((left, right) => right.cost - left.cost || compareText(left.id, right.id));
   return found.map((entry) => entry.id);
 }
 

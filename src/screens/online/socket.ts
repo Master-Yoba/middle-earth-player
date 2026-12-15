@@ -55,6 +55,11 @@ export function webSocketOpener(options: SocketOptions): OpenSocket {
   };
 }
 
+/** A socket call that threw: the socket is closing or closed, the close event follows and the link connects again, so the error is only named (in a development build, where a log is read). */
+function socketThrew(call: "send" | "close", error: unknown): void {
+  if (typeof __DEV__ !== "undefined" && __DEV__) console.warn(`The table's socket ${call} threw`, error);
+}
+
 // The socket the link drives: text frames only, a close that comes once, and a socket that is closed when it does not open in time.
 function wrap(raw: SocketLike, connectMs: number): LinkSocket {
   let opened = false;
@@ -69,15 +74,15 @@ function wrap(raw: SocketLike, connectMs: number): LinkSocket {
     send(text) {
       try {
         raw.send(text);
-      } catch {
-        // A socket that is closing: the close event follows and the link connects again.
+      } catch (error) {
+        socketThrew("send", error);
       }
     },
     close() {
       try {
         raw.close();
-      } catch {
-        // Already closed.
+      } catch (error) {
+        socketThrew("close", error);
       }
     },
   };

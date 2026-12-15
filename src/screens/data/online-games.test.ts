@@ -7,7 +7,7 @@ import migrations from "../../../drizzle/migrations";
 import { onlineKit, type Kit } from "../../../test/harness/online/kit";
 import type { StoredCopy } from "../../campaign/online/session/copy";
 import { copyJson, parseStoredCopy } from "../../campaign/online/session/copy-json";
-import { deleteOnlineGame, deleteOnlineGamesNotIn, listOnlineGames, readOnlineGame, setOnlineState, writeOnlineGame } from "./online-games";
+import { deleteOnlineGame, listOnlineGames, readOnlineGame, setOnlineState, writeOnlineGame } from "./online-games";
 import { onlineGames } from "./user-schema";
 
 function openUser() {
@@ -110,18 +110,15 @@ describe("online_games", () => {
     expect(db.select().from(onlineGames).all()).toEqual([]);
   });
 
-  it("reads an unknown state as stopped, and deletes a game or the games of rooms that are gone", () => {
+  it("reads an unknown state as stopped and deletes a game", () => {
     const { db, sqlite } = openUser();
     writeOnlineGame(db, copy, info, 100);
     writeOnlineGame(db, { ...copy, room: "N".repeat(22) }, info, 200);
     sqlite.prepare("UPDATE online_games SET state = 'weird'").run();
     expect(listOnlineGames(db).map((row) => row.state)).toEqual(["stopped", "stopped"]);
-    deleteOnlineGamesNotIn(db, [copy.room]);
+    deleteOnlineGame(db, "N".repeat(22));
     expect(listOnlineGames(db).map((row) => row.roomCode)).toEqual([copy.room]);
     deleteOnlineGame(db, copy.room);
-    expect(listOnlineGames(db)).toEqual([]);
-    writeOnlineGame(db, copy, info, 100);
-    deleteOnlineGamesNotIn(db, []);
     expect(listOnlineGames(db)).toEqual([]);
   });
 });

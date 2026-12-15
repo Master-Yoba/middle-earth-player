@@ -4,6 +4,8 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { MAX_INTENT_BYTES as ENGINE_INTENT_BYTES } from "../../../rules/core/intent-schema.ts";
+import { MAX_INTENT_BYTES } from "./limits.ts";
 import { ClientMessageSchema, EntrySchema, HelloProbeSchema, PROTOCOL_VERSION, ServerMessageSchema, type ClientMessage } from "./index.ts";
 
 const digest = { n: 3, online: "0123456789abcdef", table: 42 };
@@ -64,5 +66,12 @@ describe("the folder", () => {
       const imports = [...readFileSync(path.join(import.meta.dirname, file), "utf8").matchAll(/from "([^"]+)"/g)].map((match) => match[1]);
       for (const from of imports) expect(from === "zod" || from?.startsWith("./"), `${file} imports ${from}`).toBe(true);
     }
+  });
+});
+
+describe("the intent limit", () => {
+  // The protocol folder imports nothing of the engine, so it holds its own number; the engine's schema refuses an intent over the same size.
+  it("is the engine's own", () => {
+    expect(MAX_INTENT_BYTES).toBe(ENGINE_INTENT_BYTES);
   });
 });

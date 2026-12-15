@@ -92,7 +92,7 @@ export const FaultReportSchema = z.strictObject({
   entries: z.array(EntrySchema).max(MAX_LOG_ENTRIES),
   digests: z.array(DigestItemSchema).max(MAX_LOG_ENTRIES),
   faults: z
-    .array(z.strictObject({ kind: z.enum(["difference", "void", "stopped", "check", "open"]), n: z.int().min(0).nullable(), reason: z.string().max(64).optional() }))
+    .array(z.strictObject({ kind: z.enum(["difference", "void", "stopped", "check", "open", "unread"]), n: z.int().min(0).nullable(), reason: z.string().max(64).optional() }))
     .min(1)
     .max(64),
   stamp: StampSchema,

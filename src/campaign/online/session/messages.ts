@@ -5,13 +5,13 @@ import type { Base, Entry, RoomView, ServerMessage } from "../protocol/index.ts"
 import { openBase } from "./base.ts";
 import { digestsOf } from "./engine.ts";
 import { drain } from "./drain.ts";
+import { draft } from "./draft.ts";
 import { fault, heldOf, rebuild, sameDeal, startOver } from "./table.ts";
 import type { Draft, EndReason, Session } from "./types.ts";
 
 /** Entries read at once, in the step that received them; a longer run waits for the frame slices. */
 const INLINE = 8;
 
-const draft = (session: Session, ...effects: Draft["effects"]): Draft => ({ session, effects, moves: [] });
 
 /** The room's stamp against this build's: the same, or this build is newer or older. */
 function relationOf(s: Session): Session["stamp"] {

@@ -1,6 +1,6 @@
 // user.db `online_games` (docs/architecture.md, Online session, The stored copy): the copy of an online game's log, written when the room accepted an entry and read when the table opens. The room is the truth, so a row is a cache:
 // one that does not read is deleted and the table opens from the room. Written synchronously, as `writeStandaloneActive` is (`.claude/rules/code-standards.md`, Saving). The rules stay in `src/campaign/online/`.
-import { desc, eq, notInArray } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import type { BaseSQLiteDatabase } from "drizzle-orm/sqlite-core";
 
 import { copyJson, parseStoredCopy } from "../../campaign/online/session/copy-json";
@@ -63,10 +63,4 @@ export function listOnlineGames<TRun>(user: UserDb<TRun>): OnlineGameRow[] {
 /** Deletes the game of a room: its run was written, or the room is gone. */
 export function deleteOnlineGame<TRun>(user: UserDb<TRun>, roomCode: string): void {
   user.delete(onlineGames).where(eq(onlineGames.roomCode, roomCode)).run();
-}
-
-/** Deletes the games whose room the account server no longer lists (`GET /rooms`): their rooms are gone. */
-export function deleteOnlineGamesNotIn<TRun>(user: UserDb<TRun>, liveCodes: readonly string[]): void {
-  if (liveCodes.length === 0) user.delete(onlineGames).run();
-  else user.delete(onlineGames).where(notInArray(onlineGames.roomCode, [...liveCodes])).run();
 }

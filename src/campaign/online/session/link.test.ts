@@ -6,7 +6,7 @@ import { ENGINE_VERSION } from "../../../rules/engine/version.ts";
 import type { Effect } from "./types.ts";
 
 import { createLink, reconnectDelay, RECONNECT_LATER_MS, type LinkSocket } from "./link.ts";
-import { openSession } from "./step.ts";
+import { openSession, UNREAD } from "./step.ts";
 
 class FakeSocket implements LinkSocket {
   sent: string[] = [];
@@ -98,11 +98,23 @@ describe("the link", () => {
     await r.advance(PING_EVERY_MS);
     expect(socket.sent.at(-1)).toBe(PING_TEXT);
     socket.onmessage?.(PONG_TEXT);
-    socket.onmessage?.("not json");
-    socket.onmessage?.(JSON.stringify({ type: "nonsense" }));
     expect(r.link.session.joined).toBe(false);
     await r.advance(PING_EVERY_MS);
     expect(socket.sent.filter((text) => text === PING_TEXT)).toHaveLength(2);
+  });
+
+  it("tells the session about a frame it cannot read, with a notice and a fault, and goes on", async () => {
+    const r = rig();
+    r.link.start();
+    await r.advance(0);
+    const socket = r.sockets[0]!;
+    socket.onopen?.();
+    socket.onmessage?.("not json");
+    socket.onmessage?.(JSON.stringify({ type: "nonsense" }));
+    // One fault for both, the first reason kept: a report names the kind once.
+    expect(r.link.session.faults).toEqual([{ kind: "unread", n: null, reason: "json" }]);
+    expect(r.effects.filter((effect) => effect.type === "notice")).toEqual([{ type: "notice", text: UNREAD }, { type: "notice", text: UNREAD }]);
+    expect(r.link.session.up).toBe(true);
   });
 
   it("connects again after a loss, 1 second at first and then longer, and sends nothing while it is down", async () => {

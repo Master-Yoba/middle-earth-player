@@ -1,7 +1,7 @@
 // The online session's socket (docs/architecture.md, Online session, The link): opens a WebSocket for a ticket, feeds the session what the room says, applies the session's effects and connects again when the socket is lost,
 // after a random 1 to 5 seconds and then longer. It queues nothing: a message the session sends while the socket is not open is dropped, and the session itself refuses a move while it is down. Its own code and no
 // library, since a reconnecting socket library keeps a message to send it later. The socket, the ticket fetch, the timers and the frame clock are injected, so it runs in a test with none of them. No React Native import.
-import { PING_EVERY_MS, PING_TEXT, PONG_TEXT, RECONNECT_FIRST_MS, ServerMessageSchema } from "../protocol/index.ts";
+import { PING_EVERY_MS, PING_TEXT, PONG_TEXT, RECONNECT_FIRST_MS, ServerMessageSchema, type ServerMessage } from "../protocol/index.ts";
 
 import { heldOf } from "./table.ts";
 import { onlineStep } from "./step.ts";
@@ -30,6 +30,18 @@ export function reconnectDelay(attempt: number, random: () => number): number {
 
 /** How often the link feeds the session the time, for the waits it watches. */
 export const TICK_MS = 1_000;
+
+/** A frame of the room as a message, or why it is not one. */
+function readFrame(text: string): { ok: true; message: ServerMessage } | { ok: false; why: "json" | "schema" } {
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    return { ok: false, why: "json" };
+  }
+  const parsed = ServerMessageSchema.safeParse(value);
+  return parsed.success ? { ok: true, message: parsed.data } : { ok: false, why: "schema" };
+}
 
 export interface LinkDeps {
   session: Session;
@@ -145,14 +157,8 @@ export function createLink(deps: LinkDeps): Link {
         };
         opened.onmessage = (text) => {
           if (socket !== opened || text === PONG_TEXT) return;
-          let value: unknown;
-          try {
-            value = JSON.parse(text);
-          } catch {
-            return;
-          }
-          const parsed = ServerMessageSchema.safeParse(value);
-          if (parsed.success) feed({ type: "message", message: parsed.data });
+          const parsed = readFrame(text);
+          feed(parsed.ok ? { type: "message", message: parsed.message } : { type: "unread", why: parsed.why });
         };
         opened.onclose = () => lost(opened);
       },

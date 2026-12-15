@@ -6,10 +6,10 @@ import { showedHidden } from "../../../rules/engine/undo.ts";
 
 import { jsonOf } from "./engine.ts";
 import { nextId } from "./drain.ts";
+import { draft } from "./draft.ts";
 import { caughtUp, heldOf, stampOf } from "./table.ts";
 import type { Draft, Pending, Session } from "./types.ts";
 
-const draft = (session: Session, ...effects: Draft["effects"]): Draft => ({ session, effects, moves: [] });
 const notice = (session: Session, text: string): Draft => draft(session, { type: "notice", text });
 
 /** Why the player's message cannot go now, or null. The session sends nothing while it is down, and queues nothing. */

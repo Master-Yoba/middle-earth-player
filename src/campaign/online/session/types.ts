@@ -71,7 +71,7 @@ export interface RepairState {
 }
 
 export interface Fault {
-  kind: "difference" | "void" | "stopped" | "check" | "open";
+  kind: "difference" | "void" | "stopped" | "check" | "open" | "unread";
   n: number | null;
   reason?: string;
 }
@@ -153,6 +153,8 @@ export type Input =
   | { type: "opened" }
   /** The socket closed, or was lost. */
   | { type: "closed" }
+  /** A frame of the room that is not JSON or not a message of this build's protocol: the session says so, keeps the fault for a report and the link goes on. */
+  | { type: "unread"; why: "json" | "schema" }
   /** A message of the room, parsed by `ServerMessageSchema`. */
   | { type: "message"; message: ServerMessage }
   /** The player's moves. */

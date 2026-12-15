@@ -6,5 +6,6 @@ CREATE TABLE `online_games` (
 	`other_name` text,
 	`copy` text NOT NULL,
 	`state` text NOT NULL,
+	`my_turn` integer,
 	`updated_at` integer NOT NULL
 );

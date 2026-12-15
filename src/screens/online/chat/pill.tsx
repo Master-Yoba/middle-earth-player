@@ -40,7 +40,7 @@ export function ChatPreview({ chat, name }: { chat: ChatStore; name: string }) {
     <View pointerEvents="box-none" style={{ marginBottom: 6 * s }}>
       <Pressable testID="chat-preview" accessibilityRole="button" accessibilityLabel={`${name}: ${line.text}`} accessibilityLiveRegion="polite" onPress={() => chat.open()} style={{ borderRadius: 12 * s, paddingHorizontal: 12 * s, paddingVertical: 8 * s, backgroundColor: t.dusk }}>
         <Text numberOfLines={1} className="text-label" style={{ color: t.muted }}>
-          <Text className="text-label font-semibold" style={{ color: t.spirit }}>
+          <Text className="text-label font-semibold" style={{ color: t.spiritInk }}>
             {`${name} `}
           </Text>
           {line.text}

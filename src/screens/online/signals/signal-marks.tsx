@@ -70,7 +70,7 @@ function Ring({ id, rect, color, dashed, beat }: { id: string; rect: Rect; color
 }
 
 /** The card a drag carries, as a faint card-sized ghost that follows the point and leans a little. */
-function Ghost({ mark, frame, color, ink }: { mark: Extract<Mark, { kind: "ghost" }>; frame: { width: number; height: number }; color: string; ink: string }) {
+function Ghost({ mark, frame, color, fill, ink }: { mark: Extract<Mark, { kind: "ghost" }>; frame: { width: number; height: number }; color: string; fill: string; ink: string }) {
   const s = useUiScale();
   const scale = useMotionScale();
   const x = useSharedValue(mark.x);
@@ -88,7 +88,7 @@ function Ghost({ mark, frame, color, ink }: { mark: Extract<Mark, { kind: "ghost
   return (
     <>
       <Animated.View pointerEvents="none" style={[{ position: "absolute", width: mark.w, height: mark.h, borderRadius: 7 * s, borderWidth: 2 * s, borderColor: color, backgroundColor: `${color}33` }, style]} />
-      <Chip id="signal-ghost" label={mark.label} rect={rect} below={false} frame={frame} fill={color} ink={ink} />
+      <Chip id="signal-ghost" label={mark.label} rect={rect} below={false} frame={frame} fill={fill} ink={ink} />
     </>
   );
 }
@@ -107,11 +107,11 @@ export function SignalMarks({ marks, own, frame, onDismiss }: { marks: readonly 
         if (mark.kind === "ring") return (
           <View key={mark.key} pointerEvents="box-none" style={{ position: "absolute", left: 0, top: 0 }}>
             <Ring id={mark.point !== null ? "signal-point-ring" : "signal-ring"} rect={mark.rect} color={t.spirit} beat={mark.point !== null} />
-            <Chip id={mark.point !== null ? "signal-point-chip" : "signal-chip"} label={mark.label} rect={mark.rect} below={mark.below} frame={frame} fill={t.spirit} ink={t.night} onPress={mark.point !== null ? () => onDismiss(mark.seat) : undefined} />
+            <Chip id={mark.point !== null ? "signal-point-chip" : "signal-chip"} label={mark.label} rect={mark.rect} below={mark.below} frame={frame} fill={t.spiritInk} ink={t.night} onPress={mark.point !== null ? () => onDismiss(mark.seat) : undefined} />
           </View>
         );
-        if (mark.kind === "ghost") return <Ghost key={mark.key} mark={mark} frame={frame} color={t.spirit} ink={t.night} />;
-        return <Chip key={mark.key} id="signal-tag" label={mark.label} rect={{ x: frame.width / 2, y: frame.height - 6, w: 0, h: 0 }} below={false} frame={frame} fill={t.spirit} ink={t.night} />;
+        if (mark.kind === "ghost") return <Ghost key={mark.key} mark={mark} frame={frame} color={t.spirit} fill={t.spiritInk} ink={t.night} />;
+        return <Chip key={mark.key} id="signal-tag" label={mark.label} rect={{ x: frame.width / 2, y: frame.height - 6, w: 0, h: 0 }} below={false} frame={frame} fill={t.spiritInk} ink={t.night} />;
       })}
     </View>
   );

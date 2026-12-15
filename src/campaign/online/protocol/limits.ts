@@ -28,6 +28,8 @@ export const MAX_STATE_COPY_BYTES = 128 * 1024;
 export const ENVELOPE_BYTES = 512;
 /** The largest message the room reads at all; a longer one is dropped unparsed and its socket closed. */
 export const MAX_MESSAGE_BYTES = MAX_STATE_COPY_BYTES + ENVELOPE_BYTES;
+/** Any message that is not one of the kinds above, the whole message in bytes. */
+export const MAX_SMALL_BYTES = 8 * 1024;
 /** The most digests one message holds (one for each answer of a batch). */
 export const MAX_DIGEST_ITEMS = 60;
 /** The most entries a log holds, every kind counted. */
@@ -76,5 +78,6 @@ export const CLOSE_CODES = {
   too_big: 4010,
   room_limit: 4011,
   not_ready: 4012,
+  spectators_off: 4013,
 } as const;
 export type CloseReason = keyof typeof CLOSE_CODES;

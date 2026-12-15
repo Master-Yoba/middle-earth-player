@@ -199,17 +199,12 @@ Exit: the numbers are in the commit body (`Measure:`), and the host, the digest,
 
 ## 5. Updates for the installed apps
 
-Not built. Every platform plays from the first step, so the phone and desktop apps must reach the web app's version without a new install. Both halves are built in this section; the phone half's check on a device is the user's (Approved on 2026-12-15).
+Built. The behaviour is in `docs/architecture.md`, Updates for installed apps, and the owner's steps are in `docs/releasing.md`, Updates for installed apps, which say what is set. Open, because a cloud session cannot run it:
 
-- **Phones.** `expo-updates` brings the new engine, records and catalog. It downloads an update at launch and applies it at the next start. Check now in Settings and a table's Update (section 9) apply it at once, with a reload. Measure an update's size.
-- **The update server.** A Worker in front of an R2 bucket answers the Expo Updates protocol: the manifest and the files. No third party gets a request. Each update is signed with a key the release workflow holds (`expo-updates` code signing), since an update is code the app runs.
-- **Desktop.** The app has no update of its own, and an unsigned macOS app cannot install a new version by itself (`docs/architecture.md`, Desktop). The shell downloads a newer desktop export from the project's host, checks it against a list of file hashes signed with a release key, keeps it in the profile folder and serves it from the same origin. The installer's export stays as the fallback.
-- **A new native part.** An update carries no native code. A release that changes the phone's native code or the desktop shell needs a new install, and the app says so in place of Update.
-- **The update check is a new request.** `PRIVACY.md`, the Update check section of `docs/architecture.md` and the desktop policy (`desktop/policy.ts`) say so, and Settings can turn it off.
-- **Local games.** An open local game crosses the update as it crosses an app update today (`docs/architecture.md`, Open games across an update).
-- `docs/releasing.md` says how a release publishes the updates.
-
-Exit: a phone build and a desktop app of the last release each take an update and keep their saves. `pnpm desktop smoke` covers the desktop. The phone is the user's check on a device, since a cloud session has none.
+- **Nothing is deployed.** The Worker (`updates/`), its R2 bucket, the keys, the `UPDATES_URL` and `UPDATES_BUCKET` variables and the certificate are the owner's. Until they are set, no build takes an update in the app.
+- **iOS.** Whether `expo-updates` applies an update in the unsigned build that SideStore signs is not measured (Not verified). If it does not, the user decides how iOS plays, and iOS stays on the new-install sheet.
+- **Devices.** A phone of each platform takes an update and keeps its saves; the packed desktop app takes a signed update and falls back to its installer's export. `pnpm desktop smoke` checks only that the feature is off with no key.
+- **An update's size** is not measured, since no update was built from a release.
 
 ## 6. Account server: name, public id and the room's routes
 

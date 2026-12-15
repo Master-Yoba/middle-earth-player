@@ -46,6 +46,15 @@ export function canAct(s: Session): boolean {
   return s.shown !== null && s.seat !== null && whyNot(s) === null && s.confirmed !== null && isWindowOf(s.confirmed, s.seat);
 }
 
+/** Whose decision the table waits for: the player's own (`mine`), the other's (`theirs`), or null before a deal and for a spectator. The Scenarios tab says it as Your turn or Waiting for the other player. */
+export function turnOf(s: Session): "mine" | "theirs" | null {
+  if (s.confirmed === null || s.seat === null) return null;
+  return isWindowOf(s.confirmed, s.seat) ? "mine" : "theirs";
+}
+
+/** Whether the confirmed game has ended, won or lost. The room's phase stays playing until a resign is agreed, so a list of tables reads the end from the game. */
+export const gameOver = (s: Session): boolean => s.confirmed !== null && (s.confirmed.lost || s.confirmed.stageCleared);
+
 /** Whether the game was repaired or continued across an update, so its run is marked as a continued game's is. */
 export const continued = (s: Session): boolean => s.active !== null && isContinued(s.active);
 

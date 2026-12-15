@@ -134,6 +134,13 @@
       "when": 1762761600000,
       "tag": "0018_online_games",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1762848000000,
+      "tag": "0019_online_turn",
+      "breakpoints": true
     }
   ]
 }

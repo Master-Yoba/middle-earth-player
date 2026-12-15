@@ -2,7 +2,7 @@
 // the app's foreground. The screens ask for a table here and subscribe to the store it returns; nothing here is drawn. While online play is not live no store is made, no copy is read and nothing is written.
 import type { BaseSQLiteDatabase } from "drizzle-orm/sqlite-core";
 
-import { closeStore, createOnlineStore, holdStore, openSession, statusOf, type OnlineStore, type Session, type SessionConfig } from "../../campaign/online";
+import { closeStore, createOnlineStore, gameOver, holdStore, openSession, statusOf, turnOf, type OnlineStore, type Session, type SessionConfig } from "../../campaign/online";
 import type { Refusal, TicketFor } from "../account/api";
 import { onlinePlayLive } from "../account/host";
 import type { AccountIo } from "../account/io";
@@ -33,7 +33,7 @@ export type TableArgs = {
 const stateOf = (session: Session): OnlineState => {
   const status = statusOf(session);
   if (status.kind === "stopped") return "stopped";
-  if (status.kind === "over") return "over";
+  if (status.kind === "over" || gameOver(session)) return "over";
   return session.deal === null ? "lobby" : "playing";
 };
 
@@ -77,7 +77,7 @@ function makeStore(args: TableArgs): OnlineStore {
     }),
     saveCopy: (copy) => {
       const now = session();
-      writeOnlineGame(args.user, copy, { scenarioId: now.room?.scenarioId ?? "", other: otherOf(now), state: stateOf(now) });
+      writeOnlineGame(args.user, copy, { scenarioId: now.room?.scenarioId ?? "", other: otherOf(now), state: stateOf(now), turn: turnOf(now) });
     },
   });
   ref.store = store;

@@ -1,0 +1,42 @@
+// The rows of the Scenarios tab's Online tables list (docs/brief.md, Screens): the tables the account server lists for the player (`GET /rooms`) joined with the games this device holds (`online_games`, columns only), which know the
+// other player's name and whose turn it was. Pure: the screen fetches, this decides each row's words.
+import type { TableRow } from "../account/answers";
+import type { OnlineGameRow } from "../data/online-games";
+import { NO_OTHER_PLAYER, TABLE_OVER, TABLE_STOPPED, WAITING_ROOM_STATE, YOUR_TURN, waitingFor } from "./words";
+
+export type TableListRow = {
+  code: string;
+  scenarioId: string;
+  /** The other player's name, or null while no one else sits. */
+  other: string | null;
+  /** The state in words: Your turn, Waiting for <name>, Waiting room, Finished or Stopped. */
+  line: string;
+  /** Whether the player is the one to act, so the list can mark it. */
+  mine: boolean;
+  updatedAt: number;
+};
+
+function lineOf(state: "lobby" | "playing" | "over" | "stopped", turn: OnlineGameRow["turn"], other: string | null): { line: string; mine: boolean } {
+  if (state === "lobby") return { line: other === null ? NO_OTHER_PLAYER : WAITING_ROOM_STATE, mine: false };
+  if (state === "over") return { line: TABLE_OVER, mine: false };
+  if (state === "stopped") return { line: TABLE_STOPPED, mine: false };
+  if (turn === "mine") return { line: YOUR_TURN, mine: true };
+  return { line: other === null ? NO_OTHER_PLAYER : waitingFor(other), mine: false };
+}
+
+/** The list, the player's own turns first and then the newest. A table the server lists is shown by its state; a game only this device holds (a finished one not yet left) by its own row. */
+export function tableRows(rooms: readonly TableRow[], games: readonly OnlineGameRow[]): TableListRow[] {
+  const held = new Map(games.map((game) => [game.roomCode, game]));
+  const rows: TableListRow[] = rooms.map((room) => {
+    const game = held.get(room.code);
+    const other = room.other?.displayName ?? game?.other?.displayName ?? null;
+    const state = room.state === "playing" ? "playing" : room.state === "closed" ? (game?.state ?? "over") : "lobby";
+    return { code: room.code, scenarioId: room.scenarioId, other, ...lineOf(state, game?.turn ?? null, other), updatedAt: room.updatedAt };
+  });
+  const listed = new Set(rooms.map((room) => room.code));
+  for (const game of games) {
+    if (listed.has(game.roomCode) || game.state === "lobby") continue;
+    rows.push({ code: game.roomCode, scenarioId: game.scenarioId, other: game.other?.displayName ?? null, ...lineOf(game.state, game.turn, game.other?.displayName ?? null), updatedAt: game.updatedAt });
+  }
+  return rows.sort((a, b) => Number(b.mine) - Number(a.mine) || b.updatedAt - a.updatedAt);
+}

@@ -51,7 +51,7 @@ describe("online_games", () => {
     const { db } = openUser();
     writeOnlineGame(db, copy, info, 100);
     const read = readOnlineGame(db, copy.room);
-    expect(read).toEqual({ roomCode: copy.room, scenarioId: "a-shadow-of-the-past", seat: copy.seat, other: info.other, state: "playing", updatedAt: 100, copy });
+    expect(read).toEqual({ roomCode: copy.room, scenarioId: "a-shadow-of-the-past", seat: copy.seat, other: info.other, state: "playing", turn: null, updatedAt: 100, copy });
     expect(readOnlineGame(db, "nothing")).toBeNull();
   });
 
@@ -66,12 +66,24 @@ describe("online_games", () => {
     expect(read?.updatedAt).toBe(200);
   });
 
+  it("keeps whose turn the table waited for, and a state change that names none leaves it", () => {
+    const { db } = openUser();
+    writeOnlineGame(db, copy, { ...info, turn: "mine" }, 100);
+    expect(listOnlineGames(db)[0]?.turn).toBe("mine");
+    setOnlineState(db, copy.room, "over", undefined, undefined, 200);
+    expect(listOnlineGames(db)[0]?.turn).toBe("mine");
+    writeOnlineGame(db, copy, { ...info, turn: "theirs" }, 300);
+    expect(listOnlineGames(db)[0]?.turn).toBe("theirs");
+    writeOnlineGame(db, copy, info, 400);
+    expect(listOnlineGames(db)[0]?.turn).toBeNull();
+  });
+
   it("changes the state and the other player and leaves the copy", () => {
     const { db } = openUser();
     writeOnlineGame(db, copy, info, 100);
-    setOnlineState(db, copy.room, "over", undefined, 300);
+    setOnlineState(db, copy.room, "over", undefined, undefined, 300);
     expect(readOnlineGame(db, copy.room)).toMatchObject({ state: "over", updatedAt: 300, other: info.other });
-    setOnlineState(db, copy.room, "stopped", null, 400);
+    setOnlineState(db, copy.room, "stopped", null, undefined, 400);
     expect(readOnlineGame(db, copy.room)).toMatchObject({ state: "stopped", other: null });
     setOnlineState(db, "no-row", "over");
     expect(listOnlineGames(db)).toHaveLength(1);

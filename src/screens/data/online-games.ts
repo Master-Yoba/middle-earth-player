@@ -16,25 +16,29 @@ const STATES: readonly string[] = ["lobby", "playing", "over", "stopped"];
 /** The other player as the row remembers them; both null while no one else sits. */
 export type OtherPlayer = { publicId: string; displayName: string } | null;
 
-export type OnlineGameRow = { roomCode: string; scenarioId: string; seat: 0 | 1; other: OtherPlayer; state: OnlineState; updatedAt: number };
+/** `turn` is whose decision the table waited for when the row was last written: the player's own, the other's, or null when it is not known. */
+export type OnlineGameRow = { roomCode: string; scenarioId: string; seat: 0 | 1; other: OtherPlayer; state: OnlineState; turn: "mine" | "theirs" | null; updatedAt: number };
 export type StoredOnlineGame = OnlineGameRow & { copy: StoredCopy };
 
 const stateOf = (value: string): OnlineState => (STATES.includes(value) ? (value as OnlineState) : "stopped");
 
 function rowOf(row: typeof onlineGames.$inferSelect | Omit<typeof onlineGames.$inferSelect, "copy">): OnlineGameRow {
   const other = row.otherPublicId !== null && row.otherName !== null ? { publicId: row.otherPublicId, displayName: row.otherName } : null;
-  return { roomCode: row.roomCode, scenarioId: row.scenarioId, seat: row.mySeat === 1 ? 1 : 0, other, state: stateOf(row.state), updatedAt: row.updatedAt };
+  return { roomCode: row.roomCode, scenarioId: row.scenarioId, seat: row.mySeat === 1 ? 1 : 0, other, state: stateOf(row.state), turn: row.myTurn === 1 ? "mine" : row.myTurn === 0 ? "theirs" : null, updatedAt: row.updatedAt };
 }
 
+const turnColumn = (turn: OnlineGameRow["turn"]): 0 | 1 | null => (turn === "mine" ? 1 : turn === "theirs" ? 0 : null);
+
 /** Writes the copy of the game of `copy.room`: one statement, a new row or the row's columns replaced. */
-export function writeOnlineGame<TRun>(user: UserDb<TRun>, copy: StoredCopy, info: { scenarioId: string; other: OtherPlayer; state: OnlineState }, now: number = Date.now()): void {
-  const values = { scenarioId: info.scenarioId, mySeat: copy.seat, otherPublicId: info.other?.publicId ?? null, otherName: info.other?.displayName ?? null, copy: stored(copyJson(copy)), state: info.state, updatedAt: now };
+export function writeOnlineGame<TRun>(user: UserDb<TRun>, copy: StoredCopy, info: { scenarioId: string; other: OtherPlayer; state: OnlineState; turn?: OnlineGameRow["turn"] }, now: number = Date.now()): void {
+  const values = { scenarioId: info.scenarioId, mySeat: copy.seat, otherPublicId: info.other?.publicId ?? null, otherName: info.other?.displayName ?? null, copy: stored(copyJson(copy)), state: info.state, myTurn: turnColumn(info.turn ?? null), updatedAt: now };
   user.insert(onlineGames).values({ roomCode: copy.room, ...values }).onConflictDoUpdate({ target: onlineGames.roomCode, set: values }).run();
 }
 
 /** The state of a game's row, and the other player when it is known; the copy stays as it was. Nothing is written for a room with no row. */
-export function setOnlineState<TRun>(user: UserDb<TRun>, roomCode: string, state: OnlineState, other?: OtherPlayer, now: number = Date.now()): void {
-  const set = other === undefined ? { state, updatedAt: now } : { state, otherPublicId: other?.publicId ?? null, otherName: other?.displayName ?? null, updatedAt: now };
+export function setOnlineState<TRun>(user: UserDb<TRun>, roomCode: string, state: OnlineState, other?: OtherPlayer, turn?: OnlineGameRow["turn"], now: number = Date.now()): void {
+  const named = other === undefined ? { state, updatedAt: now } : { state, otherPublicId: other?.publicId ?? null, otherName: other?.displayName ?? null, updatedAt: now };
+  const set = turn === undefined ? named : { ...named, myTurn: turnColumn(turn) };
   user.update(onlineGames).set(set).where(eq(onlineGames.roomCode, roomCode)).run();
 }
 
@@ -52,7 +56,7 @@ export function readOnlineGame<TRun>(user: UserDb<TRun>, roomCode: string): Stor
 
 /** The games, the newest first, without their copies (a list reads columns, never the log). */
 export function listOnlineGames<TRun>(user: UserDb<TRun>): OnlineGameRow[] {
-  const columns = { roomCode: onlineGames.roomCode, scenarioId: onlineGames.scenarioId, mySeat: onlineGames.mySeat, otherPublicId: onlineGames.otherPublicId, otherName: onlineGames.otherName, state: onlineGames.state, updatedAt: onlineGames.updatedAt };
+  const columns = { roomCode: onlineGames.roomCode, scenarioId: onlineGames.scenarioId, mySeat: onlineGames.mySeat, otherPublicId: onlineGames.otherPublicId, otherName: onlineGames.otherName, state: onlineGames.state, myTurn: onlineGames.myTurn, updatedAt: onlineGames.updatedAt };
   return user.select(columns).from(onlineGames).orderBy(desc(onlineGames.updatedAt)).all().map(rowOf);
 }
 

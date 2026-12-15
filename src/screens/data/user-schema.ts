@@ -88,6 +88,8 @@ export const onlineGames = sqliteTable("online_games", {
   // The StoredCopy as JSON (src/campaign/online/session/copy-json.ts).
   copy: text("copy", { mode: "json" }).$type<StoredJson>().notNull(),
   state: text("state").notNull(),
+  // Whose decision the table waited for when the row was last written: 1 the player's own, 0 the other's, null when not known (a lobby, a row written before this column).
+  myTurn: integer("my_turn"),
   updatedAt: integer("updated_at").notNull(),
 });
 

@@ -25,6 +25,7 @@ export function seedLocalPlayers(names: readonly string[], now: number = Date.no
       `DELETE FROM room_seats WHERE account_id = ${quote(id)}`,
       `DELETE FROM room_tickets WHERE account_id = ${quote(id)}`,
       `DELETE FROM rates WHERE key LIKE ${quote(`${id}:%`)}`,
+      `DELETE FROM blocks WHERE blocker_id = ${quote(id)} OR blocked_id = ${quote(id)}`,
       `DELETE FROM sessions WHERE account_id = ${quote(id)}`,
       `DELETE FROM profiles WHERE account_id = ${quote(id)}`,
       `INSERT OR IGNORE INTO accounts (id, created_at) VALUES (${quote(id)}, ${now})`,

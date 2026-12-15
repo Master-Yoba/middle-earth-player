@@ -70,7 +70,7 @@ export function OnlineSettingsPage() {
         <View key={player.publicId} testID={`app-settings-online-block-${player.publicId}`} className="min-h-touch flex-row items-center justify-between gap-3">
           <View className="min-w-0 flex-1">
             <BodyText>{player.displayName ?? NO_NAME_YET}</BodyText>
-            <Label>{blockedOn(new Date(player.blockedAt).toLocaleDateString(undefined, { day: "numeric", month: "long" }))}</Label>
+            <Label>{blockedOn(new Date(player.blockedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long" }))}</Label>
           </View>
           <TextButton testID={`app-settings-online-unblock-${player.publicId}`} label={UNBLOCK} tone="accent" accessibilityHint={unblockHint(player.displayName ?? NO_NAME_YET)} onPress={() => void unblock(player)} />
         </View>

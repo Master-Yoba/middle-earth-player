@@ -15,7 +15,7 @@ import { heroFace } from "../art/hero-tile";
 import { deckFaces } from "../deck/store";
 import { ActionBar, BodyText, Eyebrow, Label, Panel, PrimaryButton, Screen, ScreenTitle, SecondaryButton } from "../kit/chrome";
 import { Text } from "../../ui/text";
-import { APP_NOT_OPENED, INVITE_PAGE_EYEBROW, INVITE_PAGE_LINE, INVITE_PAGE_NOTE, INVITE_PAGE_ROW, INVITE_PAGE_ROW_NOTE, INVITE_PAGE_TITLE, OPEN_IN_APP, PLAY_IN_BROWSER, invitePageLine, inviteRowLine } from "./words";
+import { APP_NOT_OPENED, INVITE_PAGE_EYEBROW, INVITE_PAGE_EYEBROW_READ, INVITE_PAGE_LINE, INVITE_PAGE_NOTE, INVITE_PAGE_ROW, INVITE_PAGE_ROW_NOTE, INVITE_PAGE_TITLE, OPEN_IN_APP, PLAY_IN_BROWSER, invitePageLine, inviteRowLine } from "./words";
 
 /** Opens the app's scheme from the browser. A page with no `location` does nothing. */
 function openScheme(link: string): void {
@@ -45,7 +45,7 @@ export function InvitePage({ code, onBrowser }: { code: string; onBrowser: () =>
   return (
     <Screen testID="online-invite-page">
       <View className="mt-6 flex-1">
-        <Eyebrow>{INVITE_PAGE_EYEBROW}</Eyebrow>
+        <Eyebrow>{preview ? INVITE_PAGE_EYEBROW_READ : INVITE_PAGE_EYEBROW}</Eyebrow>
         <View className="mt-3">
           <ScreenTitle>{preview ? scenarioName(preview.scenarioId) : INVITE_PAGE_TITLE}</ScreenTitle>
         </View>

@@ -294,6 +294,7 @@ export const JOIN_AGAIN = "Join the new table";
 
 // --- The invite page (a phone's browser, before the waiting room) ---
 export const INVITE_PAGE_EYEBROW = "Invite · Private table";
+export const INVITE_PAGE_EYEBROW_READ = "Invite";
 export const INVITE_PAGE_TITLE = "Join a table";
 export const INVITE_PAGE_LINE = "You are invited to this table.";
 export const INVITE_PAGE_ROW = "Private table";

@@ -35,6 +35,7 @@
     "expo-sharing": "~58.0.24",
     "expo-splash-screen": "~58.0.14",
     "expo-sqlite": "~58.0.17",
+    "expo-updates": "~58.0.23",
     "image-backup-exclusion": "file:./modules/image-backup-exclusion",
     "nativewind": "4.2.7",
     "other-audio": "file:./modules/other-audio",

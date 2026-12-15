@@ -41,7 +41,7 @@ export type SettingId =
   | "feats"
   | "featsProgress";
 
-export type CategoryId = "look" | "motion" | "sound" | "playing" | "accessibility" | "performance" | "saves" | "storage" | "online" | "community" | "about";
+export type CategoryId = "look" | "motion" | "sound" | "playing" | "accessibility" | "performance" | "saves" | "storage" | "online" | "community" | "updates" | "about";
 
 // What a platform draws: the web and the desktop have a mouse (Show the full card); the phone has haptics and leaves Show the table as a list out of a web build that has no canvas; the sound effects and the
 // music show only in a bundle packed with their files (src/ui/sound/sound.ts, music.ts); Saves is where the app backs up its own saves; Storage is where the app downloads its
@@ -185,7 +185,8 @@ export const CATEGORIES: readonly Category[] = [
   { id: "storage", title: "Storage", rows: [], words: "pictures download offline storage music booklets space" },
   { id: "online", title: "Online play", words: "online play table name display block blocked players unblock account", rows: [] },
   { id: "community", title: "Community", words: "community statistics privacy analytics count share players games signal community", rows: [] },
-  { id: "about", title: "About", rows: ["checkUpdates", "debugTools"], words: "version update privacy support credits licence license restore defaults reset" },
+  { id: "updates", title: "Updates", rows: ["checkUpdates"], words: "version update updates new release check now restart download" },
+  { id: "about", title: "About", rows: ["debugTools"], words: "version privacy support credits licence license restore defaults reset" },
 ];
 
 export type PanelGroup = { id: "display" | "pace" | "help" | "sound" | "performance"; title: string; rows: readonly SettingId[] };
@@ -267,7 +268,7 @@ export function panelGroupsFor(platform: SettingsPlatform, hasAlways: boolean, d
 
 const onOff = (value: boolean): string => (value ? "on" : "off");
 
-/** The line under a category's name in the list: what it is set to now. About's line is the screen's (it reads the version). */
+/** The line under a category's name in the list: what it is set to now. Updates' line is the screen's (it reads the version). */
 export function categorySummary(id: CategoryId, settings: TableSettings, platform: SettingsPlatform): string {
   switch (id) {
     case "look":
@@ -304,8 +305,10 @@ export function categorySummary(id: CategoryId, settings: TableSettings, platfor
       return "Display name, chat, blocked players";
     case "community":
       return "Player count and shared games";
+    case "updates":
+      return "Version, Check now";
     case "about":
-      return "Version, updates, credits";
+      return "Credits, privacy, support";
   }
 }
 

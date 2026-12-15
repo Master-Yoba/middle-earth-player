@@ -432,7 +432,7 @@ describe("an update", () => {
     net.cut(a);
     net.advance(6_000);
     net.settle();
-    expect(statusOf(a.session)).toEqual({ kind: "update" });
+    expect(statusOf(a.session)).toEqual({ kind: "update", needs: { engine: ENGINE_VERSION + 1 } });
     expect(a.sent.slice(cutAt).map((message) => message.type)).toEqual(["hello"]);
     const before = a.sent.length;
     net.act(a, { type: "intent", intent: keep });

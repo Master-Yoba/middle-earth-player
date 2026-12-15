@@ -19,7 +19,7 @@ import { offerTitle } from "../../ui/update/offer";
 import { useUiScale } from "../../ui/ui-scale";
 import { useSizeClass } from "../../ui/use-size-class";
 import { APP_VERSION } from "../update/offer";
-import { useShownOffer } from "./about";
+import { useShownOffer } from "../update/shown-offer";
 import { CategoryList, changeSettings, QuickSetups, SearchResults } from "./home";
 import { CategoryPage } from "./page";
 import { PhoneSaves } from "./phone-saves";

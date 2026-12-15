@@ -1,9 +1,9 @@
 // The online table's place, `/online/<code>`, `/online/table/<code>` and `/online/result/<code>` (docs/architecture.md, Online session, The screens; docs/brief.md, Screens): it makes the table's store, connects it and says what the connection is doing. While the room is in its
 // lobby it shows the waiting room (lobby-view.tsx); a refused ticket opens the sheet that fixes it (sign in, a display name); a place that ended says why. Once the room has dealt (or a stored copy holds the game) the waiting room's route goes to the table's, which turns to landscape, and the table's route shows the table (table-view.tsx).
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
-import { onlineConfig, type OnlineStore } from "../../campaign/online";
+import { onlineConfig, type OnlineStore, type UpdateNeeds } from "../../campaign/online";
 import { useDatabases } from "../data/databases";
 import { BodyText, NavBar, PrimaryButton, Screen } from "../kit/chrome";
 import { goBack } from "../nav/go-back";
@@ -13,16 +13,17 @@ import { nonceOf } from "./open-table";
 import { NameSheet, SignInSheet } from "./sheets";
 import { OnlineResult } from "./result-view";
 import { OnlineTable } from "./table-view";
+import { UpdateNeededSheet } from "../update/needed-sheet";
 import { finishTable, openTable } from "./table";
 import { useOnlineAccount } from "./use-account";
 import { useClaimReturn } from "./use-return";
 import { useSeatEnd } from "./use-seat-flow";
 import { blockedOf, roomOf, seatOfSnapshot, shownOf, statusOfSnapshot, useStoreValue } from "./use-store-value";
 import { finishInviteReturn } from "./return";
-import { statusLine, blockedWords, CONNECTING_LINE, DROPPED_LINE, endedWords, NAME_BODY, NAME_TITLE, SIGN_IN_BUTTON, SIGN_IN_INVITE_BODY, TABLE_STARTING, UPDATE_LINE } from "./words";
+import { statusLine, blockedWords, CONNECTING_LINE, DROPPED_LINE, endedWords, NAME_BODY, NAME_TITLE, SIGN_IN_BUTTON, SIGN_IN_INVITE_BODY, TABLE_STARTING, UPDATE_BUTTON, UPDATE_LINE } from "./words";
 import { worldForCatalog } from "./world-for";
 
-function Frame({ children, onBack }: { children: string; onBack?: () => void }) {
+function Frame({ children, onBack, action }: { children: string; onBack?: () => void; action?: ReactNode }) {
   const router = useRouter();
   return (
     <Screen testID="online-table">
@@ -30,7 +31,19 @@ function Frame({ children, onBack }: { children: string; onBack?: () => void }) 
       <BodyText className="mt-4" testID="online-table-line">
         {children}
       </BodyText>
+      {action}
     </Screen>
+  );
+}
+
+/** A table this build is too old for: the line behind, and the update sheet over it (src/screens/update/needed-sheet.tsx), open until the player says Not now. */
+function UpdateNeededFrame({ needs, code }: { needs: UpdateNeeds | null; code: string }) {
+  const [open, setOpen] = useState(true);
+  return (
+    <>
+      <Frame action={needs !== null && !open ? <PrimaryButton testID="online-update" label={UPDATE_BUTTON} onPress={() => setOpen(true)} /> : undefined}>{UPDATE_LINE}</Frame>
+      {needs !== null ? <UpdateNeededSheet open={open} onClose={() => setOpen(false)} minimum={needs} code={code} /> : null}
+    </>
   );
 }
 
@@ -104,7 +117,7 @@ function Room({ store, code, at }: { store: OnlineStore; code: string; at: "lobb
   if (status.kind === "ended") return <Frame {...(status.reason === "spectators_off" ? { onBack: () => finishTable(user, code) } : {})}>{endedWords(status.reason)}</Frame>;
   if (dealt && at === "table") return <OnlineTable store={store} code={code} />;
   if (dealt && at === "result") return <OnlineResult store={store} code={code} />;
-  if (status.kind === "update") return <Frame>{UPDATE_LINE}</Frame>;
+  if (status.kind === "update") return <UpdateNeededFrame needs={status.needs} code={code} />;
   if (status.kind === "stopped") return <Frame>{statusLine(status, null, true) ?? TABLE_STARTING}</Frame>;
   if (room === null) return <Frame>{status.kind === "disconnected" ? DROPPED_LINE : CONNECTING_LINE}</Frame>;
   if (room.phase !== "lobby" || status.kind !== "lobby") {

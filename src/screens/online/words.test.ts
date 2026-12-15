@@ -14,11 +14,11 @@ describe("statusLine", () => {
     expect(awayLine("Gimli")).toContain("Gimli");
   });
 
-  it("asks a web page to reload and tells an installed app a newer version is needed", () => {
-    expect(statusLine({ kind: "update" }, null, true)).toBe(updateTableLine(true));
-    expect(updateTableLine(true)).toMatch(/Reload/);
-    expect(statusLine({ kind: "update" }, null, false)).toBe(updateTableLine(false));
-    expect(updateTableLine(false)).not.toMatch(/Reload/);
+  it("tells a web page and an installed app that a newer version is needed, in the words of each", () => {
+    expect(statusLine({ kind: "update", needs: null }, null, true)).toBe(updateTableLine(true));
+    expect(updateTableLine(true)).toMatch(/page/);
+    expect(statusLine({ kind: "update", needs: null }, null, false)).toBe(updateTableLine(false));
+    expect(updateTableLine(false)).not.toMatch(/page/);
   });
 
   it("names the player a newer build waits for", () => {

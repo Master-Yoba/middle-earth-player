@@ -6,7 +6,7 @@ import { replay } from "../../replay.ts";
 import { legalIntents, type PlayerIntent, type ScenarioState } from "../../../rules/engine/reduce.ts";
 import { onlineDigest } from "../../../rules/engine/online-digest.ts";
 import { tableDigest } from "../../digest.ts";
-import type { Entry } from "../protocol/index.ts";
+import { PROTOCOL_VERSION, type Entry } from "../protocol/index.ts";
 import { encounterStart } from "../../../../scripts/card-smoke/encounter-world.ts";
 import { onlineKit, type Kit } from "../../../../test/harness/online/kit.ts";
 
@@ -122,5 +122,16 @@ describe("the copy the device keeps", () => {
     expect(applied).toEqual([3, 6]);
     expect(onlineDigest(opened.session.confirmed!)).toBe(onlineDigest(b.session.confirmed!));
     expect(opened.session.active?.intents).toEqual(copy.active.intents);
+  });
+});
+
+describe("a table this build is too old for", () => {
+  it("says what the room needs when it refuses the hello: one protocol above this build's, or none when the room is behind", () => {
+    const opened = openSession(kit.config("old"));
+    const refused = onlineStep(opened.session, { type: "message", message: { type: "refused", reason: "protocol", update: "app" } }, 0);
+    expect(statusOf(refused.session)).toEqual({ kind: "update", needs: { protocol: PROTOCOL_VERSION + 1 } });
+    // A room on an older protocol cannot be fixed by updating this app, so the status names no minimum.
+    const behind = onlineStep(opened.session, { type: "message", message: { type: "refused", reason: "protocol", update: "room" } }, 0);
+    expect(statusOf(behind.session)).toEqual({ kind: "update", needs: null });
   });
 });

@@ -190,7 +190,7 @@ export const statusMismatch = (name: string | null): string => `Your app plays t
 export const STATUS_CONTINUE = "Continue";
 export const STATUS_STOPPED = "The table stopped. The two games no longer agree.";
 export const STATUS_STOPPED_WORLD = "The table stopped. The two devices have different card data.";
-export const RELOAD_BUTTON = "Reload";
+export const UPDATE_BUTTON = "Update";
 export const REPORT_BUTTON = "Send report";
 export const REPORT_SENT = "Report sent. Thank you.";
 export const REPORT_TOO_LARGE = "This table's report is too large to send.";
@@ -222,8 +222,8 @@ export const HANDS_KEEP = "Keep hands closed";
 export const HANDS_WITHDRAW = "Withdraw";
 export const awayLine = (name: string): string => `${name} is away.`;
 export const waitingUpdateLine = (name: string | null): string => (name ? `Waiting for ${name} to update.` : "Waiting for the other player to update.");
-/** The line for a table that needs a newer stamp: a web page reloads, an installed app has no update yet (the update itself is a later part of the plan). */
-export const updateTableLine = (web: boolean): string => (web ? "A newer version is needed for this table. Reload the page to get it." : "A newer version of the app is needed for this table.");
+/** The line for a table that needs a newer stamp: the Update button beside it opens the update sheet (src/screens/update/needed-sheet.tsx). */
+export const updateTableLine = (web: boolean): string => (web ? "A newer version is needed for this table. Update the page to join." : "A newer version of the app is needed for this table.");
 
 /** What the table's one quiet line says about the connection, or null while the table is live and the other player is here. */
 export function statusLine(status: Status, other: { name: string; connected: boolean } | null, web: boolean): string | null {
@@ -323,6 +323,7 @@ export const matchLine = (shown: number, total: number): string => `${shown} of 
 export const OPEN_PUBLIC = "Open a public table";
 export const JOIN_ROW = "Join";
 export const UPDATE_TO_JOIN = "Update to join";
+export const updateHint = (scenario: string): string => `${scenario} needs a newer version of the app. Opens the update.`;
 export const JUST_FILLED = "Just filled";
 export const NO_LONGER_OPEN = "No longer open";
 /** The other player of a table that just filled, after the host's heroes. */
@@ -338,7 +339,7 @@ export const SAME_VERSION = "Same version as yours";
 export const NEWER_VERSION = "Newer version than yours";
 const COUNT_WORDS = ["no", "one", "two", "three", "four"] as const;
 export const fitsNote = (heroes: number): string => `You need a deck with none of ${heroes === 1 ? "this hero" : `these ${COUNT_WORDS[Math.min(heroes, 4)]} heroes`}. You pick it in the waiting room.`;
-export const NEEDS_UPDATE_NOTE = "This table plays a newer version than this app. Update the app to join.";
+export const NEEDS_UPDATE_NOTE = "This table plays a newer version than this app. Update to join.";
 export const EMPTY_TITLE = "No table waits for a player now";
 export const EMPTY_BODY = "Open a public table. It shows here and, if you let it, in #tables on Discord.";
 export const inPlayHead = (count: number): string => `In play \u00B7 ${count}`;

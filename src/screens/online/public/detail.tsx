@@ -56,7 +56,7 @@ export function PublicDetail({ table, facts, now, engine, myHeroes, onJoin, onWa
       </View>
       <View className="flex-row items-center gap-3">
         <View className="flex-1">
-          {playing ? null : filled || stale ? <PrimaryButton testID="public-detail-join" label={stale ? UPDATE_TO_JOIN : JOIN_THIS} disabled onPress={onJoin} /> : <PrimaryButton testID="public-detail-join" label={JOIN_THIS} onPress={onJoin} />}
+          {playing ? null : filled ? <PrimaryButton testID="public-detail-join" label={JOIN_THIS} disabled onPress={onJoin} /> : stale ? <PrimaryButton testID="public-detail-join" label={UPDATE_TO_JOIN} onPress={onJoin} /> : <PrimaryButton testID="public-detail-join" label={JOIN_THIS} onPress={onJoin} />}
         </View>
         {table.options.spectators && !stale && (playing || !filled) ? <SecondaryButton testID="public-detail-watch" label={WATCH} onPress={onWatch} /> : null}
       </View>

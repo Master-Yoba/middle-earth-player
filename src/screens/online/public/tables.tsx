@@ -18,8 +18,9 @@ import { rowSurface } from "../../../ui/surfaces";
 import { Text } from "../../../ui/text";
 import { useTableTokens } from "../../../ui/use-table-tokens";
 import { FiltersSheet } from "./filters-sheet";
-import { chipsOf, clearedFilters, drawnRows, inTabOf, readFilters, type Filters, type StateTab } from "./list";
+import { chipsOf, clearedFilters, drawnRows, inTabOf, needsUpdate, readFilters, type Filters, type StateTab } from "./list";
 import { PublicDetail } from "./detail";
+import { UpdateNeededSheet } from "../../update/needed-sheet";
 import { PublicRow, type RowFacts } from "./row";
 import { SignInSheet } from "../sheets";
 import { useOnlineAccount } from "../use-account";
@@ -53,6 +54,7 @@ export function PublicTablesScreen() {
   const [filters, setFilters] = useState<Filters>(() => readFilters(readRow(user, KEY, (value) => value)));
   const [sheet, setSheet] = useState<"filters" | "sign-in" | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [updating, setUpdating] = useState<PublicTable | null>(null);
   const list = usePublicList(io, signedIn, filters.order);
   const [saidReturn, setSaidReturn] = useState<string | null>(null);
   useClaimReturn(
@@ -82,6 +84,9 @@ export function PublicTablesScreen() {
   };
   const factsOf = (table: PublicTable): RowFacts => ({ scenarioTitle: scenarioName(table.scenarioId), scenarioNumber: numberOf(table.scenarioId), faces });
   const join = (code: string, watch = false): void => {
+    // A table that plays a newer version than this app opens the update sheet instead (src/screens/update/needed-sheet.tsx).
+    const stale = list.rows.find((row) => row.table.code === code)?.table;
+    if (!watch && stale && needsUpdate(stale, ENGINE_VERSION)) return setUpdating(stale);
     if (watch) watchRoom(code);
     router.push({ pathname: "/online/[code]", params: { code } });
   };
@@ -189,6 +194,7 @@ export function PublicTablesScreen() {
   const sheets = (
     <>
       {sheet === "filters" ? <FiltersSheet filters={filters} onChange={change} onClear={() => change(clearedFilters(filters))} onClose={() => setSheet(null)} count={rows.length} scenarios={scenarios} deckName={deck?.name ?? null} scenarioName={scenarioName} /> : null}
+      {updating ? <UpdateNeededSheet open onClose={() => setUpdating(null)} minimum={{ engine: updating.engine }} code={updating.code} /> : null}
       <SignInSheet visible={sheet === "sign-in"} onClose={() => setSheet(null)} io={io} purpose={{ kind: "lobby" }} onSignedIn={() => setSheet(null)} />
     </>
   );

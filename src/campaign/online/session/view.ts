@@ -1,6 +1,6 @@
 // What the table and the dock read of an online session (docs/architecture.md, Online session). Pure.
 import { isWindowOf } from "../../../rules/engine/sender.ts";
-import type { Seat, StopReason } from "../protocol/index.ts";
+import { PROTOCOL_VERSION, type Seat, type StopReason } from "../protocol/index.ts";
 import { isContinued } from "../../replay.ts";
 
 import { whyNot } from "./moves.ts";
@@ -17,16 +17,28 @@ export type Status =
   | { kind: "live" }
   | { kind: "repairing" }
   | { kind: "waiting"; waitingFor: string | null }
-  | { kind: "update" }
+  | { kind: "update"; needs: UpdateNeeds | null }
   | { kind: "mismatch" }
   | { kind: "stopped"; reason: StopReason }
   | { kind: "given"; by: string | null }
   | { kind: "over" };
 
+/**
+ * What a table that this build is too old for needs: the engine of the room's stamp, or one protocol above this build's (the room refused the hello and said the app must update).
+ * Null when the room is the one that is behind (`mustUpdate` "room"): updating this app does not help, so the app draws no update.
+ */
+export type UpdateNeeds = { engine?: number; protocol?: number };
+
+function updateNeeds(s: Session): UpdateNeeds | null {
+  if (s.mustUpdate === "app") return { protocol: PROTOCOL_VERSION + 1 };
+  if (s.mustUpdate === "room") return null;
+  return s.room ? { engine: s.room.stamp.engine } : null;
+}
+
 export function statusOf(s: Session): Status {
   if (s.ended !== null) return { kind: "ended", reason: s.ended };
   if (s.stop !== null) return { kind: "stopped", reason: s.stop };
-  if (s.stamp === "older" || s.mustUpdate !== null) return { kind: "update" };
+  if (s.stamp === "older" || s.mustUpdate !== null) return { kind: "update", needs: updateNeeds(s) };
   if (!s.up || !s.joined) return { kind: s.everJoined ? "disconnected" : "connecting" };
   if (s.deal === null) return { kind: "lobby" };
   if (s.room?.phase === "over") return { kind: "over" };

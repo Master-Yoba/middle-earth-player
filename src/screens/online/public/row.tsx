@@ -12,7 +12,7 @@ import { Text } from "../../../ui/text";
 import { useTableTokens } from "../../../ui/use-table-tokens";
 import { PlayerName } from "../player-name";
 import { needsUpdate, waitLabel, type ShownRow } from "./list";
-import { JOIN_ROW, JUST_FILLED, NO_LONGER_OPEN, UPDATE_TO_JOIN, WATCH, joinHint, tableLine, withGuest } from "../words";
+import { JOIN_ROW, JUST_FILLED, NO_LONGER_OPEN, UPDATE_TO_JOIN, WATCH, joinHint, tableLine, updateHint, withGuest } from "../words";
 
 export type RowFacts = { scenarioTitle: string; scenarioNumber: number | null; faces: ReadonlyMap<string, HeroFace> };
 
@@ -58,7 +58,7 @@ export function PublicRow({ row, facts, now, engine, selected, onSelect, onJoin 
         ) : table.state === "playing" ? (
           table.options.spectators ? <SecondaryButton testID={`public-row-watch-${code}`} label={WATCH} onPress={onJoin} accessibilityHint={joinHint(facts.scenarioTitle, table.host.displayName)} /> : null
         ) : needsUpdate(table, engine) ? (
-          <Chip label={UPDATE_TO_JOIN} tone="accent" testID={`public-row-update-${code}`} />
+          <SecondaryButton testID={`public-row-update-${code}`} label={UPDATE_TO_JOIN} onPress={onJoin} accessibilityHint={updateHint(facts.scenarioTitle)} />
         ) : (
           <PrimaryButton testID={`public-row-join-${code}`} label={JOIN_ROW} compact onPress={onJoin} accessibilityHint={joinHint(facts.scenarioTitle, table.host.displayName)} />
         )}

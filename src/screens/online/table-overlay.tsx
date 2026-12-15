@@ -7,8 +7,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { OnlineSnapshot, OnlineStore } from "../../campaign/online";
 import { TextButton } from "../kit/chrome";
 import { Text } from "../../ui/text";
+import { UpdateNeededSheet } from "../update/needed-sheet";
 import { spectatorCountOf, useStoreValue, watchingOf } from "./use-store-value";
-import { HANDS_OPEN_MARK, REPORT_BUTTON, REPORT_SENT, REPORT_TOO_LARGE, RELOAD_BUTTON, STATUS_CONTINUE, WATCHING_MARK, spectatorCount, statusLine } from "./words";
+import { HANDS_OPEN_MARK, REPORT_BUTTON, REPORT_SENT, REPORT_TOO_LARGE, STATUS_CONTINUE, UPDATE_BUTTON, WATCHING_MARK, spectatorCount, statusLine } from "./words";
 
 const WEB = Platform.OS === "web";
 
@@ -31,7 +32,7 @@ function Line({ children, testID, danger }: { children: string; testID: string; 
 }
 
 /** `handsOpen`: the table's Open hands option is on and the table is not peeking (the peek's banner says it then): a quiet line says the hands are open when the connection has nothing to say. `peeking`: the peek's banner holds the top of the table, so the lines sit below it. */
-export function OnlineOverlay({ store, handsOpen, peeking }: { store: OnlineStore; handsOpen: boolean; peeking: boolean }) {
+export function OnlineOverlay({ store, handsOpen, peeking, code }: { store: OnlineStore; handsOpen: boolean; peeking: boolean; code: string }) {
   const insets = useSafeAreaInsets();
   const status = useStoreValue(store, statusOf);
   const seat = useStoreValue(store, seatOf);
@@ -41,6 +42,7 @@ export function OnlineOverlay({ store, handsOpen, peeking }: { store: OnlineStor
   const watching = useStoreValue(store, watchingOf);
   const spectators = useStoreValue(store, spectatorCountOf);
   const [report, setReport] = useState<"idle" | "sent" | "large">("idle");
+  const [updating, setUpdating] = useState(false);
   const other = presence.find((one) => one.seat !== seat) ?? null;
   const line = status.kind === "stopped" ? null : statusLine(status, other ? { name: other.displayName, connected: other.connected } : null, WEB);
   const sendReport = () => {
@@ -65,7 +67,12 @@ export function OnlineOverlay({ store, handsOpen, peeking }: { store: OnlineStor
       ) : handsOpen ? (
         <Line testID="online-hands-mark">{HANDS_OPEN_MARK}</Line>
       ) : null}
-      {status.kind === "update" && WEB ? <TextButton testID="online-reload" label={RELOAD_BUTTON} tone="accent" onPress={() => globalThis.location?.reload()} /> : null}
+      {status.kind === "update" && status.needs !== null ? (
+        <>
+          <TextButton testID="online-update" label={UPDATE_BUTTON} tone="accent" onPress={() => setUpdating(true)} />
+          <UpdateNeededSheet open={updating} onClose={() => setUpdating(false)} minimum={status.needs} code={code} />
+        </>
+      ) : null}
       {status.kind === "mismatch" ? <TextButton testID="online-continue" label={STATUS_CONTINUE} tone="accent" onPress={() => store.dispatch({ type: "continue" })} /> : null}
       {reportable && status.kind !== "stopped" ? (
         <View testID="online-report" className="flex-row items-center gap-4">

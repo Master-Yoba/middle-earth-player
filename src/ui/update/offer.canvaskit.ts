@@ -14,6 +14,7 @@ export {
   checkDue,
   EMPTY_UPDATE,
   isNewer,
+  LATEST_RELEASE_PAGE,
   LATEST_RELEASE_URL,
   OFFER_LINK_HINT,
   offerDetail,

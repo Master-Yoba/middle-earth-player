@@ -161,7 +161,16 @@ describe("the answer kept for an app restart", () => {
     expect(saved).toEqual([null]);
   });
 
-  it("clears the row and holds nothing for an answer of another round or one that does not read", () => {
+  it("waits for a table that is still catching up, and takes the answer back when the round it was made in is shown", () => {
+    const { holder, saved } = fresh(JSON.stringify({ kind: "defend", cardId: gimli, round: 3 }));
+    holder.restore(1);
+    expect(holder.get()).toBeNull();
+    holder.restore(3);
+    expect(holder.get()).toEqual({ kind: "defend", cardId: gimli, round: 3 });
+    expect(saved).toEqual([]);
+  });
+
+  it("clears the row and holds nothing for an answer of an earlier round or one that does not read", () => {
     for (const text of [JSON.stringify({ kind: "defend", cardId: gimli, round: 1 }), "garbage"]) {
       const { holder, saved } = fresh(text);
       holder.restore(2);

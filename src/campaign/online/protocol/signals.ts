@@ -27,8 +27,8 @@ export type ViewSignal = z.infer<typeof ViewSignalSchema>;
 export const PointSignalSchema = z.strictObject({ k: z.literal("p"), at: PlaceSchema });
 export type PointSignal = z.infer<typeof PointSignalSchema>;
 
-/** The places a Point can name besides a card: the quest, the staging area, the active locations, a seat's engagement area, deck, discard pile and threat dial, and the encounter deck and discard pile. */
-export const SPOTS = ["quest", "staging", "location", "location2", "engaged:0", "engaged:1", "deck:0", "deck:1", "discard:0", "discard:1", "threat:0", "threat:1", "encounterDeck", "encounterDiscard"] as const;
+/** The places a Point can name besides a card: the quest, the staging area, the active locations, a seat's engagement area, deck and discard pile, and the encounter deck and discard pile. */
+export const SPOTS = ["quest", "staging", "location", "location2", "engaged:0", "engaged:1", "deck:0", "deck:1", "discard:0", "discard:1", "encounterDeck", "encounterDiscard"] as const;
 export const SpotSchema = z.enum(SPOTS);
 export type Spot = z.infer<typeof SpotSchema>;
 

@@ -6,18 +6,18 @@ import type { Marks } from "../../../campaign/online";
 import { slotBounds } from "../../../play/layout/hits";
 import type { CardSlot, Rect } from "../../../play/layout/layout";
 import type { SpotRect } from "../../../play/layout/spots";
-import { chipBelow } from "./chip-place";
+import { chipPlace, type ChipAt } from "./chip-place";
 import { aboutToWords, handMark, markName, movesMark, placeName, pointMark, pointsAtPlace, readsMark, type PlaceWord } from "../../../play/words/online/signals";
 
 export type Mark =
-  /** A ring on a card, and its label above the card (below it for a Point). `point`: the Point's count, which starts the flash again. */
-  | { kind: "ring"; key: string; seat: Seat; rect: Rect; label: string; below: boolean; point: number | null; card: string; why: "look" | "pick" | "open" | "point" }
+  /** A ring on a card, and its label above the card (below it for a Point; `at`: where the chip stands, clear of the words of empty zones and of the other cards). `point`: the Point's count, which starts the flash again. */
+  | { kind: "ring"; key: string; seat: Seat; rect: Rect; label: string; at: ChipAt; point: number | null; card: string; why: "look" | "pick" | "open" | "point" }
   /** The place a dragged card is at, as a card-sized ghost centred on the point. */
   | { kind: "ghost"; key: string; seat: Seat; x: number; y: number; w: number; h: number; label: string }
   /** A card in a hand that is closed: no card to ring, so a tag says so. */
   | { kind: "tag"; key: string; seat: Seat; label: string }
-  /** A Point at a place that is not a card: a ring on the place's rect and a chip above it (below it when a word of the canvas is there) that says where (`label`). `point` is the Point's count. */
-  | { kind: "spot"; key: string; seat: Seat; rect: Rect; label: string; point: number; below: boolean }
+  /** A Point at a place that is not a card: a ring on the place's rect and a chip above it (or where `chipPlace` finds room) that says where (`label`). `point` is the Point's count. */
+  | { kind: "spot"; key: string; seat: Seat; rect: Rect; label: string; point: number; at: ChipAt }
   /** The other player has armed a dock button: a small sign that says what it is about to do. */
   | { kind: "armed"; key: string; seat: Seat; label: string };
 
@@ -33,6 +33,8 @@ export type MarkContext = {
   openHands: boolean;
   /** The printed type of a card by its instance, for the label of a drag. */
   typeOf: (cardId: string) => string | null;
+  /** The UI scale, which a chip's size follows. Default 1. */
+  scale?: number;
   /** The canvas's size, which a drag's point is a share of. */
   frame: { width: number; height: number };
 };
@@ -88,12 +90,12 @@ function viewMarks(seat: Seat, view: ViewSignal | undefined, point: { at: Place;
   if (spot?.success !== true) add(point?.at, "point", point?.count ?? null);
   for (const [id, { why, count }] of onCard) {
     const slot = slotOf(c.slots, id);
-    if (slot) marks.push({ kind: "ring", key: `${seat}:ring:${id}${count === null ? "" : `:${count}`}`, seat, rect: boundsOf(slot), label: labelFor(why, name), below: chipBelow(boundsOf(slot), why === "point", labelFor(why, name), c.frame, c.words), point: count, card: id, why });
+    if (slot) marks.push({ kind: "ring", key: `${seat}:ring:${id}${count === null ? "" : `:${count}`}`, seat, rect: boundsOf(slot), label: labelFor(why, name), at: chipPlace(boundsOf(slot), why === "point" ? "below" : "above", labelFor(why, name), c.frame, [...c.words, ...c.slots.filter((one) => one.id !== slot.id && one.kind !== "pile").map(boundsOf)], c.scale), point: count, card: id, why });
   }
   if (spot?.success === true && point) {
     const place = c.spots.find((one) => one.spot === spot.data);
     const label = pointsAtPlace(name, spotWords(spot.data, c.names, c.me));
-    if (place) marks.push({ kind: "spot", key: `${seat}:spot:${spot.data}:${point.count}`, seat, rect: place.rect, label, point: point.count, below: chipBelow(place.rect, false, label, c.frame, c.words) });
+    if (place) marks.push({ kind: "spot", key: `${seat}:spot:${spot.data}:${point.count}`, seat, rect: place.rect, label, point: point.count, at: chipPlace(place.rect, "above", label, c.frame, c.words, c.scale) });
   }
   if (tags.size > 0) marks.push({ kind: "tag", key: `${seat}:tag`, seat, label: handMark(name) });
   if (view?.d) {

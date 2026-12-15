@@ -16,7 +16,14 @@ const board = (views: Marks["views"], points: Marks["points"] = {}, armed: Marks
 
 describe("the rings", () => {
   it("rings the card the other seat looks at, with its name", () => {
-    expect(marksOf(board({ 1: view({ l: "c:i1" }) }), ctx())).toEqual([{ kind: "ring", key: "1:ring:i1", seat: 1, rect: { x: 10, y: 20, w: 50, h: 70 }, label: "Gimli", below: false, point: null, card: "i1", why: "look" }]);
+    expect(marksOf(board({ 1: view({ l: "c:i1" }) }), ctx())).toEqual([{ kind: "ring", key: "1:ring:i1", seat: 1, rect: { x: 10, y: 20, w: 50, h: 70 }, label: "Gimli", at: { cx: 35, top: 94 }, point: null, card: "i1", why: "look" }]);
+  });
+
+  it("keeps a Point's chip off the word of an empty zone and off the card it names", () => {
+    const high = [slot("j1", { x: 100, y: 10 })];
+    const [mark] = marksOf(board({}, { 1: { at: "c:j1", count: 1 } }), ctx({ slots: high, words: [{ x: 90, y: 84, w: 120, h: 22 }] }));
+    expect(mark).toMatchObject({ kind: "ring", at: { top: 34 } });
+    expect((mark as { at: { cx: number } }).at.cx).toBeGreaterThan(150);
   });
 
   it("rings a card turned sideways where it is drawn", () => {
@@ -30,7 +37,7 @@ describe("the rings", () => {
     expect(one[0]).toMatchObject({ label: "Gimli reads this card" });
     const pointed = marksOf(board({ 1: view({ o: "c:i1" }) }, { 1: { at: "c:i1", count: 3 } }), ctx());
     expect(pointed).toHaveLength(1);
-    expect(pointed[0]).toMatchObject({ label: "Gimli points here", below: true, point: 3, key: "1:ring:i1:3" });
+    expect(pointed[0]).toMatchObject({ label: "Gimli points here", at: { cx: 69.5, top: 94 }, point: 3, key: "1:ring:i1:3" });
   });
 
   it("rings two cards for two marks on two cards", () => {
@@ -82,7 +89,7 @@ describe("a Point at a place", () => {
 
   it("rings the place and names it with the reader's words", () => {
     const [mark] = marksOf(board({}, { 1: { at: "staging", count: 2 } }), ctx({ spots }));
-    expect(mark).toEqual({ kind: "spot", key: "1:spot:staging:2", seat: 1, rect: spots[0]?.rect, label: "Gimli points at the staging area", point: 2, below: false });
+    expect(mark).toEqual({ kind: "spot", key: "1:spot:staging:2", seat: 1, rect: spots[0]?.rect, label: "Gimli points at the staging area", point: 2, at: { cx: 160, top: 34 } });
   });
 
   it("says whose a seat's own place is: the reader's is yours, the other's carries the name", () => {
@@ -99,8 +106,8 @@ describe("a Point at a place", () => {
   });
 
   it("puts the chip below the place when a word of the canvas is above it", () => {
-    const [mark] = marksOf(board({}, { 1: { at: "staging", count: 1 } }), ctx({ spots, words: [{ x: 10, y: 30, w: 120, h: 22 }] }));
-    expect(mark).toMatchObject({ kind: "spot", below: true });
+    const [mark] = marksOf(board({}, { 1: { at: "staging", count: 1 } }), ctx({ spots, words: [{ x: 10, y: 30, w: 300, h: 22 }] }));
+    expect(mark).toMatchObject({ kind: "spot", at: { top: 144 } });
   });
 });
 

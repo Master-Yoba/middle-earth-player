@@ -3,7 +3,7 @@
 import type { Rect, TableLayout } from "./layout.ts";
 
 /** The names of the places, as the online protocol lists them (`SPOTS`, src/campaign/online/protocol/signals.ts; src/screens/online/signals/spots-match.test.ts holds the two lists equal). */
-export type Spot = "quest" | "staging" | "location" | "location2" | "engaged:0" | "engaged:1" | "deck:0" | "deck:1" | "discard:0" | "discard:1" | "threat:0" | "threat:1" | "encounterDeck" | "encounterDiscard";
+export type Spot = "quest" | "staging" | "location" | "location2" | "engaged:0" | "engaged:1" | "deck:0" | "deck:1" | "discard:0" | "discard:1" | "encounterDeck" | "encounterDiscard";
 
 export type SpotRect = { spot: Spot; rect: Rect };
 

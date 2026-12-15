@@ -29,7 +29,10 @@ export interface PreparedHolder {
   line(): string | null;
   /** Holds `prepared` (null clears it). `seq` is the table's last moment number now: an Undo after it clears the answer. */
   set(prepared: Prepared | null, seq: number): void;
-  /** Takes back the answer the row kept, once, when it was made in `round` (a row from another round is cleared). Nothing is held already. */
+  /**
+   * Takes back the answer the row kept, once, when it was made in `round`, the round now on the table. A table that is still catching up shows an earlier round than the answer's: the answer waits and the call is made
+   * again at the next round. An answer of an earlier round, or one that does not read, is cleared from the row.
+   */
   restore(round: number): void;
   /** The moment number the answer was made at. */
   madeAt(): number;
@@ -63,11 +66,15 @@ export function holderOf(online: OnlineStore): PreparedHolder {
     madeAt: () => seq,
     restore(round) {
       if (restored) return;
-      restored = true;
       const storage = storages.get(online);
-      if (!storage || prepared !== null) return;
+      if (!storage || prepared !== null) {
+        restored = true;
+        return;
+      }
       const text = storage.load();
       const back = parsePrepared(text);
+      if (back !== null && back.round > round) return;
+      restored = true;
       if (back !== null && back.round === round) {
         prepared = back;
         tell();

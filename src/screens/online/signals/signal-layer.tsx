@@ -18,6 +18,7 @@ import type { ReduceContext, TableStore } from "../../../play/store/store";
 import { pointsAtCard, ROW_WORDS } from "../../../play/words/online/signals";
 import { Text } from "../../../ui/text";
 import { useTableTokens } from "../../../ui/use-table-tokens";
+import { useUiScale } from "../../../ui/ui-scale";
 import { CardMenu } from "./card-menu";
 import { watchHover } from "./hover";
 import { marksOf } from "./marks-of";
@@ -58,6 +59,7 @@ type PlaceMenu = { place: SpotRect; pile: string | null; at: { x: number; y: num
 
 export function SignalLayer({ store, table, ctx, frame, seat, prepared, openHands, open, menu, onMenuClose, view, tap }: SignalLayerProps) {
   const t = useTableTokens();
+  const s = useUiScale();
   const board = useSyncExternalStore(store.board.subscribe, store.board.getSnapshot);
   const slots = useSyncExternalStore((listener) => subscribeSlots(table, listener), () => slotsOf(table));
   const places = useSyncExternalStore((listener) => subscribePlaces(table, listener), () => placesOf(table));
@@ -66,7 +68,7 @@ export function SignalLayer({ store, table, ctx, frame, seat, prepared, openHand
   const names = useStore(table, (state) => state.seatNames);
   const watching = useStore(table, (state) => state.watching);
   const size = { width: frame.width, height: frame.height };
-  const marks = marksOf(board, { me: seat, names, slots, spots: places.spots, words: places.words, openHands, typeOf: (id) => typeOfCard(game, ctx, id), frame: size });
+  const marks = marksOf(board, { me: seat, names, slots, spots: places.spots, words: places.words, scale: s, openHands, typeOf: (id) => typeOfCard(game, ctx, id), frame: size });
 
   // A Point, a card the other player reads and a dropped prepared answer are said to a screen reader; a plain look is not.
   const heard = marks.flatMap((mark) => (mark.kind === "ring" && mark.why === "point" ? [{ key: mark.key, text: pointsAtCard(names[mark.seat] ?? "", nameOfCard(game, ctx, mark.card)) }] : mark.kind === "ring" && mark.why === "open" ? [{ key: mark.key, text: mark.label }] : mark.kind === "spot" || mark.kind === "armed" ? [{ key: mark.key, text: mark.label }] : []));

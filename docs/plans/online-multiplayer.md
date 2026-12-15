@@ -301,12 +301,10 @@ Open:
 
 ## 12. Live signals and Point
 
-Built (`docs/architecture.md`, Room server, Online session; `docs/design-system-table.md`, Live signals). Still open:
+Built (`docs/architecture.md`, Room server, Online session; `docs/design-system-table.md`, Live signals): the marks, Point at a card and at a place, the armed button, the prepared answer (kept through an app restart) and the screen reader's actions on a card. Still open:
 
-- **The armed button.** The other player's armed dock button is not shown.
-- **Point at a place.** Point names a card of the table, not a zone or an empty place.
-- **The prepared answer** is held in memory: an app restart loses it, and its note in the dock is cut to the dock's line count (the full text is under the dock's More button).
-- A Point's and a ring's name chip can cover a neighbour's label at a crowded table.
+- A Point at a threat dial. The top bar does not publish the dials' places and has no long press on a dial, and the protocol has no name for one.
+- The prepared answer's note in the dock is cut to the dock's line count (the full text is under the dock's More button).
 
 ## 13. Table options: Open hands and Spectators
 

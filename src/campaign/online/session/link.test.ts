@@ -169,3 +169,46 @@ describe("the link", () => {
     expect(r.sockets[0]?.closes).toBe(1);
   });
 });
+
+describe("the waiting room's inputs", () => {
+  const joined = (socket: FakeSocket, seat: 0 | 1 = 1) =>
+    socket.onmessage?.(
+      JSON.stringify({
+        type: "joined",
+        you: { role: "seat", seat, publicId: "B".repeat(22) },
+        room: { code: "C".repeat(22), phase: "lobby", scenarioId: "a-shadow-of-the-past", difficulty: "Normal", isPublic: false, options: { openHands: false, spectators: false }, seats: [{ seat: 0, publicId: "A".repeat(22), displayName: "Frodo", ready: false, hasDeck: false, face: null, connected: true }], spectators: 0, stamp: { engine: ENGINE_VERSION, world: null }, last: 0, stopped: null, repair: null, proposal: null },
+        deal: null,
+      }),
+    );
+
+  it("sends a deck, Ready, Leave and the host's moves only while joined to a room that has not dealt", async () => {
+    const r = rig();
+    r.link.start();
+    await r.advance(0);
+    const socket = r.sockets[0]!;
+    socket.onopen?.();
+    r.link.dispatch({ type: "ready", ready: true });
+    expect(socket.sent.filter((text) => text.includes("\"ready\""))).toEqual([]);
+    joined(socket);
+    const face = { heroes: ["01001"], threat: 29, shared: [] };
+    r.link.dispatch({ type: "deck", deck: { heroes: ["01001"] }, face });
+    r.link.dispatch({ type: "ready", ready: true });
+    r.link.dispatch({ type: "leave" });
+    expect(socket.sent.slice(1).map((text) => JSON.parse(text).type)).toEqual(["deck", "ready", "leave"]);
+    expect(JSON.parse(socket.sent[1] ?? "{}")).toMatchObject({ face });
+  });
+
+  it("does not connect again once the room ended the place", async () => {
+    const r = rig();
+    r.link.start();
+    await r.advance(0);
+    const socket = r.sockets[0]!;
+    socket.onopen?.();
+    joined(socket);
+    socket.onmessage?.(JSON.stringify({ type: "refused", reason: "removed" }));
+    expect(r.link.session.ended).toBe("removed");
+    socket.onclose?.();
+    await r.advance(60_000);
+    expect(r.sockets).toHaveLength(1);
+  });
+});

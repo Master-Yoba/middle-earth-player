@@ -125,7 +125,7 @@ describe("openTable", () => {
     await settle();
     const socket = FakeWebSocket.made[0]!;
     socket.onopen?.();
-    const room = { code: copy.room, phase: "over", scenarioId: "a-shadow-of-the-past", difficulty: "Normal", isPublic: false, options: { openHands: false, spectators: false }, seats: [{ seat: 0, publicId: "A".repeat(22), displayName: "Frodo", ready: true, hasDeck: true, connected: true }, { seat: 1, publicId: "B".repeat(22), displayName: "Sam", ready: true, hasDeck: true, connected: true }], spectators: 0, stamp: { engine: copy.active.engineVersion, world: null }, last: copy.entries.length, stopped: null, repair: null, proposal: null };
+    const room = { code: copy.room, phase: "over", scenarioId: "a-shadow-of-the-past", difficulty: "Normal", isPublic: false, options: { openHands: false, spectators: false }, seats: [{ seat: 0, publicId: "A".repeat(22), displayName: "Frodo", ready: true, hasDeck: true, face: null, connected: true }, { seat: 1, publicId: "B".repeat(22), displayName: "Sam", ready: true, hasDeck: true, face: null, connected: true }], spectators: 0, stamp: { engine: copy.active.engineVersion, world: null }, last: copy.entries.length, stopped: null, repair: null, proposal: null };
     socket.onmessage?.({ data: JSON.stringify({ type: "joined", you: { role: "seat", seat: copy.seat, publicId: "B".repeat(22) }, room, deal: copy.deal }) });
     expect(readOnlineGame(r.user, copy.room)).toMatchObject({ state: "over", other: { displayName: "Frodo" } });
   });

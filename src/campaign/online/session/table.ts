@@ -10,7 +10,7 @@ export function emptySession(config: SessionConfig): Session {
   return {
     config, up: false, joined: false, everJoined: false, seat: null, room: null, deal: null, start: null, startN: 0, base: null, entries: [], applied: 0, confirmed: null, shown: null, active: null, stack: [], tail: {},
     pending: null, held: null, resumed: false, rebuilding: false, stamp: "same", replay: null, mismatchAt: null, reported: false, repair: null, copySent: null, setFrom: null, stop: null,
-    mustUpdate: null, faults: [], counter: 0, resumeAt: null,
+    mustUpdate: null, ended: null, faults: [], counter: 0, resumeAt: null,
   };
 }
 

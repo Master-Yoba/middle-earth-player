@@ -1,6 +1,6 @@
 // The online session's state, inputs and effects (docs/architecture.md, Online session). `onlineStep` (step.ts) takes a session, an input and the time, and returns a new session and a list of effects:
 // no clock, no random number and no I/O inside, and nothing here is changed after it is built (a state is kept by reference, as the reducer's are). The link (link.ts) feeds it and applies its effects.
-import type { Base, ClientMessage, Deal, DigestItem, Entry, OpenSpec, RoomView, Seat, ServerMessage, StopReason } from "../protocol/index.ts";
+import type { Base, ClientMessage, Deal, DigestItem, Entry, Face, Json, OpenSpec, RoomView, Seat, ServerMessage, StopReason } from "../protocol/index.ts";
 import type { EngineStep, PlayerIntent, ReduceContext, ScenarioState } from "../../../rules/engine/reduce.ts";
 import type { ExpectedState } from "../../../rules/engine/state-version.ts";
 import type { ActiveScenario } from "../../replay.ts";
@@ -76,6 +76,9 @@ export interface Fault {
   reason?: string;
 }
 
+/** Why the room ended this client's place for good (the room's `refused` before it closes the socket): the link does not connect again. */
+export type EndReason = "removed" | "left" | "closed" | "expired" | "full" | "no_room";
+
 export interface Session {
   config: SessionConfig;
   /** The socket is open. */
@@ -128,6 +131,8 @@ export interface Session {
   stop: StopReason | null;
   /** The room told this client which side must update (`refused` `protocol`). */
   mustUpdate: "app" | "room" | null;
+  /** The room closed this client's place for good: the guest was removed or left, the host closed the table, the room expired, or it has no place for this account. */
+  ended: EndReason | null;
   faults: readonly Fault[];
   /** The count that makes the next message id. */
   counter: number;
@@ -156,6 +161,13 @@ export type Input =
   | { type: "resign" }
   | { type: "reply"; ok: boolean }
   | { type: "option"; option: "openHands" | "spectators"; value: boolean }
+  /** The waiting room (before the deal; ignored once a game is dealt): a seat's deck and what it shows of it, its Ready mark, the host's deal, and the seats' ways out. */
+  | { type: "deck"; deck: Json; face: Face }
+  | { type: "ready"; ready: boolean }
+  | { type: "deal" }
+  | { type: "leave" }
+  | { type: "remove" }
+  | { type: "closeTable" }
   /** The player chose Continue on a table whose replay did not match (the update's mismatch). */
   | { type: "continue" }
   /** The player chose Send report on a table with a fault. */

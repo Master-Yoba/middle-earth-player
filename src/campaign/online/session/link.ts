@@ -118,7 +118,8 @@ export function createLink(deps: LinkDeps): Link {
     cancelPing?.();
     cancelPing = null;
     feed({ type: "closed" });
-    if (!stopped) {
+    // A room that ended this client's place is not asked again.
+    if (!stopped && session.ended === null) {
       retry(reconnectDelay(attempt, deps.random));
       attempt += 1;
     }

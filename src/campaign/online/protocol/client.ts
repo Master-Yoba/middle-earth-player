@@ -2,7 +2,7 @@
 // names `base` was made on that log number: the room accepts it only while that is the log's last number.
 import { z } from "zod";
 
-import { DigestItemsSchema, FaultReportSchema, JsonSchema, MessageIdSchema, OpenSpecSchema, OptionNameSchema, StampSchema } from "./common.ts";
+import { DigestItemsSchema, FaceSchema, FaultReportSchema, JsonSchema, MessageIdSchema, OpenSpecSchema, OptionNameSchema, StampSchema } from "./common.ts";
 import { MAX_BATCH_ITEMS } from "./limits.ts";
 
 const Base = z.int().min(0);
@@ -13,11 +13,17 @@ export const HelloProbeSchema = z.looseObject({ type: z.literal("hello"), protoc
 export const ClientMessageSchema = z.discriminatedUnion("type", [
   /** The first message. `open` is present exactly when the socket's ticket is an `open` ticket. */
   z.strictObject({ type: z.literal("hello"), protocol: z.int(), open: OpenSpecSchema.optional() }),
-  /** A seat's deck (up to `MAX_DECK_BYTES` as JSON). A changed deck clears both Ready marks. */
-  z.strictObject({ type: z.literal("deck"), deck: JsonSchema }),
+  /** A seat's deck (up to `MAX_DECK_BYTES` as JSON) and what it shows of it before the deal. A changed deck clears both Ready marks. */
+  z.strictObject({ type: z.literal("deck"), deck: JsonSchema, face: FaceSchema.optional() }),
   z.strictObject({ type: z.literal("ready"), ready: z.boolean() }),
   /** The host deals when both seats have a deck and are ready. */
   z.strictObject({ type: z.literal("deal") }),
+  /** The guest leaves the waiting room: the seat is free and the socket is closed with `left`. */
+  z.strictObject({ type: z.literal("leave") }),
+  /** The host removes the guest from the waiting room: the seat is free and the guest's socket is closed with `removed`. */
+  z.strictObject({ type: z.literal("remove") }),
+  /** The host closes the waiting room: every socket is closed with `closed` and the room is deleted. */
+  z.strictObject({ type: z.literal("closeTable") }),
   /** The client's last number and `tableDigest` there (null at 0 or when it holds none): the room answers with the entries after it, in pages, or `rewind`. */
   z.strictObject({ type: z.literal("resume"), last: z.int().min(0), digest: z.int().min(0).max(0xffffffff).nullable() }),
   z.strictObject({ type: z.literal("intent"), base: Base, id: MessageIdSchema, intent: JsonSchema }),

@@ -104,8 +104,8 @@ const roomView = (patch: Partial<RoomView> = {}): RoomView => ({
   isPublic: false,
   options: { openHands: false, spectators: false },
   seats: [
-    { seat: 0, publicId: "A".repeat(22), displayName: "Frodo", ready: false, hasDeck: false, connected: true },
-    { seat: 1, publicId: "B".repeat(22), displayName: "Sam", ready: false, hasDeck: false, connected: true },
+    { seat: 0, publicId: "A".repeat(22), displayName: "Frodo", ready: false, hasDeck: false, face: null, connected: true },
+    { seat: 1, publicId: "B".repeat(22), displayName: "Sam", ready: false, hasDeck: false, face: null, connected: true },
   ],
   spectators: 0,
   stamp: { engine: kit.config("x").stamp.engine, world: null },

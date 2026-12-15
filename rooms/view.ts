@@ -36,7 +36,7 @@ export function viewOf(room: RoomState, head: Head): RoomView {
     difficulty: head.difficulty,
     isPublic: head.isPublic,
     options: head.options,
-    seats: head.seats.map((record, at) => ({ seat: at as Seat, publicId: record.publicId, displayName: record.displayName, ready: record.ready, hasDeck: room.decks[at] !== null, connected: seatConnected(room, at as Seat) })),
+    seats: head.seats.map((record, at) => ({ seat: at as Seat, publicId: record.publicId, displayName: record.displayName, ready: record.ready, hasDeck: room.decks[at] !== null, face: record.face, connected: seatConnected(room, at as Seat) })),
     spectators: spectatorCount(room),
     stamp: head.stamp,
     last: room.log.length,

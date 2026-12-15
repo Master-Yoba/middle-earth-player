@@ -1,6 +1,6 @@
 // The room's state, inputs and effects (docs/architecture.md, Room server, The pure room). `step` (step.ts) takes a state and an input and returns a new state and a list of effects; the Durable Object
 // (shell.ts) applies them. Nothing here is changed after it is built: a step makes new objects, as the engine's reducer does.
-import type { Base, CloseReason, Deal, Entry, FaultReportMessage, Json, OpenSpec, Options, ProposalWhat, Seat, ServerMessage, Stamp, StopReason } from "../src/campaign/online/protocol/index.ts";
+import type { Base, CloseReason, Deal, Entry, Face, FaultReportMessage, Json, OpenSpec, Options, ProposalWhat, Seat, ServerMessage, Stamp, StopReason } from "../src/campaign/online/protocol/index.ts";
 
 /** One digest a seat reported for a number. */
 export type Digest = { online: string; table: number } | { refused: true };
@@ -11,6 +11,8 @@ export interface SeatRecord {
   publicId: string;
   displayName: string;
   ready: boolean;
+  /** What this seat shows of its deck before the deal (heroes, starting threat, cards only one player may hold), or null before it sent a deck. */
+  face: Face | null;
   /** The game's `world` hash this seat sent with its first digest. */
   world: string | null;
   /** The newer stamp this seat replayed the log on with every check matching. */

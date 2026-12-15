@@ -86,5 +86,7 @@ export const CLOSE_CODES = {
   not_ready: 4012,
   spectators_off: 4013,
   timeout: 4014,
+  removed: 4015,
+  left: 4016,
 } as const;
 export type CloseReason = keyof typeof CLOSE_CODES;

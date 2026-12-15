@@ -4,6 +4,7 @@
 import { MAX_REPORT_BYTES } from "../protocol/index.ts";
 import { drain, settle } from "./drain.ts";
 import { copyOf, type StoredCopy } from "./copy.ts";
+import { onLobby } from "./lobby.ts";
 import { hello, onContinue, onIntent, onOption, onReply, onResign, onUndo } from "./moves.ts";
 import { onServerMessage } from "./messages.ts";
 import { faultReport } from "./report.ts";
@@ -63,6 +64,13 @@ function route(s: Session, input: Input, now: number): Draft {
       return onContinue(s);
     case "report":
       return onReport(s);
+    case "deck":
+    case "ready":
+    case "deal":
+    case "leave":
+    case "remove":
+    case "closeTable":
+      return onLobby(s, input);
     case "work":
       return drain(draft(s), input.shouldYield);
     case "tick":

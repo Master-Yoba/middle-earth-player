@@ -1,7 +1,7 @@
 // Every message the room sends (docs/architecture.md, Room server, Protocol). JSON text on the wire. A message about a log entry names its number `n`; the client applies an entry once, by number.
 import { z } from "zod";
 
-import { DifficultySchema, EntrySchema, JsonSchema, MessageIdSchema, OptionsSchema, ProposalWhatSchema, PublicIdSchema, RoomCodeSchema, ScenarioIdSchema, SeatSchema, StampSchema } from "./common.ts";
+import { DifficultySchema, EntrySchema, FaceSchema, JsonSchema, MessageIdSchema, OptionsSchema, ProposalWhatSchema, PublicIdSchema, RoomCodeSchema, ScenarioIdSchema, SeatSchema, StampSchema } from "./common.ts";
 import { CLOSE_CODES } from "./limits.ts";
 
 /** Why a message was refused or a socket closed: the words of `CLOSE_CODES` and the reasons of a refused message. */
@@ -34,8 +34,8 @@ export type Refusal = z.infer<typeof RefusalSchema>;
 export const StopReasonSchema = z.enum(["difference", "check", "world"]);
 export type StopReason = z.infer<typeof StopReasonSchema>;
 
-/** A seat as the table shows it. A deck is never sent before the deal: only whether the seat has one. */
-export const SeatViewSchema = z.strictObject({ seat: SeatSchema, publicId: PublicIdSchema, displayName: z.string(), ready: z.boolean(), hasDeck: z.boolean(), connected: z.boolean() });
+/** A seat as the table shows it. A deck is never sent before the deal: only whether the seat has one and its face (the heroes and the threat). */
+export const SeatViewSchema = z.strictObject({ seat: SeatSchema, publicId: PublicIdSchema, displayName: z.string(), ready: z.boolean(), hasDeck: z.boolean(), face: FaceSchema.nullable(), connected: z.boolean() });
 export type SeatView = z.infer<typeof SeatViewSchema>;
 
 export const RepairStageSchema = z.enum(["replay", "state", "check"]);

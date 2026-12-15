@@ -5,4 +5,4 @@ export { canAct, canUndo, continued, seatOf, setFrom, statusOf, type Status } fr
 export { whyNot } from "./moves.ts";
 export { faultReport, type FaultReport } from "./report.ts";
 export { copyOf, type StoredCopy } from "./copy.ts";
-export { STALL_MS, type Effect, type Fault, type Input, type Move, type Result, type Session, type SessionConfig } from "./types.ts";
+export { STALL_MS, type Effect, type EndReason, type Fault, type Input, type Move, type Result, type Session, type SessionConfig } from "./types.ts";

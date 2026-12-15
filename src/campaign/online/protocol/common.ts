@@ -26,6 +26,17 @@ export type Options = z.infer<typeof OptionsSchema>;
 export const OptionNameSchema = z.enum(["openHands", "spectators"]);
 export type OptionName = z.infer<typeof OptionNameSchema>;
 
+/**
+ * What a seat shows of its deck before the deal (docs/architecture.md, Room server, Seats): the heroes, their starting threat and the cards of the deck that only one player may hold. The room stores it and sends it to every connection, never
+ * reads it, and a client reads the other seat's to check the two decks together. The deck itself stays with its seat until the deal.
+ */
+export const FaceSchema = z.strictObject({
+  heroes: z.array(z.string().regex(/^[A-Za-z0-9_-]{1,24}$/)).min(1).max(4),
+  threat: z.int().min(0).max(100),
+  shared: z.array(z.string().regex(/^[A-Za-z0-9_-]{1,24}$/)).max(24),
+});
+export type Face = z.infer<typeof FaceSchema>;
+
 /** What a game replays on: the engine version, and the game's `world` hash (null until both clients sent it and the two agree). */
 export const StampSchema = z.strictObject({ engine: z.int().min(0), world: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/).nullable() });
 export type Stamp = z.infer<typeof StampSchema>;

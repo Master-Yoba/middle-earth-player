@@ -44,7 +44,7 @@ function openRoom(room: RoomState, socket: string, asked: Extract<Connection, { 
   const spec = asked.open;
   if (!spec || asked.seed === null) return dropSocket(room, socket, "bad_message");
   if (room.head) return refuseTicket(room, socket);
-  const host: SeatRecord = { publicId: answer.publicId, displayName: answer.displayName, ready: false, world: null, report: null };
+  const host: SeatRecord = { publicId: answer.publicId, displayName: answer.displayName, ready: false, face: null, world: null, report: null };
   const head: Head = {
     code: asked.code,
     seed: asked.seed,
@@ -105,7 +105,7 @@ function place(room: RoomState, head: Head, socket: string, answer: Extract<Rede
     if (seats[known]?.displayName !== answer.displayName) seats = seats.map((record, at) => (at === known ? { ...record, displayName: answer.displayName } : record));
   } else if (head.phase === "lobby" && head.seats.length < 2) {
     seat = 1;
-    seats = [...seats, { publicId: answer.publicId, displayName: answer.displayName, ready: false, world: null, report: null }];
+    seats = [...seats, { publicId: answer.publicId, displayName: answer.displayName, ready: false, face: null, world: null, report: null }];
   } else if (!head.options.spectators || spectatorCount(state) >= MAX_SPECTATORS) {
     const refused = dropSocket(state, socket, "full");
     return { room: refused.room, effects: [...effects, ...refused.effects] };

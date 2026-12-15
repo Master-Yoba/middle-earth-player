@@ -5,10 +5,11 @@ import { isContinued } from "../../replay.ts";
 
 import { whyNot } from "./moves.ts";
 import { caughtUp } from "./table.ts";
-import type { Session } from "./types.ts";
+import type { EndReason, Session } from "./types.ts";
 
 /** What the dock says about the session. `waiting` is a newer build that replayed the log and waits for the other player to update (the dock names the player: `waitingFor`). */
 export type Status =
+  | { kind: "ended"; reason: EndReason }
   | { kind: "connecting" }
   | { kind: "disconnected" }
   | { kind: "lobby" }
@@ -22,6 +23,7 @@ export type Status =
   | { kind: "over" };
 
 export function statusOf(s: Session): Status {
+  if (s.ended !== null) return { kind: "ended", reason: s.ended };
   if (s.stop !== null) return { kind: "stopped", reason: s.stop };
   if (s.stamp === "older" || s.mustUpdate !== null) return { kind: "update" };
   if (!s.up || !s.joined) return { kind: s.everJoined ? "disconnected" : "connecting" };

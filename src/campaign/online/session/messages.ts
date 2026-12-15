@@ -6,7 +6,7 @@ import { openBase } from "./base.ts";
 import { digestsOf } from "./engine.ts";
 import { drain } from "./drain.ts";
 import { fault, heldOf, rebuild, sameDeal, startOver } from "./table.ts";
-import type { Draft, Session } from "./types.ts";
+import type { Draft, EndReason, Session } from "./types.ts";
 
 /** Entries read at once, in the step that received them; a longer run waits for the frame slices. */
 const INLINE = 8;
@@ -107,6 +107,8 @@ function onEntry(s: Session, entry: Entry, now: number): Draft {
 
 function onRefused(s: Session, message: Extract<ServerMessage, { type: "refused" }>, now: number): Draft {
   if (message.reason === "protocol") return draft({ ...s, mustUpdate: message.update ?? "app" });
+  // The room ended this client's place: the socket closes next, and the link does not connect again.
+  if (isEnd(message.reason)) return draft({ ...s, ended: message.reason });
   if (message.id && s.pending?.ids.includes(message.id)) {
     const cleared: Session = { ...s, pending: null, held: s.applied };
     const note = { type: "notice" as const, text: `The room refused the move (${message.reason})` };
@@ -121,6 +123,9 @@ function onRefused(s: Session, message: Extract<ServerMessage, { type: "refused"
   if (s.copySent && (message.reason === "too_big" || message.reason === "bad_state")) return draft(fault({ ...s, stop: "difference" }, { kind: "stopped", n: s.copySent.n, reason: message.reason }));
   return draft(s);
 }
+
+const END_REASONS: readonly string[] = ["removed", "left", "closed", "expired", "full", "no_room"];
+const isEnd = (reason: string): reason is EndReason => END_REASONS.includes(reason);
 
 function onRepair(s: Session, message: Extract<ServerMessage, { type: "repair" }>, now: number): Draft {
   if (message.stage === "replay") {

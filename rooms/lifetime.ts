@@ -36,7 +36,7 @@ function dropStale(room: RoomState, now: number): Result {
 }
 
 /** Closes every socket, forgets everything the room stored and deletes its row. */
-function destroy(room: RoomState, reason: CloseReason): Result {
+export function destroy(room: RoomState, reason: CloseReason): Result {
   const code = room.head?.code;
   let state = room;
   const effects: Effect[] = [];

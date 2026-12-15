@@ -74,7 +74,8 @@ async function step(page: Page, mine: boolean): Promise<boolean> {
   // The dock's first other answer by its key (1): it declines (Do not engage, Leave undefended); the first press arms it and the second sends it. A window whose first answer cannot go yet (Defend with no card chosen) takes the second.
   if (!mine) return false;
   // A pick among cards: the list shows the choices as rows, and the next step picks the first.
-  if (await has(page, "sheet-list")) {
+  const declines = /Leave undefended|Do not engage/.test(await dockOf(page));
+  if (!declines && (await has(page, "sheet-list"))) {
     await page.locator('[data-testid="sheet-list"]').click({ timeout: 2000 }).catch(() => undefined);
     await page.waitForTimeout(700);
     return true;
@@ -208,6 +209,8 @@ export default async function (app: App, log?: { notice: (line: string) => void 
     for (const [who, page] of [["host", hostPage], ["guest", back]] as const) say(`${who} at the table: gate ${await has(page, "quest-advance")}; ${await barOf(page)} | ${await dockOf(page)}`);
     for (const page of [hostPage, back]) if (await has(page, "quest-advance")) await passGate(page);
     await hostPage.waitForTimeout(800);
+    // The reopened table catches up with the room before a move can go.
+    await hostPage.waitForFunction(() => !/Catching up/.test(document.querySelector('[data-testid="dock"]')?.textContent ?? ""), undefined, { timeout: 30000 });
     await app.tap(hostPage, "table-menu");
     await app.tap(hostPage, "resign-open");
     await hostPage.waitForTimeout(1500);

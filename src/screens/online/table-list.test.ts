@@ -25,4 +25,9 @@ describe("the Online tables rows", () => {
     const rows = tableRows([room({ code: "C".repeat(22), updatedAt: 50 }), room({ updatedAt: 1 })], [game({ turn: "mine" }), game({ roomCode: "D".repeat(22), state: "over", updatedAt: 99 })]);
     expect(rows.map((row) => row.line)).toEqual(["Your turn", "Finished", "Waiting for Frodo"]);
   });
+
+  it("lists a game the device saw end as Finished while the server's table still plays", () => {
+    expect(tableRows([room({})], [game({ state: "over", turn: "mine" })])[0]).toMatchObject({ line: "Finished", mine: false });
+    expect(tableRows([room({})], [game({ state: "stopped" })])[0]).toMatchObject({ line: "Stopped" });
+  });
 });

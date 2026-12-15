@@ -30,7 +30,9 @@ export function tableRows(rooms: readonly TableRow[], games: readonly OnlineGame
   const rows: TableListRow[] = rooms.map((room) => {
     const game = held.get(room.code);
     const other = room.other?.displayName ?? game?.other?.displayName ?? null;
-    const state = room.state === "playing" ? "playing" : room.state === "closed" ? (game?.state ?? "over") : "lobby";
+    // The room stays playing until a resign is agreed, so a game this device saw end (or stop) is listed by its own row.
+    const ended = game?.state === "over" || game?.state === "stopped" ? game.state : null;
+    const state = room.state === "playing" ? (ended ?? "playing") : room.state === "closed" ? (game?.state ?? "over") : "lobby";
     return { code: room.code, scenarioId: room.scenarioId, other, ...lineOf(state, game?.turn ?? null, other), updatedAt: room.updatedAt };
   });
   const listed = new Set(rooms.map((room) => room.code));

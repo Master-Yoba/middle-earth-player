@@ -237,7 +237,7 @@ The web app's `connect-src` gains the room server (`scripts/webapp/site.ts`). Ex
 
 ## 8. Online session in the app
 
-Built: the module, its room double and the ordering-fault shards (`docs/architecture.md`, Online session). Open: the fault report has no route to the room, the stored copy is not written to `user.db`, and the ticket request is section 9's. A session module beside `src/campaign/session.ts` that plays one game against a room.
+Built: the module, its room double and the ordering-fault shards (`docs/architecture.md`, Online session). Section 9's plumbing took the rest: the fault report route, the stored copy in `user.db` and the ticket request. A session module beside `src/campaign/session.ts` that plays one game against a room.
 
 - **The room's log is the truth.** The device keeps a copy to open the table fast. An intent is written to the copy when the room has accepted it, never before. On resume the session drops what the room does not hold.
 - **My seat.** The session knows which seat is the player's. The table offers intents only in that seat's windows. The peek shows only that seat's hand (section 9, Table).
@@ -254,7 +254,7 @@ Exit: a test plays two sessions against a room double through a refused move, a 
 
 ## 9. A private table, from briefing to result
 
-Not built. The first step two people can play, on every platform.
+The first step two people can play, on every platform. The plumbing is built and off (the store, the socket opener, the table's copy in `user.db`, the account client's calls, the sign-in's return place, the desktop policy and the fault report route); the screens below are not built.
 
 - **Briefing.** The standalone briefing's seat choice gains Online beside True solo and Two-handed (`docs/brief.md`, Screens). With Online the host picks the difficulty, one deck, public or private and the table options, then Open table.
 - **Sign-in sheet.** A signed-out player gets it here, then returns to the briefing with every choice kept. The first time, the display name.

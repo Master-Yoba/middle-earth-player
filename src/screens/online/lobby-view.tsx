@@ -23,8 +23,10 @@ import { goBack } from "../nav/go-back";
 import { InvitePanel } from "./invite-panel";
 import { LobbyBar, TableControls } from "./lobby-bar";
 import { chosenDeck, rememberDeck } from "./chosen";
+import { DeckSheet } from "./deck-sheet";
+import { deckRows } from "./deck-view";
 import { SeatTile } from "./seat-tile";
-import { DECK_TITLE, DROPPED_LINE, READY_NOTE } from "./words";
+import { DECK_TITLE, DROPPED_LINE, OPEN_HANDS_LOBBY_LINE, READY_NOTE } from "./words";
 
 const NO_FACES = new Map();
 
@@ -41,6 +43,8 @@ export function LobbyView({ store, code, room, seat, dropped }: Props) {
   const remembered = chosenDeck(code);
   const [deckId, setDeckId] = useState<string | null>(remembered?.deckId ?? null);
   const [ringBearer, setRingBearer] = useState<string | null>(remembered?.ringBearer ?? null);
+  const [reading, setReading] = useState(false);
+  const openHands = room.options.openHands;
   const host = seat === 0;
   const difficulty: Difficulty = difficultyOfRoom(room.difficulty);
 
@@ -66,7 +70,7 @@ export function LobbyView({ store, code, room, seat, dropped }: Props) {
   const send = useEffectEvent(() => {
     if (!deck || !world || seat === null) return;
     rememberDeck(code, deckId, host ? ringBearer : null);
-    store.dispatch({ type: "deck", deck: jsonOf(deck), face: faceOf(world, seat, deck) });
+    store.dispatch({ type: "deck", deck: jsonOf(deck), face: faceOf(world, seat, deck, openHands) });
   });
   useEffect(() => {
     if (sendKey !== null) send();
@@ -89,6 +93,9 @@ export function LobbyView({ store, code, room, seat, dropped }: Props) {
   } as const;
   const facts = world ? scenarioFacts(world, difficulty, "standalone") : null;
   const mineLine = seat === null ? null : lobby.seats[seat];
+  // The other player's deck, readable while the table has Open hands on and their face lists it.
+  const theirs = openHands && seat !== null ? (lobby.seats[seat === 0 ? 1 : 0] ?? null) : null;
+  const theirDeck = theirs?.face?.cards && world ? deckRows(theirs.face, (code) => world.cards.get(code)) : null;
 
   return (
     <BriefingScreen
@@ -103,9 +110,14 @@ export function LobbyView({ store, code, room, seat, dropped }: Props) {
       ) : null}
       <Section title="Table" className="mt-4" />
       <View className="gap-2" testID="online-seats">
-        <SeatTile line={lobby.seats[0]} index={0} heroes={heroesOf(0)} />
-        <SeatTile line={lobby.seats[1]} index={1} heroes={heroesOf(1)} />
+        <SeatTile line={lobby.seats[0]} index={0} heroes={heroesOf(0)} {...(theirs && theirDeck && theirs.seat === 0 ? { onReadDeck: () => setReading(true) } : {})} />
+        <SeatTile line={lobby.seats[1]} index={1} heroes={heroesOf(1)} {...(theirs && theirDeck && theirs.seat === 1 ? { onReadDeck: () => setReading(true) } : {})} />
       </View>
+      {openHands ? (
+        <Label tone="muted" testID="online-open-hands-line" className="mt-2">
+          {OPEN_HANDS_LOBBY_LINE}
+        </Label>
+      ) : null}
       {host && lobby.seats[1] === null ? <InvitePanel code={code} /> : null}
       {seat !== null ? (
         <Label tone="muted" testID="online-ready-note" className="mt-2">
@@ -142,6 +154,7 @@ export function LobbyView({ store, code, room, seat, dropped }: Props) {
         </>
       ) : null}
       {host && lobby.seats[1] !== null ? <InvitePanel code={code} /> : null}
+      {reading && theirs && theirDeck ? <DeckSheet name={theirs.name} heroes={theirDeck.heroes} deck={theirDeck.deck} count={theirDeck.count} onClose={() => setReading(false)} /> : null}
       <TableControls store={store} host={host} guestName={lobby.seats[1]?.name ?? null} hasGuest={lobby.seats[1] !== null} seated={seat !== null} />
     </BriefingScreen>
   );

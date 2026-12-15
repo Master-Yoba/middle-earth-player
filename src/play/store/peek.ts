@@ -56,12 +56,12 @@ export type PeekWords = { text: string; back: string };
 
 /**
  * The banner over the canvas while peeking, and its way back; null when the table shows the acting seat. At an online table (`home`, the player's seat, and the seats' names) it names the other player and
- * the way back is the player's own area.
+ * the way back is the player's own area; while the table's Open hands option is on (`openHands`) the banner says so, since the peek then shows their hand.
  */
-export function peekWords(game: ScenarioState, viewed: number | null, home?: number | null, names?: readonly string[]): PeekWords | null {
+export function peekWords(game: ScenarioState, viewed: number | null, home?: number | null, names?: readonly string[], openHands?: boolean): PeekWords | null {
   const seat = peekSeat(game, viewed, home);
   if (seat == null) return null;
-  if (home != null) return { text: `Viewing ${names?.[seat] ?? `Player ${seat + 1}`}'s area`, back: "Back to your area" };
+  if (home != null) return { text: `Viewing ${names?.[seat] ?? `Player ${seat + 1}`}'s area${openHands ? " \u00B7 Open hands" : ""}`, back: "Back to your area" };
   const acting = actingSeat(game);
   const out = game.seats[seat]?.eliminated === true;
   return { text: out ? `Player ${seat + 1} is out of the game` : `Viewing Player ${seat + 1} · Player ${acting + 1} is acting`, back: `Back to Player ${acting + 1}` };

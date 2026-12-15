@@ -8,7 +8,7 @@ import type { OnlineSnapshot, OnlineStore } from "../../campaign/online";
 import { TextButton } from "../kit/chrome";
 import { Text } from "../../ui/text";
 import { useStoreValue } from "./use-store-value";
-import { REPORT_BUTTON, REPORT_SENT, REPORT_TOO_LARGE, RELOAD_BUTTON, STATUS_CONTINUE, statusLine } from "./words";
+import { HANDS_OPEN_MARK, REPORT_BUTTON, REPORT_SENT, REPORT_TOO_LARGE, RELOAD_BUTTON, STATUS_CONTINUE, statusLine } from "./words";
 
 const WEB = Platform.OS === "web";
 
@@ -30,7 +30,8 @@ function Line({ children, testID, danger }: { children: string; testID: string; 
   );
 }
 
-export function OnlineOverlay({ store }: { store: OnlineStore }) {
+/** `handsOpen`: the table's Open hands option is on and the table is not peeking (the peek's banner says it then): a quiet line says the hands are open when the connection has nothing to say. */
+export function OnlineOverlay({ store, handsOpen }: { store: OnlineStore; handsOpen: boolean }) {
   const insets = useSafeAreaInsets();
   const status = useStoreValue(store, statusOf);
   const seat = useStoreValue(store, seatOf);
@@ -51,7 +52,11 @@ export function OnlineOverlay({ store }: { store: OnlineStore }) {
         <Line testID="online-status" danger={DANGER.has(status.kind)}>
           {line}
         </Line>
-      ) : notice ? <Line testID="online-notice">{notice}</Line> : null}
+      ) : notice ? (
+        <Line testID="online-notice">{notice}</Line>
+      ) : handsOpen ? (
+        <Line testID="online-hands-mark">{HANDS_OPEN_MARK}</Line>
+      ) : null}
       {status.kind === "update" && WEB ? <TextButton testID="online-reload" label={RELOAD_BUTTON} tone="accent" onPress={() => globalThis.location?.reload()} /> : null}
       {status.kind === "mismatch" ? <TextButton testID="online-continue" label={STATUS_CONTINUE} tone="accent" onPress={() => store.dispatch({ type: "continue" })} /> : null}
       {reportable && status.kind !== "stopped" ? (

@@ -37,8 +37,8 @@ export function usePeek(store: TableStore): PeekView {
   // At an online table the seat that stands where the acting seat does is the player's own (`mySeat`).
   const viewed = useStore(store, (state) => peekSeat(state.game, state.viewedSeat, state.mySeat));
   const acting = useStore(store, (state) => state.mySeat ?? actingSeat(state.game));
-  const text = useStore(store, (state) => peekWords(state.game, state.viewedSeat, state.mySeat, state.seatNames)?.text ?? null);
-  const backText = useStore(store, (state) => peekWords(state.game, state.viewedSeat, state.mySeat, state.seatNames)?.back ?? null);
+  const text = useStore(store, (state) => peekWords(state.game, state.viewedSeat, state.mySeat, state.seatNames, state.openHands)?.text ?? null);
+  const backText = useStore(store, (state) => peekWords(state.game, state.viewedSeat, state.mySeat, state.seatNames, state.openHands)?.back ?? null);
   const words = useMemo((): PeekWords | null => (text != null && backText != null ? { text, back: backText } : null), [text, backText]);
   const tap = useCallback(
     (seat: number): boolean => {

@@ -14,6 +14,12 @@ import {
   RESIGN_AGREE,
   RESIGN_KEEP,
   RESIGN_WITHDRAW,
+  HANDS_AGREE,
+  HANDS_ASKED_NOTE,
+  HANDS_KEEP,
+  HANDS_WITHDRAW,
+  handsAsked,
+  handsWaiting,
   STOPPED_ALONE_NOTE,
   STOPPED_ALONE_WORLD_NOTE,
   STOPPED_PLAIN,
@@ -30,9 +36,17 @@ const KEEP: DockButton = { label: RESIGN_KEEP, action: { kind: "close" }, arm: f
 const AGREE: DockButton = { label: RESIGN_AGREE, action: { kind: "close" }, arm: true, armed: "Tap again: the game ends as a loss", testID: "online-resign-agree" };
 const WITHDRAW: DockButton = { label: RESIGN_WITHDRAW, action: { kind: "close" }, arm: false, testID: "online-resign-withdraw" };
 
-/** The dock's request, or null when no Resign is open. `proposal.seat` is the seat that asked; `reply(ok)` sends the answer, and `ok` false from the asker takes the request back. */
-export function requestOf(proposal: { seat: number; what: { kind: string } } | null, seat: number | null, name: string, reply: (ok: boolean) => void): OnlineRequest | null {
-  if (!proposal || proposal.what.kind !== "resign" || seat === null) return null;
+const HANDS_KEEP_BUTTON: DockButton = { label: HANDS_KEEP, action: { kind: "close" }, arm: false, testID: "online-hands-keep" };
+const HANDS_AGREE_BUTTON: DockButton = { label: HANDS_AGREE, action: { kind: "close" }, arm: false, testID: "online-hands-agree" };
+const HANDS_WITHDRAW_BUTTON: DockButton = { label: HANDS_WITHDRAW, action: { kind: "close" }, arm: false, testID: "online-hands-withdraw" };
+
+/** The dock's request, or null when no Resign or Open hands request is open. `proposal.seat` is the seat that asked; `reply(ok)` sends the answer, and `ok` false from the asker takes the request back. Only a request that shows more is ever open: turning Open hands off applies at once. */
+export function requestOf(proposal: { seat: number; what: { kind: string; option?: string } } | null, seat: number | null, name: string, reply: (ok: boolean) => void): OnlineRequest | null {
+  if (!proposal || seat === null || (proposal.what.kind !== "resign" && !(proposal.what.kind === "option" && proposal.what.option === "openHands"))) return null;
+  if (proposal.what.kind === "option") {
+    if (proposal.seat === seat) return { title: handsWaiting(name), primary: null, secondary: [HANDS_WITHDRAW_BUTTON], answer: () => reply(false) };
+    return { title: handsAsked(name), note: HANDS_ASKED_NOTE, primary: HANDS_KEEP_BUTTON, secondary: [HANDS_AGREE_BUTTON], answer: (button) => reply(button.testID === HANDS_AGREE_BUTTON.testID) };
+  }
   if (proposal.seat === seat) return { title: resignWaiting(name), primary: null, secondary: [WITHDRAW], answer: () => reply(false) };
   return { title: resignAsked(name), primary: KEEP, secondary: [AGREE], answer: (button) => reply(button.testID === AGREE.testID) };
 }

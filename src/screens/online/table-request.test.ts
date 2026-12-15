@@ -25,6 +25,23 @@ describe("requestOf", () => {
     expect(sent).toEqual([false]);
   });
 
+  it("offers a request to turn on Open hands with Keep hands closed first and Agree second, and shows the asker a Withdraw", () => {
+    const sent: boolean[] = [];
+    const asked = requestOf({ seat: 0, what: { kind: "option", option: "openHands" } }, 1, "Anna", (ok) => sent.push(ok));
+    expect(asked?.title).toBe("Anna asks to turn on Open hands.");
+    expect(asked?.note).toBe("You would each see the other's hand.");
+    expect(asked?.primary?.label).toBe("Keep hands closed");
+    expect(asked?.secondary.map((button) => [button.label, button.arm])).toEqual([["Agree", false]]);
+    asked?.answer(asked.primary!);
+    asked?.answer(asked.secondary[0]!);
+    const own = requestOf({ seat: 1, what: { kind: "option", option: "openHands" } }, 1, "Anna", (ok) => sent.push(ok));
+    expect(own?.title).toBe("Waiting for Anna to agree to Open hands.");
+    expect(own?.primary).toBeNull();
+    own?.answer(own.secondary[0]!);
+    expect(sent).toEqual([false, true, false]);
+    expect(requestOf({ seat: 0, what: { kind: "option", option: "spectators" } }, 1, "Anna", () => undefined)).toBeNull();
+  });
+
   it("is none for another proposal, no proposal or a spectator", () => {
     expect(requestOf({ seat: 0, what: { kind: "option" } }, 1, "Anna", () => undefined)).toBeNull();
     expect(requestOf(null, 1, "Anna", () => undefined)).toBeNull();

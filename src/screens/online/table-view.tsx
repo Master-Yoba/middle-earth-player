@@ -20,7 +20,7 @@ import { LeaveSheet } from "./leave-sheet";
 import { useSeatFlow } from "./use-seat-flow";
 import { OnlineOverlay } from "./table-overlay";
 import { onlineTableStore, openedOf } from "./table-store";
-import { canActOf, roomOf, seatOfSnapshot, shownOf, useStoreValue, whyNotOf } from "./use-store-value";
+import { canActOf, openHandsOf, roomOf, seatOfSnapshot, shownOf, useStoreValue, whyNotOf } from "./use-store-value";
 import { requestOf } from "./table-request";
 import { TABLE_BACK, resignWords } from "./words";
 
@@ -52,6 +52,8 @@ function DealtTable({ store, table, opened, code }: { store: OnlineStore; table:
   const stuck = !canAct && whyNot !== null && !PASSING.has(whyNot) ? whyNot : null;
   const line = dockLine({ game, watching, seatNames, stuck });
   const flow = useSeatFlow(store, line, other);
+  const openHands = useStoreValue(store, openHandsOf);
+  const peeking = useStore(table, (state) => state.viewedSeat != null);
   const nav: TableNav = {
     backLabel: TABLE_BACK,
     backAccessibilityLabel: "Back to the scenarios",
@@ -59,16 +61,17 @@ function DealtTable({ store, table, opened, code }: { store: OnlineStore; table:
     outcome: { pathname: "/online/result/[code]", params: { code } },
     booklet: campaign ? bookletOf(campaign.id, scenarioId) : null,
     online: true,
+    hands: openHands,
     leave: flow.leave,
   };
   const room = useStoreValue(store, roomOf);
   const request = requestOf(room?.proposal ?? null, seat, other, (reply) => store.dispatch({ type: "reply", ok: reply })) ?? flow.request;
-  const online: OnlineBits = { line, resign: resignWords(other), request };
+  const online: OnlineBits = { line, resign: resignWords(other), request, hands: () => store.dispatch({ type: "option", option: "openHands", value: !openHands }) };
   return (
     <>
       <TableMusic store={table} />
       <TableView session={opened} store={table} clock={clock} nav={nav} intents={() => store.session.active?.intents ?? null} online={online} />
-      <OnlineOverlay store={store} />
+      <OnlineOverlay store={store} handsOpen={openHands && !peeking} />
       <LeaveSheet open={flow.sheet.open} name={flow.sheet.name} canGive={flow.sheet.canGive} onBack={flow.sheet.back} onGive={flow.sheet.give} onStay={flow.sheet.stay} />
     </>
   );

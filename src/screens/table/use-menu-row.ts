@@ -16,8 +16,8 @@ export const LOCAL_RESIGN: ResignWords = { title: "Resign this scenario?", body:
 
 type Setters = { closeMenu: () => void; setReading: (reading: Reading) => void; clearPreview: () => void; showSetup: () => void };
 
-/** `ask` opens the app's own question for Resign (an online table's); without it the platform's alert asks. */
-export function useMenuRow(store: TableStore, nav: TableNav, set: Setters, resign: ResignWords, ask?: () => void) {
+/** `ask` opens the app's own question for Resign (an online table's); without it the platform's alert asks. `hands` asks to change the table's Open hands option (an online table's). */
+export function useMenuRow(store: TableStore, nav: TableNav, set: Setters, resign: ResignWords, ask?: () => void, hands?: () => void) {
   const router = useRouter();
   const { closeMenu, setReading, clearPreview, showSetup } = set;
   return useCallback(
@@ -44,6 +44,9 @@ export function useMenuRow(store: TableStore, nav: TableNav, set: Setters, resig
           clearPreview();
           showSetup();
           return;
+        case "hands":
+          hands?.();
+          return;
         case "resign":
           // Asked first: a resigned scenario is lost and its outcome opens.
           if (ask) {
@@ -61,6 +64,6 @@ export function useMenuRow(store: TableStore, nav: TableNav, set: Setters, resig
         }
       }
     },
-    [router, nav, store, closeMenu, setReading, clearPreview, showSetup, resign, ask],
+    [router, nav, store, closeMenu, setReading, clearPreview, showSetup, resign, ask, hands],
   );
 }

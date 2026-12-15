@@ -20,6 +20,18 @@ describe("table menu rows", () => {
     expect(byId("resign")?.accessibilityHint).toMatch(/other player agrees/);
   });
 
+  it("adds the Open hands row only on an online table, worded for the option as it is now", () => {
+    const rows = (hands?: boolean) => menuItems({ backLabel: "Scenarios", backAccessibilityLabel: "Back", online: true, ...(hands === undefined ? {} : { hands }) });
+    expect(menuItems({ backLabel: "Path", backAccessibilityLabel: "" }).some((row) => row.id === "hands")).toBe(false);
+    expect(rows().some((row) => row.id === "hands")).toBe(false);
+    const off = rows(false).find((row) => row.id === "hands");
+    expect([off?.label, off?.testID]).toEqual(["Turn on Open hands", "hands-open"]);
+    expect(off?.accessibilityHint).toMatch(/Asks the other player/);
+    expect(rows(true).find((row) => row.id === "hands")?.label).toBe("Turn off Open hands");
+    const ids = rows(false).map((row) => row.id);
+    expect(ids.indexOf("hands")).toBe(ids.indexOf("resign") - 1);
+  });
+
   it("leaves out the rows a game has nothing behind: no Booklet and no Setup card for a cycle's scenario on Normal", () => {
     const rows = menuItems({ backLabel: "Scenarios", backAccessibilityLabel: "Back to the scenarios" }, ["booklet", "setup"]);
     expect(rows.map((row) => row.id)).toEqual(["log", "rules", "stops", "settings", "debug", "resign", "leave"]);

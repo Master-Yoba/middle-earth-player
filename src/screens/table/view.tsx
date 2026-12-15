@@ -87,6 +87,8 @@ export type TableNav = {
   booklet: { id: string; page?: string } | null;
   // An online table (src/play/chrome/table-menu-items.ts, MenuNav).
   online?: true;
+  // An online table: the Open hands option as it is now, for the menu's row that asks to change it.
+  hands?: boolean;
   // What Back and the menu's Leave do instead of going back at once: an online table in play asks first (src/screens/online/leave-sheet.tsx).
   leave?: () => void;
 };
@@ -112,7 +114,7 @@ export type OnlineRequest = {
 };
 
 /** What an online table adds (src/screens/online/table-view.tsx): the dock's one line while the player cannot decide (the other player's decision, or why no move can go), the Resign question of the menu, and a request of a Resign that waits for an answer. */
-export type OnlineBits = { line: string | null; resign: ResignWords; request: OnlineRequest | null };
+export type OnlineBits = { line: string | null; resign: ResignWords; request: OnlineRequest | null; hands: () => void };
 
 // The dock with nothing to press: the line stands in its title.
 const NO_DOCK: Dock = { primary: null, why: null, secondary: [], single: false };
@@ -200,7 +202,7 @@ export function TableView({ session, store, clock, nav, intents, online }: { ses
   // A menu row closes the menu and then acts (use-menu-row.ts).
   const [resigning, setResigning] = useState(false);
   const leaveTable = nav.leave ?? (() => goBack(router, nav.back));
-  const onMenuRow = useMenuRow(store, nav, { closeMenu: () => setMenuOpen(false), setReading, clearPreview: () => setPreview(null), showSetup: () => setListed("setup") }, online?.resign ?? LOCAL_RESIGN, online ? () => setResigning(true) : undefined);
+  const onMenuRow = useMenuRow(store, nav, { closeMenu: () => setMenuOpen(false), setReading, clearPreview: () => setPreview(null), showSetup: () => setListed("setup") }, online?.resign ?? LOCAL_RESIGN, online ? () => setResigning(true) : undefined, online?.hands);
   const onOutcome = useCallback(() => router.replace(nav.outcome), [router, nav]);
   // The printed facts, the preview opener, the pile taps, the Heading dial and the Island Map chip (use-table-wiring.ts).
   const { facts, success, onPreview, onPile, headingDial, island } = useTableWiring({ store, ctx, game, setReading, setPreview });

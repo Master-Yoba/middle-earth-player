@@ -5,14 +5,15 @@ import { View } from "react-native";
 import type { SeatLine } from "../../campaign/online";
 import { HeroTrio } from "../art/hero-trio";
 import type { HeroFace } from "../art/hero-tile";
-import { Label } from "../kit/chrome";
+import { Label, TextButton } from "../kit/chrome";
 import { rowSurface } from "../../ui/surfaces";
 import { Text } from "../../ui/text";
 import { useTableTokens } from "../../ui/use-table-tokens";
 import { PlayerName } from "./player-name";
-import { FREE_SEAT, HOST_MARK, YOU_MARK, seatState, threatLine } from "./words";
+import { FREE_SEAT, HOST_MARK, READ_DECK, YOU_MARK, readDeckHint, seatState, threatLine } from "./words";
 
-export function SeatTile({ line, index, heroes }: { line: SeatLine | null; index: 0 | 1; heroes: readonly HeroFace[] }) {
+/** `onReadDeck` is given for the other player's seat at an Open hands table once their deck is in: a button that opens the deck sheet. */
+export function SeatTile({ line, index, heroes, onReadDeck }: { line: SeatLine | null; index: 0 | 1; heroes: readonly HeroFace[]; onReadDeck?: () => void }) {
   const t = useTableTokens();
   if (line === null) {
     return (
@@ -37,6 +38,11 @@ export function SeatTile({ line, index, heroes }: { line: SeatLine | null; index
         )}
         <Label tone="muted">{marks}</Label>
         {line.face ? <Label tone="muted">{threatLine(line.face.threat)}</Label> : null}
+        {onReadDeck ? (
+          <View className="items-start">
+            <TextButton testID={`online-seat-${index}-read-deck`} label={READ_DECK} accessibilityHint={readDeckHint(line.name)} tone="accent" onPress={onReadDeck} />
+          </View>
+        ) : null}
       </View>
       <Label tone={line.ready ? "bone" : "muted"} testID={`online-seat-${index}-state`}>
         {seatState(line)}

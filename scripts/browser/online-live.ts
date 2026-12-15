@@ -89,8 +89,8 @@ export async function step(page: Page, mine: boolean): Promise<boolean> {
 /** Two players at a dealt table: the host's page (in `app.context`) and the guest's (in `second`), both at the table's size, and the invite link. */
 export type Table = { hostPage: Page; guestPage: Page; second: BrowserContext; link: string; host: Player; guest: Player; tamper: { on: boolean; away: string | null } };
 
-/** The options of a table: the app's theme for each player, and whether the guest's digests can be spoiled on the wire (`tamper.on`), which makes the two devices differ as a build with other rules would. */
-export type TableOptions = { shots?: boolean; host?: Scheme; guest?: Scheme };
+/** The options of a table: the app's theme for each player, `openHands` (the host turns the briefing's Open hands switch on), `stage` (called with the page at the briefing's switch, the host's waiting room and the guest's), and whether the guest's digests can be spoiled on the wire (`tamper.on`), which makes the two devices differ as a build with other rules would. */
+export type TableOptions = { shots?: boolean; host?: Scheme; guest?: Scheme; openHands?: boolean; stage?: (stage: "briefing" | "host-lobby" | "guest-lobby", page: Page) => Promise<void> };
 
 const flip = (hex: string): string => `${hex[0] === "0" ? "1" : "0"}${hex.slice(1)}`;
 
@@ -135,6 +135,8 @@ export async function startTable(app: App, say: (line: string) => void, names: r
   hostPage.on("dialog", (dialog) => void dialog.accept());
   await app.tap(hostPage, "seats-online");
   if (shots) await app.shot(hostPage, "00-briefing-online");
+  if (options.openHands) await app.tap(hostPage, "online-open-hands");
+  await options.stage?.("briefing", hostPage);
   await app.tap(hostPage, "deck-pick-0-stealth-and-steadfastness");
   await app.tap(hostPage, "ringbearer-141001");
   await app.tap(hostPage, "difficulty-easy");
@@ -146,6 +148,7 @@ export async function startTable(app: App, say: (line: string) => void, names: r
   const link = (await hostPage.locator('[data-testid="online-invite-link"]').innerText()).trim();
   say(`invite ${link}`);
   if (shots) await app.shot(hostPage, "01-host-lobby");
+  await options.stage?.("host-lobby", hostPage);
 
   const second = await app.browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: "light" });
   await signIn(second, app.base, guest);
@@ -172,6 +175,7 @@ export async function startTable(app: App, say: (line: string) => void, names: r
   await app.tap(guestPage, "online-ready");
   await app.tap(hostPage, "online-ready");
   if (shots) await app.shot(guestPage, "02-guest-lobby");
+  await options.stage?.("guest-lobby", guestPage);
   await app.tap(hostPage, "online-deal");
 
   await hostPage.setViewportSize({ width: 844, height: 390 });

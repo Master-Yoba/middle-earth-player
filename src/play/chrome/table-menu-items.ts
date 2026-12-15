@@ -6,10 +6,10 @@ import { setAsideLabel, setAsideSaid } from "../words/list.ts";
 import { OFFER_LINK_HINT, offerLinkLabel, offerTitle } from "../../ui/update/offer.ts";
 
 /** What the menu needs of the table's navigation: the word the table's back control names the screen it leads to. */
-// `online`: an online table, whose Leave row only goes back (the game stays open for both players) and whose Resign is a request the other player must agree to.
-export type MenuNav = { backLabel: string; backAccessibilityLabel: string; online?: true };
+// `online`: an online table, whose Leave row only goes back (the game stays open for both players) and whose Resign is a request the other player must agree to. `hands` (online only): the table's Open hands option as it is now; it adds the row that asks to change it.
+export type MenuNav = { backLabel: string; backAccessibilityLabel: string; online?: true; hands?: boolean };
 
-export type MenuItemId = "update" | "leave" | "log" | "setAside" | "rules" | "booklet" | "setup" | "stops" | "settings" | "debug" | "resign";
+export type MenuItemId = "update" | "leave" | "log" | "setAside" | "rules" | "booklet" | "setup" | "stops" | "settings" | "debug" | "hands" | "resign";
 
 export type MenuItem = {
   id: MenuItemId;
@@ -59,6 +59,14 @@ export function menuItems(nav: MenuNav, without?: readonly MenuItemId[], update?
     { id: "settings", testID: "settings-open", label: "Table settings", accessibilityLabel: "Table settings", accessibilityHint: "Opens the table settings", icon: null },
     // Bug report tools (docs/design-system.md, Settings): the whole game as JSON on the clipboard, for a bug report. The table leaves the row out while the setting is off.
     { id: "debug", testID: "debug-copy", label: "Copy game state", accessibilityLabel: "Copy the game state", accessibilityHint: "Copies the whole game as text, hidden cards included", icon: null },
+    // An online table's Open hands option: turning it off applies at once, turning it on asks the other player (the room's proposal; docs/architecture.md, Room server).
+    ...(nav.hands === undefined
+      ? []
+      : [
+          nav.hands
+            ? { id: "hands" as const, testID: "hands-open", label: "Turn off Open hands", accessibilityLabel: "Turn off Open hands", accessibilityHint: "Closes both hands at once", icon: null }
+            : { id: "hands" as const, testID: "hands-open", label: "Turn on Open hands", accessibilityLabel: "Turn on Open hands", accessibilityHint: "Asks the other player. Hands open only if they agree", icon: null },
+        ]),
     // Gives the scenario up: the game is lost and its outcome opens (the table asks first). Danger, like Leave the table.
     nav.online
       ? { id: "resign", testID: "resign-open", label: "Ask to resign", accessibilityLabel: "Ask the other player to resign", accessibilityHint: "The game ends as lost only if the other player agrees", icon: null, tone: "danger" }

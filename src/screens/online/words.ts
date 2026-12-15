@@ -9,7 +9,7 @@ export const ONLINE_WORD = "Online";
 export const TABLE_TITLE = "Table";
 export const PRIVATE_LINE = "A private table. Only a player who has the link can join.";
 export const OPEN_HANDS_LABEL = "Open hands";
-export const OPEN_HANDS_HELP = "Each player sees the other's hand.";
+export const OPEN_HANDS_HELP = "Each player can read the other's deck and hand.";
 export const SPECTATORS_LABEL = "Spectators";
 export const SPECTATORS_HELP = "Signed-in players with the link can watch.";
 export const OPEN_TABLE = "Open table";
@@ -182,6 +182,25 @@ export const resignAsked = (name: string): string => `${name} asks to resign. If
 export const resignWaiting = (name: string): string => `Waiting for ${name} to answer your request to resign.`;
 export const RESIGN_AGREE = "Agree";
 export const RESIGN_KEEP = "Keep playing";
+
+// --- Open hands ---
+/** The waiting room's line for both players while the table has Open hands on. */
+export const OPEN_HANDS_LOBBY_LINE = "Open hands is on at this table. Each player can read the other's deck and hand.";
+export const READ_DECK = "Read deck";
+export const READ_DECK_CLOSE = "Close";
+export const deckSheetTitle = (name: string): string => `${name}'s deck`;
+export const OPEN_HANDS_SHEET_LINE = "Open hands is on at this table. Each player can read the other's deck.";
+export const heroesTitle = (count: number): string => `Heroes \u00B7 ${count}`;
+export const deckTitle = (count: number): string => `Deck \u00B7 ${count} ${count === 1 ? "card" : "cards"}`;
+export const readDeckHint = (name: string): string => `Read the deck of ${name}`;
+/** The table's quiet mark while hands are open. */
+export const HANDS_OPEN_MARK = "Open hands";
+export const handsAsked = (name: string): string => `${name} asks to turn on Open hands.`;
+export const HANDS_ASKED_NOTE = "You would each see the other's hand.";
+export const handsWaiting = (name: string): string => `Waiting for ${name} to agree to Open hands.`;
+export const HANDS_AGREE = "Agree";
+export const HANDS_KEEP = "Keep hands closed";
+export const HANDS_WITHDRAW = "Withdraw";
 export const awayLine = (name: string): string => `${name} is away.`;
 export const waitingUpdateLine = (name: string | null): string => (name ? `Waiting for ${name} to update.` : "Waiting for the other player to update.");
 /** The line for a table that needs a newer stamp: a web page reloads, an installed app has no update yet (the update itself is a later part of the plan). */

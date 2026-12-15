@@ -328,13 +328,12 @@ Signals follow `.claude/rules/code-standards.md` (Rendering the table and screen
 
 ## 13. Table options: Open hands and Spectators
 
-Not built.
+Open hands is built (`docs/architecture.md`, The waiting room's room and The table and the result): a table option the host sets when the table opens; on, the waiting room lists the other player's whole deck (Read deck) and the table's peek shows their hand face up, to read only; an older client that sends no option opens a closed table. Either player can ask to turn it on during the game (the other player's OK) and turn it off at once, from the table menu. Not built: Spectators.
 
-- **Open hands.** Off: a player sees the other's heroes before the deal and never the hand. On: each player reads the other's whole deck in the waiting room and the hand at the table. The engine does not change; the option is what the table shows.
-- **Spectators.** A signed-in player joins with Watch in the lobby or with the invite link. A spectator's device gets the decks, the seed and the log, as a player's does, and replays them in frame slices. A spectator sees the table and the live signals, uses the table chat, and sends no move.
-- **A change during the game** follows the rule in Decisions. The lobby row shows both options.
+- **Spectators.** A signed-in player joins with Watch in the lobby or with the invite link. A spectator's device gets the decks, the seed and the log, as a player's does, and replays them in frame slices. A spectator sees the table and the live signals, uses the table chat, and sends no move. A spectator sees the hands only while Open hands is on (`rooms/` already keeps the option and takes up to eight spectators).
+- **The lobby row** shows both options.
 
-Exit: tests cover each option at opening and a proposed change both ways, and a spectator's intent is refused by the server.
+Exit: tests cover Spectators at opening and a proposed change of it both ways, and a spectator's intent is refused by the server.
 
 ## 14. Remind on Discord
 

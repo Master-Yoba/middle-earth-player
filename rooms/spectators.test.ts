@@ -82,7 +82,7 @@ const ACTS: readonly ClientMessage[] = [
   { type: "option", base: 0, id: "x5", option: "spectators", value: false },
   { type: "resign", base: 0, id: "x6" },
   { type: "reply", base: 0, id: "x7", proposal: 1, ok: true },
-  { type: "signal", n: 0, data: {} },
+  { type: "signal", n: 0, data: { k: "v", l: null, p: null, o: null, d: null } },
   { type: "repairDigest", item: { n: 1, online: "00000000000000aa", table: 7 } },
   { type: "stateCopy", n: 0, state: {} },
   { type: "stateCheck", n: 0, ok: true },

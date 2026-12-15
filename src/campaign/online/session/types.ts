@@ -1,6 +1,6 @@
 // The online session's state, inputs and effects (docs/architecture.md, Online session). `onlineStep` (step.ts) takes a session, an input and the time, and returns a new session and a list of effects:
 // no clock, no random number and no I/O inside, and nothing here is changed after it is built (a state is kept by reference, as the reducer's are). The link (link.ts) feeds it and applies its effects.
-import type { Base, ClientMessage, Deal, DigestItem, Entry, Face, Json, OpenSpec, RoomView, Seat, ServerMessage, StopReason } from "../protocol/index.ts";
+import type { Base, ClientMessage, Deal, DigestItem, Entry, Face, Json, OpenSpec, RoomView, Seat, ServerMessage, SignalData, StopReason } from "../protocol/index.ts";
 import type { EngineStep, PlayerIntent, ReduceContext, ScenarioState } from "../../../rules/engine/reduce.ts";
 import type { ExpectedState } from "../../../rules/engine/state-version.ts";
 import type { ActiveScenario } from "../../replay.ts";
@@ -183,6 +183,8 @@ export type Input =
   | { type: "continue" }
   /** The player chose Send report on a table with a fault. */
   | { type: "report" }
+  /** What the seat shows the other connections (`signals.ts`): sent as it is, and dropped when the room could not use it. */
+  | { type: "signal"; data: SignalData }
   /** A slice of the replay: the session reduces entries until `shouldYield` says the frame is spent. */
   | { type: "work"; shouldYield: () => boolean }
   /** The time passes: a message or a step that waits too long closes the socket. */

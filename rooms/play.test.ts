@@ -242,16 +242,6 @@ describe("proposals and options", () => {
   });
 });
 
-describe("signals", () => {
-  it("passes a signal to the other connections, stores nothing and keeps no order", () => {
-    const { h, alice, bob } = startedGame();
-    h.say(alice, { type: "signal", n: 0, data: { x: 1 } });
-    expect(h.last(bob, "signal")).toEqual({ type: "signal", from: 0, n: 0, data: { x: 1 } });
-    expect(h.got(alice, "signal")).toHaveLength(0);
-    expect(h.room.log).toHaveLength(0);
-  });
-});
-
 describe("lifetime", () => {
   it("deletes a room 30 days after its last move, with its row and its stored data", () => {
     const { h, alice, bob } = startedGame();

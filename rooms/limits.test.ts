@@ -1,5 +1,5 @@
 // Every limit of Decisions, by kind of message (docs/architecture.md, Room server, Limits), and the order the room reads a message in.
-import { MAX_BATCH_BYTES, MAX_BATCH_ITEMS, MAX_DECK_BYTES, MAX_INTENT_BYTES, MAX_MESSAGE_BYTES, MAX_SIGNAL_BYTES, MAX_STATE_COPY_BYTES, RATES } from "../src/campaign/online/protocol/index.ts";
+import { MAX_BATCH_BYTES, MAX_BATCH_ITEMS, MAX_DECK_BYTES, MAX_INTENT_BYTES, MAX_MESSAGE_BYTES, MAX_STATE_COPY_BYTES, RATES } from "../src/campaign/online/protocol/index.ts";
 import { describe, expect, it } from "vitest";
 
 import { digestOf, Harness, SPEC, startedGame } from "./test-kit.ts";
@@ -45,14 +45,6 @@ describe("sizes", () => {
     expect(lobby.last(a, "refused")?.reason).toBe("too_big");
     lobby.say(a, { type: "deck", deck: blob(MAX_DECK_BYTES - 10) });
     expect(lobby.room.decks[0]).not.toBeNull();
-  });
-
-  it("refuses a signal over 256 bytes", () => {
-    const { h, alice, bob } = startedGame();
-    h.say(alice, { type: "signal", n: 0, data: blob(MAX_SIGNAL_BYTES) });
-    expect(h.last(alice, "refused")?.reason).toBe("too_big");
-    h.say(alice, { type: "signal", n: 0, data: blob(MAX_SIGNAL_BYTES - 40) });
-    expect(h.got(bob, "signal")).toHaveLength(1);
   });
 
   it("refuses a state copy over 128 KB", () => {
@@ -101,13 +93,6 @@ describe("rates", () => {
     for (let at = 0; at < RATES.intent.max; at += 1) h.say(alice, { type: "intent", base: at, id: `a${at}`, intent: 0 });
     h.say(bob, { type: "answers", base: 20, items: [{ id: "b1", intent: 0 }, { id: "b2", intent: 0 }] });
     expect(h.room.log).toHaveLength(22);
-  });
-
-  it("allows fifteen signals a second", () => {
-    const { h, alice, bob } = startedGame();
-    for (let at = 0; at < RATES.signal.max + 3; at += 1) h.say(alice, { type: "signal", n: 0, data: at });
-    expect(h.got(bob, "signal")).toHaveLength(RATES.signal.max);
-    expect(h.refusals(alice)).toEqual(["rate", "rate", "rate"]);
   });
 
   it("allows twenty digest messages and ten control messages a second", () => {

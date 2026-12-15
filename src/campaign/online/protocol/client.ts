@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { DigestItemsSchema, FaceSchema, FaultReportSchema, JsonSchema, MessageIdSchema, OpenSpecSchema, OptionNameSchema, PublicIdSchema, RoomCodeSchema, StampSchema } from "./common.ts";
 import { MAX_BATCH_ITEMS } from "./limits.ts";
+import { SignalDataSchema } from "./signals.ts";
 
 const Base = z.int().min(0);
 
@@ -51,8 +52,8 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("resign"), base: Base, id: MessageIdSchema }),
   /** The other seat's answer to the open proposal `proposal`. */
   z.strictObject({ type: z.literal("reply"), base: Base, id: MessageIdSchema, proposal: z.int().min(1), ok: z.boolean() }),
-  /** A live signal: not stored, not ordered, passed to the other connections. `n` is the log number it was made on. */
-  z.strictObject({ type: z.literal("signal"), n: z.int().min(0), data: JsonSchema }),
+  /** A live signal (`signals.ts`): not stored, not ordered, passed to the other connections. `n` is the log number it was made on. */
+  z.strictObject({ type: z.literal("signal"), n: z.int().min(0), data: SignalDataSchema }),
   /** A repair's second try: the digest of number `n` after the sender replayed the room's log. */
   z.strictObject({ type: z.literal("repairDigest"), item: DigestItemsSchema.element }),
   /** A repair's last try: the host's stored state after number `n`, up to `MAX_STATE_COPY_BYTES` as JSON. */

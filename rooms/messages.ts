@@ -115,6 +115,7 @@ export function onMessage(start: RoomState, socket: string, text: string, now: n
   const options = id === undefined ? { counted } : { id, counted };
   if (byteLength(text) > messageLimit(message.type)) return refuse(room, socket, "too_big", options);
   const rate = spend(room, socket, rateKindOf(message.type), now);
-  if (!rate.ok) return refuse(rate.room, socket, "rate", options);
+  // A signal over its rate is dropped with no answer: an answer for each would be the flood the limit is there to stop.
+  if (!rate.ok) return message.type === "signal" ? unchanged(rate.room) : refuse(rate.room, socket, "rate", options);
   return handle({ room: rate.room, head: room.head, socket, conn: connection, now }, message);
 }

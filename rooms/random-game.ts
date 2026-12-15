@@ -53,7 +53,7 @@ function randomMessage(random: () => number, h: Harness): ClientMessage | string
     case 15:
       return random() < 0.3 ? { type: "resign", base, id } : { type: "reply", base, id, proposal: n, ok: random() < 0.6 };
     case 16:
-      return { type: "signal", n: last, data: int(9) };
+      return { type: "signal", n: last, data: random() < 0.5 ? { k: "v", l: `c:i${int(9)}`, p: null, o: random() < 0.5 ? "h:i1" : null, d: null } : { k: "p", at: `h:i${int(9)}` } };
     case 17:
       return { type: "repairDigest", item: { n: last > 0 ? 1 + int(last) : 1, online: digestWord(n, random() < 0.3), table: 3 } };
     case 18:

@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { DifficultySchema, EntrySchema, FaceSchema, JsonSchema, MessageIdSchema, OptionsSchema, ProposalWhatSchema, PublicIdSchema, RoomCodeSchema, ScenarioIdSchema, SeatSchema, StampSchema } from "./common.ts";
 import { CLOSE_CODES, MAX_SPECTATORS } from "./limits.ts";
+import { SignalDataSchema } from "./signals.ts";
 
 /** Why a message was refused or a socket closed: the words of `CLOSE_CODES` and the reasons of a refused message. */
 const CLOSE_REASONS = Object.keys(CLOSE_CODES) as [keyof typeof CLOSE_CODES, ...(keyof typeof CLOSE_CODES)[]];
@@ -112,7 +113,7 @@ export const ServerMessageSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("stopped"), reason: StopReasonSchema }),
   z.strictObject({ type: z.literal("presence"), seats: z.array(z.strictObject({ seat: SeatSchema, connected: z.boolean() })), spectators: z.int().min(0) }),
   /** A live signal of another connection, as it was sent. */
-  z.strictObject({ type: z.literal("signal"), from: SeatSchema, n: z.int().min(0), data: JsonSchema }),
+  z.strictObject({ type: z.literal("signal"), from: SeatSchema, n: z.int().min(0), data: SignalDataSchema }),
   /** Both seats replayed the log on this newer stamp with every check matching: it is the room's stamp now. */
   z.strictObject({ type: z.literal("stamp"), stamp: StampSchema }),
   /** The room took the sender's fault report (a repeat of one it holds is answered the same, and passed on once). */

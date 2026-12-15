@@ -58,6 +58,8 @@ export interface LinkDeps {
   onEffect: (effect: Extract<Effect, { type: "show" | "save" | "notice" }>) => void;
   /** The session after each step, for a store the table subscribes to. */
   onSession: (session: Session) => void;
+  /** A live signal of the other seat, with the number the session has applied. The session never sees one: a signal changes nothing it keeps. */
+  onSignal?: (message: Extract<ServerMessage, { type: "signal" }>, applied: number) => void;
 }
 
 export interface Link {
@@ -158,6 +160,7 @@ export function createLink(deps: LinkDeps): Link {
         opened.onmessage = (text) => {
           if (socket !== opened || text === PONG_TEXT) return;
           const parsed = readFrame(text);
+          if (parsed.ok && parsed.message.type === "signal") return deps.onSignal?.(parsed.message, session.applied);
           feed(parsed.ok ? { type: "message", message: parsed.message } : { type: "unread", why: parsed.why });
         };
         opened.onclose = () => lost(opened);

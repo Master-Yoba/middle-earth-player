@@ -2,10 +2,11 @@
 // of `onlineStep` that are not the link's own (`show`, `save`, `notice`; the link applies `send`, `close` and `work`), and exposes the pieces a screen reads as fields of a snapshot that keeps its identity while
 // nothing it holds changed. No React here, and every outside thing (the socket, the copy's table, the clocks, the app's foreground) is given. Pure TypeScript: `src/screens/online/` wires it.
 import type { ScenarioState } from "../../../rules/engine/reduce.ts";
-import type { RoomView, Seat, Watcher } from "../protocol/index.ts";
+import type { RoomView, Seat, ViewSignal, Watcher } from "../protocol/index.ts";
 import { canAct, canHandOver, canUndo, createLink, faultReport, reportTooLarge, statusOf, whyNot, type FaultReport, type Input, type Link, type OpenSocket, type Session, type Status, type StoredCopy } from "../session/index.ts";
 
 import { createScheduler, type Scheduler } from "./scheduler.ts";
+import { createBoard, createSender, type Board } from "./signals.ts";
 
 /** One seat as the dock shows who is at the table. */
 export interface Presence {
@@ -90,6 +91,12 @@ export interface OnlineStore {
   report(): FaultReport | null;
   /** Whether the report of the table's fault is over the room's limit, so Send report sends nothing. Built when asked. */
   reportTooLarge(): boolean;
+  /** What the other seat shows (`signals.ts`): its marks and its Point. Apart from the snapshot, so a signal wakes what reads the board and nothing else. */
+  readonly board: Board;
+  /** What this seat shows now (sent on change, about ten a second at most, and not while the app is hidden). */
+  show(view: ViewSignal): void;
+  /** Point at a card for the other seat; false when the last Point was too near. */
+  point(place: string): boolean;
   readonly session: Session;
   readonly running: boolean;
 }
@@ -112,6 +119,9 @@ export function createOnlineStore(deps: StoreDeps): OnlineStore {
   let away = false;
   let blocked: string | null = null;
   const showListeners = new Set<ShowListener>();
+  const timing = { now: deps.now ?? Date.now, setTimer: scheduler.setTimer };
+  const board = createBoard(timing);
+  const sender = createSender(timing, (data) => link.dispatch({ type: "signal", data }));
 
   function read(session: Session, previous: OnlineSnapshot | null): OnlineSnapshot {
     const status = statusOf(session);
@@ -143,6 +153,7 @@ export function createOnlineStore(deps: StoreDeps): OnlineStore {
     setTimer: scheduler.setTimer,
     now: deps.now ?? Date.now,
     random: deps.random ?? Math.random,
+    onSignal: (message, applied) => board.receive(message.from, message.n, message.data, applied),
     requestFrame: scheduler.requestFrame,
     frameYield: scheduler.frameYield,
     onEffect: (effect) => {
@@ -156,7 +167,14 @@ export function createOnlineStore(deps: StoreDeps): OnlineStore {
     onSession: (session) => publish(session),
   });
 
+  // The log number the marks were last cleared on: a move of either seat clears the views, and a lost socket clears everything.
+  let marked = link.session.applied;
   function publish(session: Session): void {
+    if (session.applied !== marked) {
+      marked = session.applied;
+      board.tableMoved();
+    }
+    if (!session.up) board.clear();
     const next = read(session, snapshot);
     if (next === snapshot) return;
     snapshot = next;
@@ -192,6 +210,7 @@ export function createOnlineStore(deps: StoreDeps): OnlineStore {
       if (running) return;
       running = true;
       away = false;
+      sender.resume();
       if (blocked !== null) {
         blocked = null;
         publish(link.session);
@@ -208,19 +227,26 @@ export function createOnlineStore(deps: StoreDeps): OnlineStore {
     stop() {
       running = false;
       away = false;
+      sender.pause();
+      board.stop();
       link.stop();
     },
     background() {
       if (!running || away) return;
       away = true;
+      sender.pause();
       link.stop();
     },
     foreground() {
       if (!running || !away) return;
       away = false;
+      sender.resume();
       link.start();
       link.wake();
     },
+    board,
+    show: (view) => sender.show(view),
+    point: (place) => sender.point(place),
     report: () => faultReport(link.session),
     reportTooLarge: () => reportTooLarge(link.session),
     get session() {

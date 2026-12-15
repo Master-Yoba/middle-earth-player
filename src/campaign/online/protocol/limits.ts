@@ -51,6 +51,8 @@ export const RATES = {
   intent: { max: 20, windowMs: SECOND },
   digest: { max: 20, windowMs: SECOND },
   signal: { max: 15, windowMs: SECOND },
+  /** Point (a signal that marks a card for the other seat): a few a window, on top of the signal rate. */
+  point: { max: 3, windowMs: 5 * SECOND },
   control: { max: 10, windowMs: SECOND },
 } as const satisfies Record<string, Rate>;
 export type RateKind = keyof typeof RATES;

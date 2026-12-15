@@ -1,7 +1,8 @@
 // Resume and signals (docs/architecture.md, Room server, The pure room). A client names the last number it has and its `tableDigest` there. The room answers with the entries after it in pages of
 // `PAGE_ENTRIES`, or with the number to go back to when the client holds what the room does not. A socket follows the log (receives each new entry) once it has resumed.
-import { PAGE_ENTRIES, type ClientMessage, type Entry, type ServerMessage } from "../src/campaign/online/protocol/index.ts";
-import { refuse, result, type Ctx } from "./out.ts";
+import { PAGE_ENTRIES, scrubSignal, type ClientMessage, type Entry, type ServerMessage } from "../src/campaign/online/protocol/index.ts";
+import { refuse, result, unchanged, type Ctx } from "./out.ts";
+import { spend } from "./rates.ts";
 import { promptFor } from "./repair.ts";
 import type { Result } from "./types.ts";
 import { allSockets, send, sendTo, withConnection } from "./view.ts";
@@ -36,9 +37,11 @@ export function onResume({ room, head, socket, conn }: Ctx, message: ResumeMessa
   return result(follows, [{ type: "attach", socket, attachment: { ...conn, synced: true } }], ...pages.map((page) => sendTo(socket, page)), ...promptFor(room, head).map((prompt) => sendTo(socket, prompt)));
 }
 
-/** A live signal: not stored, not ordered, passed to every other connection as it came. */
-export function onSignal({ room, head, socket, conn }: Ctx, message: SignalMessage): Result {
+/** A live signal: not stored, not ordered, passed to every other live connection, spectators included (they send none). A card in a hand loses its instance unless Open hands is on (`scrubSignal`), and Point has a rate of its own: a signal over either is dropped with no answer. */
+export function onSignal({ room, head, socket, conn, now }: Ctx, message: SignalMessage): Result {
   if (conn.seat === null) return refuse(room, socket, "spectator");
   if (head.phase !== "playing") return refuse(room, socket, "not_started");
-  return result(room, send(allSockets(room, socket), { type: "signal", from: conn.seat, n: message.n, data: message.data }));
+  const point = message.data.k === "p" ? spend(room, socket, "point", now) : { room, ok: true };
+  if (!point.ok) return unchanged(point.room);
+  return result(point.room, send(allSockets(room, socket), { type: "signal", from: conn.seat, n: message.n, data: scrubSignal(message.data, head.options.openHands) }));
 }

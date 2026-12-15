@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { MAX_INTENT_BYTES as ENGINE_INTENT_BYTES } from "../../../rules/core/intent-schema.ts";
 import { MAX_INTENT_BYTES } from "./limits.ts";
-import { ClientMessageSchema, EntrySchema, HelloProbeSchema, PROTOCOL_VERSION, ServerMessageSchema, type ClientMessage } from "./index.ts";
+import { ClientMessageSchema, EMPTY_VIEW, EntrySchema, HelloProbeSchema, PROTOCOL_VERSION, ServerMessageSchema, handPlace, isEmptyView, readPlace, scrubSignal, tablePlace, type ClientMessage } from "./index.ts";
 
 const digest = { n: 3, online: "0123456789abcdef", table: 42 };
 const clientSamples: ClientMessage[] = [
@@ -22,7 +22,8 @@ const clientSamples: ClientMessage[] = [
   { type: "option", base: 4, id: "o-1", option: "openHands", value: true },
   { type: "resign", base: 4, id: "r-1" },
   { type: "reply", base: 4, id: "p-1", proposal: 5, ok: true },
-  { type: "signal", n: 4, data: { x: 1 } },
+  { type: "signal", n: 4, data: { k: "v", l: "c:i4", p: null, o: "h", d: { at: "h:i9", x: 0.5, y: 0.125 } } },
+  { type: "signal", n: 4, data: { k: "p", at: "c:i4" } },
   { type: "repairDigest", item: digest },
   { type: "stateCopy", n: 4, state: { a: [1] } },
   { type: "stateCheck", n: 4, ok: true },
@@ -82,5 +83,35 @@ describe("the intent limit", () => {
   // The protocol folder imports nothing of the engine, so it holds its own number; the engine's schema refuses an intent over the same size.
   it("is the engine's own", () => {
     expect(MAX_INTENT_BYTES).toBe(ENGINE_INTENT_BYTES);
+  });
+});
+
+describe("signals", () => {
+  it("reads a place as where and which card, and names a hand card only on request", () => {
+    expect(tablePlace("i4")).toBe("c:i4");
+    expect(handPlace("i4", false)).toBe("h");
+    expect(handPlace("i4", true)).toBe("h:i4");
+    expect(readPlace("c:i4")).toEqual({ where: "table", id: "i4" });
+    expect(readPlace("h")).toEqual({ where: "hand", id: null });
+    expect(readPlace("h:i4")).toEqual({ where: "hand", id: "i4" });
+  });
+
+  it("drops a hand card's instance in every field unless Open hands is on", () => {
+    const view = { k: "v" as const, l: "h:i1", p: "c:i2", o: "h:i3", d: { at: "h:i4", x: 0.1, y: 0.2 } };
+    expect(scrubSignal(view, false)).toEqual({ k: "v", l: "h", p: "c:i2", o: "h", d: { at: "h", x: 0.1, y: 0.2 } });
+    expect(scrubSignal(view, true)).toBe(view);
+    expect(scrubSignal({ k: "p", at: "h:i1" }, false)).toEqual({ k: "p", at: "h" });
+  });
+
+  it("holds the empty view", () => {
+    expect(isEmptyView(EMPTY_VIEW)).toBe(true);
+    expect(isEmptyView({ ...EMPTY_VIEW, l: "c:i1" })).toBe(false);
+  });
+
+  it("refuses a place with a long id, a zone or a space, and a number out of the canvas", () => {
+    const base = { type: "signal", n: 1 };
+    for (const data of [{ k: "p", at: "c:" + "a".repeat(13) }, { k: "p", at: "z:staging" }, { k: "p", at: "c:i 1" }, { k: "v", l: null, p: null, o: null, d: { at: "c:i1", x: -0.1, y: 0 } }]) {
+      expect(ClientMessageSchema.safeParse({ ...base, data }).success).toBe(false);
+    }
   });
 });

@@ -72,7 +72,7 @@ function clocks() {
   return { made, advance, runFrames, state, frames };
 }
 
-function rig(copy?: StoredCopy, over: { notReachable?: boolean } = {}) {
+function rig(copy?: StoredCopy, over: { notReachable?: boolean; now?: () => number } = {}) {
   const c = clocks();
   const sockets: FakeSocket[] = [];
   const saved: StoredCopy[] = [];
@@ -87,7 +87,7 @@ function rig(copy?: StoredCopy, over: { notReachable?: boolean } = {}) {
     },
     saveCopy: (made) => saved.push(made),
     scheduler: createScheduler(c.made),
-    now: () => 0,
+    now: over.now ?? (() => 0),
     random: () => 0,
     onShow: (state) => shown.push(state),
   });
@@ -392,5 +392,90 @@ describe("the registry", () => {
     expect(r.store.running).toBe(true);
     closeAllStores();
     expect(r.store.running).toBe(false);
+  });
+});
+
+describe("live signals", () => {
+  /** A store of seat 1 on a game with two moves, joined and resumed. `time.at` is its clock. */
+  async function dealt() {
+    const net = kit.net();
+    const [a, b] = net.peers;
+    for (const [at, intent] of [keep, keep].entries()) net.act(at % 2 === 0 ? a : b, { type: "intent", intent });
+    const copy = b.copy!;
+    net.act(a, { type: "intent", intent: { type: "Pass" } });
+    const next = net.h.room.log[2]!;
+    const time = { at: 1000 };
+    const r = rig(copy, { now: () => time.at });
+    r.store.start();
+    await r.advance(0);
+    r.runFrames();
+    r.sockets[0]?.onopen?.();
+    said(r.sockets[0], { type: "joined", you: { role: "seat", seat: copy.seat, publicId: "B".repeat(22) }, room: roomView({ code: copy.room, phase: "playing", last: copy.entries.length }), deal: copy.deal });
+    said(r.sockets[0], { type: "entries", from: copy.entries.length + 1, entries: [], last: true });
+    return { r, time, n: copy.entries.length, next };
+  }
+  const sentSignals = (r: { sockets: FakeSocket[] }) => (r.sockets.at(-1)?.sent ?? []).map((text) => JSON.parse(text)).filter((message) => message.type === "signal");
+  const view = { k: "v", l: "c:i1", p: null, o: null, d: null };
+
+  it("sends the player's view on the applied number, and again only after the gap, newest last", async () => {
+    const { r, time, n } = await dealt();
+    r.store.show(view as never);
+    expect(sentSignals(r)).toEqual([{ type: "signal", n, data: view }]);
+    time.at += 20;
+    r.store.show({ ...view, l: "c:i2" } as never);
+    r.store.show({ ...view, l: "c:i3" } as never);
+    expect(sentSignals(r)).toHaveLength(1);
+    time.at += 100;
+    await r.advance(100);
+    expect(sentSignals(r).map((message) => message.data.l)).toEqual(["c:i1", "c:i3"]);
+  });
+
+  it("sends nothing in the background and sends the same view again after the return", async () => {
+    const { r, time } = await dealt();
+    r.store.show(view as never);
+    r.store.background();
+    time.at += 500;
+    r.store.show({ ...view, l: "c:i2" } as never);
+    expect(sentSignals(r)).toHaveLength(1);
+    r.store.foreground();
+    await r.advance(0);
+    r.sockets[1]?.onopen?.();
+    said(r.sockets[1], { type: "joined", you: { role: "seat", seat: 1, publicId: "B".repeat(22) }, room: roomView({ phase: "playing" }), deal: r.store.session.deal });
+    said(r.sockets[1], { type: "entries", from: r.store.session.applied + 1, entries: [], last: true });
+    r.store.show(view as never);
+    expect(sentSignals(r)).toHaveLength(1);
+    expect(r.sockets[1]?.sent.map((text) => JSON.parse(text).type)).toContain("signal");
+  });
+
+  it("holds the other seat's view on the board, drops one made on another number and clears it when the table moves", async () => {
+    const { r, n, next } = await dealt();
+    said(r.sockets[0], { type: "signal", from: 0, n: n + 3, data: view });
+    expect(r.store.board.getSnapshot().views).toEqual({});
+    said(r.sockets[0], { type: "signal", from: 0, n, data: view });
+    said(r.sockets[0], { type: "signal", from: 0, n, data: { k: "p", at: "c:i2" } });
+    expect(r.store.board.getSnapshot().views[0]).toEqual(view);
+    // The other seat's next entry moves the table on: the views were about the table before, a Point stays until its time.
+    said(r.sockets[0], { type: "entry", entry: next });
+    expect(r.store.session.applied).toBe(n + 1);
+    expect(r.store.board.getSnapshot().views).toEqual({});
+    expect(r.store.board.getSnapshot().points[0]?.at).toBe("c:i2");
+  });
+
+  it("does not change the snapshot, so nothing that reads it renders for a signal", async () => {
+    const { r, n } = await dealt();
+    const before = r.store.getSnapshot();
+    let calls = 0;
+    r.store.subscribe(() => (calls += 1));
+    said(r.sockets[0], { type: "signal", from: 0, n, data: view });
+    r.store.show(view as never);
+    expect(r.store.getSnapshot()).toBe(before);
+    expect(calls).toBe(0);
+  });
+
+  it("clears the board when the socket is lost", async () => {
+    const { r, n } = await dealt();
+    said(r.sockets[0], { type: "signal", from: 0, n, data: view });
+    r.sockets[0]?.onclose?.();
+    expect(r.store.board.getSnapshot().views).toEqual({});
   });
 });

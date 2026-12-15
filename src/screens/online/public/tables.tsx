@@ -1,0 +1,219 @@
+// The public tables screen, `/online/public` (docs/design-system.md, Online play; docs/plans/online-multiplayer.md, 10): the state tabs, the filters behind one button (a row of chips for the active ones), the list of
+// tables and what it says when it is empty or when the filters empty it. In an expanded window the list and the selected table's detail are two panes. The server's list is asked every few seconds while the screen shows
+// (public/use-list.ts); the filters stay on the device. A signed-out player is offered the sign-in, which returns here.
+import { useRouter } from "expo-router";
+import { useMemo, useState } from "react";
+import { Pressable, View } from "react-native";
+
+import { ENGINE_VERSION } from "../../../campaign/replay";
+import type { PublicTable } from "../../account/answers-lobby";
+import { deckFaces, listDecks } from "../../deck/store";
+import { useDatabases } from "../../data/databases";
+import { boxOf, scenarioName } from "../../data/campaign-data";
+import { readRow, writeRow } from "../../data/settings-row";
+import { ActionBar, BodyText, Label, NavBar, PrimaryButton, ScreenScroll, ScreenTitle, SecondaryButton, TwoPane, Screen, Section, TextButton, ToggleChip } from "../../kit/chrome";
+import { goBack } from "../../nav/go-back";
+import { useSizeClass } from "../../../ui/use-size-class";
+import { Text } from "../../../ui/text";
+import { FiltersSheet } from "./filters-sheet";
+import { chipsOf, clearedFilters, drawnRows, inTabOf, readFilters, type Filters, type StateTab } from "./list";
+import { PublicDetail } from "./detail";
+import { PublicRow, type RowFacts } from "./row";
+import { SignInSheet } from "../sheets";
+import { useOnlineAccount } from "../use-account";
+import { useClaimReturn } from "../use-return";
+import { finishInviteReturn } from "../return";
+import { usePublicList } from "./use-list";
+import { YourTables } from "./your-tables";
+import { CLEAR_ALL, EMPTY_BODY, EMPTY_NOTE, EMPTY_TITLE, FILTERS_KEPT, NO_MATCH_TITLE, OPEN_LIKE_THIS, OPEN_PUBLIC, PUBLIC_FAILED, PUBLIC_TITLE, SIGN_IN_BUTTON, SIGN_IN_FOR_PUBLIC, TAB_ALL, TAB_JOIN, TAB_PLAY, YOUR_TABLES, filtersButton, inPlayHead, matchLine, noMatchBody, removeFilterHint } from "../words";
+
+const KEY = "online-lobby-filters";
+const TABS: readonly { id: StateTab; label: string }[] = [
+  { id: "join", label: TAB_JOIN },
+  { id: "all", label: TAB_ALL },
+  { id: "play", label: TAB_PLAY },
+];
+
+const numberOf = (scenarioId: string): number | null => {
+  const at = boxOf(scenarioId)?.scenarios.indexOf(scenarioId) ?? -1;
+  return at < 0 ? null : at + 1;
+};
+
+export function PublicTablesScreen() {
+  const router = useRouter();
+  const { size } = useSizeClass();
+  const wide = size !== "compact";
+  const { user, catalog } = useDatabases();
+  const { io, state } = useOnlineAccount();
+  const signedIn = state.kind === "signed-in";
+  const [filters, setFilters] = useState<Filters>(() => readFilters(readRow(user, KEY, (value) => value)));
+  const [sheet, setSheet] = useState<"filters" | "sign-in" | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const list = usePublicList(io, signedIn, filters.order);
+  const [saidReturn, setSaidReturn] = useState<string | null>(null);
+  useClaimReturn(
+    (claim) => void finishInviteReturn(io, claim).then((done) => setSaidReturn(done?.failed ? done.text : null)),
+    () => router.replace("/online/public"),
+  );
+
+  // The deck Fits my deck means: the first of the player's saved decks. Read when the screen is made.
+  const deck = useMemo(() => listDecks(user)[0] ?? null, [user]);
+  const context = useMemo(() => ({ engine: ENGINE_VERSION, myHeroes: deck?.heroes ?? null }), [deck]);
+  const tables = useMemo(() => list.rows.map((row) => row.table), [list.rows]);
+  const heroCodes = useMemo(() => [...new Set(tables.flatMap((table) => table.heroes))], [tables]);
+  const faces = useMemo(() => deckFaces(catalog, heroCodes), [catalog, heroCodes]);
+  const rows = useMemo(() => drawnRows(list.rows, filters, context), [list.rows, filters, context]);
+  const inTab = useMemo(() => inTabOf(tables, filters), [tables, filters]);
+  const waiting = useMemo(() => tables.filter((table) => table.state === "open").length, [tables]);
+  const chips = chipsOf(filters, scenarioName);
+  const scenarios = useMemo(() => [...new Set(tables.map((table) => table.scenarioId))].map((id) => ({ id, name: scenarioName(id) })), [tables]);
+  const detail = rows.find((row) => row.table.code === selected)?.table ?? rows[0]?.table ?? null;
+
+  const change = (next: Filters): void => {
+    setFilters(next);
+    writeRow(user, KEY, next);
+    list.refresh();
+  };
+  const factsOf = (table: PublicTable): RowFacts => ({ scenarioTitle: scenarioName(table.scenarioId), scenarioNumber: numberOf(table.scenarioId), faces });
+  const join = (code: string): void => router.push({ pathname: "/online/[code]", params: { code } });
+  const open = (like: boolean): void => {
+    const scenarioId = like ? filters.scenario : null;
+    if (scenarioId) router.push({ pathname: "/standalone/briefing/[scenarioId]", params: { scenarioId, table: "public" } });
+    else router.push("/scenarios");
+  };
+
+  const head = (
+    <View>
+      <View className="mt-2 flex-row items-start justify-between gap-3">
+        <ScreenTitle>{PUBLIC_TITLE}</ScreenTitle>
+        {wide ? <SecondaryButton testID="public-open" label={OPEN_PUBLIC} onPress={() => open(false)} /> : null}
+      </View>
+      <View className="mt-4 flex-row flex-wrap gap-2">
+        {TABS.map((tab) => (
+          <ToggleChip key={tab.id} testID={`public-tab-${tab.id}`} label={tab.label} selected={filters.tab === tab.id} onPress={() => change({ ...filters, tab: tab.id })} />
+        ))}
+      </View>
+      <View className="mt-3 flex-row flex-wrap items-center gap-2">
+        <ToggleChip testID="public-filters-open" label={filtersButton(chips.length)} selected={chips.length > 0} onPress={() => setSheet("filters")} />
+        {chips.map((chip) => (
+          <Pressable key={chip.id} testID={`public-chip-${chip.id}`} accessibilityRole="button" accessibilityLabel={chip.label} accessibilityHint={removeFilterHint(chip.label)} onPress={() => change(chip.cleared)} className="min-h-[44px] flex-row items-center gap-2 rounded-control border border-accent px-3">
+            <Text className="text-label text-bone">{chip.label}</Text>
+            <Text className="text-label text-muted">×</Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+
+  let body;
+  if (!signedIn || list.status === "signed-out") {
+    body = (
+      <View className="mt-6 gap-3">
+        <BodyText tone="muted" testID="public-signed-out">
+          {SIGN_IN_FOR_PUBLIC}
+        </BodyText>
+        {saidReturn ? <BodyText tone="danger">{saidReturn}</BodyText> : null}
+        <PrimaryButton testID="public-sign-in" label={SIGN_IN_BUTTON} onPress={() => setSheet("sign-in")} />
+      </View>
+    );
+  } else if (list.status === "loading") {
+    body = <View testID="public-loading" />;
+  } else if (inTab.length === 0 && chips.length === 0) {
+    const playing = tables.filter((table) => table.state === "playing");
+    body = (
+      <View className="mt-4 gap-3" testID="public-empty">
+        <View className="gap-2 rounded-container p-4" style={{ backgroundColor: "transparent" }}>
+          <Text className="font-display text-title text-bone">{EMPTY_TITLE}</Text>
+          <BodyText tone="muted">{EMPTY_BODY}</BodyText>
+          <PrimaryButton testID="public-empty-open" label={OPEN_PUBLIC} onPress={() => open(false)} />
+        </View>
+        {filters.tab === "join" && playing.length > 0 ? (
+          <View testID="public-in-play">
+            <Section title={inPlayHead(playing.length)} />
+            {drawnRows(list.rows, { ...filters, tab: "play" }, context).map((row) => (
+              <View key={row.table.code} className="mb-2">
+                <PublicRow row={row} facts={factsOf(row.table)} now={list.now} engine={ENGINE_VERSION} selected={false} onSelect={null} onJoin={() => join(row.table.code)} />
+              </View>
+            ))}
+          </View>
+        ) : null}
+        <Section title={YOUR_TABLES} />
+        <YourTables io={io} />
+        <Label tone="muted">{EMPTY_NOTE}</Label>
+      </View>
+    );
+  } else if (rows.length === 0) {
+    body = (
+      <View className="mt-4 gap-2" testID="public-no-match">
+        <Text className="font-display text-title text-bone">{NO_MATCH_TITLE}</Text>
+        <BodyText tone="muted">{noMatchBody(waiting)}</BodyText>
+        <SecondaryButton testID="public-clear" label={CLEAR_ALL} onPress={() => change(clearedFilters(filters))} />
+        <PrimaryButton testID="public-open-like" label={OPEN_LIKE_THIS} onPress={() => open(true)} />
+        <Label tone="muted" className="mt-2">
+          {FILTERS_KEPT}
+        </Label>
+      </View>
+    );
+  } else {
+    body = (
+      <View className="mt-4 gap-2" testID="public-list">
+        {chips.length > 0 ? (
+          <View className="mb-1 flex-row flex-wrap items-center gap-3">
+            <Label tone="muted" testID="public-match-line">
+              {matchLine(rows.length, inTab.length)}
+            </Label>
+            {wide ? <TextButton testID="public-clear-all" label={CLEAR_ALL} tone="accent" onPress={() => change(clearedFilters(filters))} /> : null}
+          </View>
+        ) : null}
+        {list.status === "failed" ? (
+          <Label tone="danger" testID="public-failed">
+            {PUBLIC_FAILED}
+          </Label>
+        ) : null}
+        {rows.map((row) => (
+          <PublicRow key={row.table.code} row={row} facts={factsOf(row.table)} now={list.now} engine={ENGINE_VERSION} selected={wide && detail?.code === row.table.code} onSelect={wide ? () => setSelected(row.table.code) : null} onJoin={() => join(row.table.code)} />
+        ))}
+      </View>
+    );
+  }
+
+  const sheets = (
+    <>
+      {sheet === "filters" ? <FiltersSheet filters={filters} onChange={change} onClear={() => change(clearedFilters(filters))} onClose={() => setSheet(null)} count={rows.length} scenarios={scenarios} deckName={deck?.name ?? null} scenarioName={scenarioName} /> : null}
+      <SignInSheet visible={sheet === "sign-in"} onClose={() => setSheet(null)} io={io} purpose={{ kind: "lobby" }} onSignedIn={() => setSheet(null)} />
+    </>
+  );
+
+  if (wide) {
+    return (
+      <Screen testID="public-tables">
+        <NavBar backLabel="Scenarios" backTestID="public-back" onBack={() => goBack(router, "/scenarios")} />
+        <TwoPane
+          kind="list-detail"
+          range={{ min: 440, max: 560 }}
+          start={
+            <ScreenScroll testID="public-scroll" bottom={32}>
+              {head}
+              {body}
+            </ScreenScroll>
+          }
+          end={detail ? <PublicDetail table={detail} facts={factsOf(detail)} now={list.now} engine={ENGINE_VERSION} myHeroes={context.myHeroes} onJoin={() => join(detail.code)} /> : <View />}
+        />
+        {sheets}
+      </Screen>
+    );
+  }
+  return (
+    <Screen testID="public-tables">
+      <NavBar backLabel="Scenarios" backTestID="public-back" onBack={() => goBack(router, "/scenarios")} />
+      <ScreenScroll testID="public-scroll" bottom={24}>
+        {head}
+        {body}
+      </ScreenScroll>
+      <ActionBar>
+        <SecondaryButton testID="public-open" label={OPEN_PUBLIC} onPress={() => open(false)} />
+      </ActionBar>
+      {sheets}
+    </Screen>
+  );
+}

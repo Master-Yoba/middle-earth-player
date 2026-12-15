@@ -164,7 +164,7 @@ export function OnlineResult({ store, code }: { store: OnlineStore; code: string
         {offered !== null && other ? (
           <View className="gap-1" testID="online-again-offer">
             <View className="flex-row flex-wrap items-center justify-center">
-              <PlayerName name={other.displayName} testID="online-again-name" className="text-label text-muted" />
+              <PlayerName name={other.displayName} publicId={other.publicId} testID="online-again-name" className="text-label text-muted" />
               <Label>{againOffered(other.displayName).slice(other.displayName.length)}</Label>
             </View>
             <PrimaryButton label={JOIN_AGAIN} testID="online-again-join" onPress={join} />

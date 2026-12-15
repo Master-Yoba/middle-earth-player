@@ -1,6 +1,6 @@
 // The public tables list's rules (docs/design-system.md, Online play; docs/plans/online-multiplayer.md, 10): the filters and what they keep, the order, how a fresh answer of the server joins the rows on screen so that no
 // row jumps while the player reads, and how long a table has waited. Pure: the screen asks the server and draws. The server lists at most a hundred tables, and every filter runs here, over that list.
-import type { PublicTable } from "../account/answers-lobby";
+import type { PublicTable } from "../../account/answers-lobby";
 
 export type StateTab = "join" | "all" | "play";
 export type OpenHandsFilter = "any" | "on" | "off";

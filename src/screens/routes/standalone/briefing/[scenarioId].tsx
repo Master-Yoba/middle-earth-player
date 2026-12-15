@@ -29,7 +29,7 @@ import { newStandaloneId, readStandalone, writeStandaloneDealt } from "../../../
 
 export default function StandaloneBriefing() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ scenarioId: string; from?: string }>();
+  const params = useLocalSearchParams<{ scenarioId: string; from?: string; table?: string }>();
   const scenarioId = routeCode(params.scenarioId);
   const fromId = routeCode(params.from);
   const { catalog, user } = useDatabases();
@@ -40,8 +40,10 @@ export default function StandaloneBriefing() {
   const [chosenSeats, setSeatCount] = useState<1 | 2>(previous?.seatCount ?? 1);
   // Online (docs/brief.md, Screens): one local seat, the other is at another device. Offered only where online play is live.
   const live = onlinePlayLive();
-  const [online, setOnline] = useState(false);
-  const [tableOptions, setTableOptions] = useState<TableOptions>({ openHands: false, spectators: false });
+  // The public tables' Open a table links here with `table=public`: the Online choice with a public table.
+  const wantsPublic = params.table === "public";
+  const [online, setOnline] = useState(live && wantsPublic);
+  const [tableOptions, setTableOptions] = useState<TableOptions>({ openHands: false, spectators: false, isPublic: wantsPublic, announce: false });
   const seatCount = online ? 1 : chosenSeats;
   const [difficulty, setDifficulty] = useState<Difficulty>(from?.difficulty ?? "Normal");
   const [picked, setPicked] = useState<readonly (string | null)[]>(() => [from?.seats[0]?.deckId ?? null, from?.seats[1]?.deckId ?? null]);
@@ -86,7 +88,7 @@ export default function StandaloneBriefing() {
     setDifficulty(choices.difficulty);
     setPicked([choices.deckId, null]);
     setRingBearer(choices.ringBearer);
-    setTableOptions({ openHands: choices.openHands, spectators: choices.spectators });
+    setTableOptions({ openHands: choices.openHands, spectators: choices.spectators, isPublic: choices.isPublic, announce: choices.announce });
   }
 
   const frame = {

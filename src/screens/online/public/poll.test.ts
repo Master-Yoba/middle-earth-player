@@ -1,8 +1,8 @@
-// The lobby's poll (public-poll.ts): one ask after another a beat apart, the first at once, a failure asked again, a session that ended not, a rate limit waited out, and nothing after stop.
+// The lobby's poll (public/poll.ts): one ask after another a beat apart, the first at once, a failure asked again, a session that ended not, a rate limit waited out, and nothing after stop.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { reply, signedInIo } from "../account/test-io";
-import { POLL_MS, pollPublic } from "./public-poll";
+import { reply, signedInIo } from "../../account/test-io";
+import { POLL_MS, pollPublic } from "./poll";
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());

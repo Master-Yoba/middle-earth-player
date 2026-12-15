@@ -34,7 +34,7 @@ export function SeatTile({ line, index, heroes, onReadDeck }: { line: SeatLine |
             {line.name}
           </Text>
         ) : (
-          <PlayerName name={line.name} testID={`online-seat-${index}-name`} />
+          <PlayerName name={line.name} publicId={line.publicId} testID={`online-seat-${index}-name`} />
         )}
         <Label tone="muted">{marks}</Label>
         {line.face ? <Label tone="muted">{threatLine(line.face.threat)}</Label> : null}

@@ -1,8 +1,8 @@
-// The public tables list's rules (public-list.ts): the filters, the chips, the merge that keeps rows in place, and the wait label.
+// The public tables list's rules (public/list.ts): the filters, the chips, the merge that keeps rows in place, and the wait label.
 import { describe, expect, it } from "vitest";
 
-import type { PublicTable } from "../account/answers-lobby";
-import { chipsOf, clearedFilters, DEFAULT_FILTERS, drawnRows, GONE_MS, mergeRows, needsUpdate, readFilters, sortedRows, visibleTables, waitLabel, type Context, type Filters } from "./public-list";
+import type { PublicTable } from "../../account/answers-lobby";
+import { chipsOf, clearedFilters, DEFAULT_FILTERS, drawnRows, GONE_MS, mergeRows, needsUpdate, readFilters, sortedRows, visibleTables, waitLabel, type Context, type Filters } from "./list";
 
 const table = (code: string, over: Partial<PublicTable> = {}): PublicTable => ({
   code: code.padEnd(22, "A"), state: "open", scenarioId: "a-journey-along-the-anduin", difficulty: "Normal", host: { publicId: "H".repeat(22), displayName: "Bree-Anna" }, guest: null,

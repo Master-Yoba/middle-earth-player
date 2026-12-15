@@ -307,6 +307,7 @@ export const APP_NOT_OPENED = "Nothing opened? The app is not on this phone. Pla
 
 // --- Public tables ---
 export const PUBLIC_TITLE = "Public tables";
+export const PUBLIC_HINT = "Opens the list of tables any signed-in player can join.";
 export const TAB_JOIN = "Can join now";
 export const TAB_ALL = "All";
 export const TAB_PLAY = "In play";

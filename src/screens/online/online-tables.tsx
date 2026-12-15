@@ -13,7 +13,7 @@ import { listOnlineGames, type OnlineGameRow } from "../data/online-games";
 import { Label, ListRow, PrimaryButton, SearchField, Section } from "../kit/chrome";
 import { tableRows } from "./table-list";
 import { useOnlineAccount } from "./use-account";
-import { ONLINE_TABLES_TITLE, JOIN_BAD, LIST_FAILED, NO_TABLES, openTableHint, JOIN_BUTTON, JOIN_LABEL, JOIN_PLACEHOLDER, JOIN_TITLE } from "./words";
+import { ONLINE_TABLES_TITLE, PUBLIC_HINT, PUBLIC_TITLE, JOIN_BAD, LIST_FAILED, NO_TABLES, openTableHint, JOIN_BUTTON, JOIN_LABEL, JOIN_PLACEHOLDER, JOIN_TITLE } from "./words";
 
 export function OnlineTables() {
   const router = useRouter();
@@ -71,6 +71,7 @@ export function OnlineTables() {
           onPress={() => router.push({ pathname: "/online/[code]", params: { code: row.code } })}
         />
       ))}
+      <ListRow testID="online-public-tables" label={PUBLIC_TITLE} accessibilityHint={PUBLIC_HINT} onPress={() => router.push("/online/public")} />
       <Label tone="muted" className="mb-2 mt-3">
         {JOIN_TITLE}
       </Label>

@@ -1,8 +1,8 @@
 // The lobby's read of the public list (docs/plans/online-multiplayer.md, 10): one ask, then the next a few seconds after the answer, so two asks never overlap and a slow server is not hammered. It stops for good on a refusal
 // that a new ask will not change (the session ended, or the rate limit, until its wait is over). The answer's rows are joined to the screen's by `mergeRows`, so a row does not move while the player reads.
-import { listPublicTables, type Reason } from "../account/api";
-import type { PublicList } from "../account/answers-lobby";
-import type { AccountIo } from "../account/io";
+import { listPublicTables, type Reason } from "../../account/api";
+import type { PublicList } from "../../account/answers-lobby";
+import type { AccountIo } from "../../account/io";
 
 /** The seconds between answers and the next ask. */
 export const POLL_MS = 5000;

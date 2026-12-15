@@ -2,9 +2,9 @@
 // the player is signed in; a screen React Activity hides tears the effect down and starts it again on show, so a return asks at once.
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-import type { AccountIo } from "../account/io";
-import { mergeRows, sortedRows, type Order, type ShownRow } from "./public-list";
-import { pollPublic } from "./public-poll";
+import type { AccountIo } from "../../account/io";
+import { mergeRows, sortedRows, type Order, type ShownRow } from "./list";
+import { pollPublic } from "./poll";
 
 export type PublicState = { rows: readonly ShownRow[]; now: number; status: "loading" | "ready" | "failed" | "signed-out" };
 

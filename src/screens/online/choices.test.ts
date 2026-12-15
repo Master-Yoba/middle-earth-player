@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { choicesKeeper } from "./return";
 import { keptChoices, readChoices, type BriefingChoices } from "./choices";
 
-const CHOICES: BriefingChoices = { online: true, difficulty: "Nightmare", deckId: "deck-1", ringBearer: "09001", openHands: true, spectators: false };
+const CHOICES: BriefingChoices = { online: true, difficulty: "Nightmare", deckId: "deck-1", ringBearer: "09001", openHands: true, spectators: false, isPublic: true, announce: true };
 
 describe("the briefing's choices", () => {
   it("come back whole through the keeper, once", () => {
@@ -12,6 +12,12 @@ describe("the briefing's choices", () => {
     keeper.keep("a-shadow-of-the-past", keptChoices(CHOICES));
     expect(readChoices(keeper.take("a-shadow-of-the-past"))).toEqual(CHOICES);
     expect(keeper.take("a-shadow-of-the-past")).toBeNull();
+  });
+
+  it("read a set kept before the public choice as a private table", () => {
+    const { isPublic: _p, announce: _a, ...old } = CHOICES;
+    expect(readChoices(old)).toEqual({ ...CHOICES, isPublic: false, announce: false });
+    expect(readChoices({ ...old, announce: true })?.announce).toBe(false);
   });
 
   it("are not read from anything else", () => {

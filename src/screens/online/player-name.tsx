@@ -7,11 +7,12 @@ import { PaperSheet, TextButton } from "../kit/chrome";
 import { SheetModal } from "../kit/sheet-modal";
 import { touch, useUiScale } from "../../ui/ui-scale";
 import { Text } from "../../ui/text";
+import { BlockControl } from "./block-control";
 import { useNight } from "./sheets";
 import { PLAYER_SHEET_CLOSE, PLAYER_SHEET_LINE, playerNameHint } from "./words";
 
 /** The name as a control: `className` is the text's own (the screen's size and colour). */
-export function PlayerName({ name, testID, className }: { name: string; testID: string; className?: string }) {
+export function PlayerName({ name, testID, className, publicId }: { name: string; testID: string; className?: string; publicId?: string }) {
   const [open, setOpen] = useState(false);
   const s = useUiScale();
   return (
@@ -21,12 +22,12 @@ export function PlayerName({ name, testID, className }: { name: string; testID: 
           {name}
         </Text>
       </Pressable>
-      <PlayerSheet name={name} visible={open} onClose={() => setOpen(false)} testID={`${testID}-sheet`} />
+      <PlayerSheet name={name} publicId={publicId} visible={open} onClose={() => setOpen(false)} testID={`${testID}-sheet`} />
     </>
   );
 }
 
-function PlayerSheet({ name, visible, onClose, testID }: { name: string; visible: boolean; onClose: () => void; testID: string }) {
+function PlayerSheet({ name, publicId, visible, onClose, testID }: { name: string; publicId: string | undefined; visible: boolean; onClose: () => void; testID: string }) {
   const night = useNight();
   if (!visible) return null;
   return (
@@ -42,6 +43,11 @@ function PlayerSheet({ name, visible, onClose, testID }: { name: string; visible
           }
         >
           <Text className={`text-center text-body ${night ? "text-muted" : "text-inkMuted"}`}>{PLAYER_SHEET_LINE}</Text>
+          {publicId ? (
+            <View className="mt-4">
+              <BlockControl name={name} publicId={publicId} night={night} testID={testID} />
+            </View>
+          ) : null}
         </PaperSheet>
       </View>
     </SheetModal>

@@ -10,7 +10,7 @@ import { faceOf, onlineConfig, onlineDeckOf, openSpecOf } from "../../campaign/o
 import type { World } from "../../campaign/world";
 import type { Difficulty } from "../../catalog/scenario-data";
 import { useDatabases } from "../data/databases";
-import { BodyText, Label, PrimaryButton, SecondaryButton, Section, SettingSwitch } from "../kit/chrome";
+import { BodyText, Label, PrimaryButton, SecondaryButton, Section, Segmented, SettingSwitch } from "../kit/chrome";
 import { problemWords } from "../briefing/words";
 import { keptChoices, readChoices, type BriefingChoices } from "./choices";
 import { startHosting, type Hosting } from "./host-run";
@@ -19,22 +19,33 @@ import { NameSheet, SignInSheet } from "./sheets";
 import { useOnlineAccount } from "./use-account";
 import { useClaimReturn } from "./use-return";
 import { finishBriefingReturn } from "./return";
-import { blockedWords, CANCEL_OPEN, CHOOSE_DECK, NO_DECK_RULE, OPEN_HANDS_HELP, OPEN_HANDS_LABEL, OPEN_NOTE, OPEN_TABLE, OPENING_LINE, PRIVATE_LINE, SPECTATORS_HELP, SPECTATORS_LABEL, TABLE_NOT_OPENED, TABLE_TITLE } from "./words";
+import { ANNOUNCE_HELP, ANNOUNCE_LABEL, blockedWords, CANCEL_OPEN, CHOOSE_DECK, NO_DECK_RULE, OPEN_HANDS_HELP, OPEN_HANDS_LABEL, OPEN_NOTE, OPEN_PUBLIC_NOTE, OPEN_TABLE, OPENING_LINE, PRIVATE_LINE, PRIVATE_WORD, PUBLIC_LINE, PUBLIC_SEEN_LINE, PUBLIC_WORD, SPECTATORS_HELP, SPECTATORS_LABEL, TABLE_NOT_OPENED, TABLE_TITLE } from "./words";
 import { worldForCatalog } from "./world-for";
 
 /** A random text for the session: a message id is never the same as one an earlier session of this seat sent. */
 export const nonceOf = (bytes: Uint8Array): string => [...bytes].map((byte) => byte.toString(36)).join("");
 
-export type TableOptions = { openHands: boolean; spectators: boolean };
+const VISIBILITY = [PRIVATE_WORD, PUBLIC_WORD] as const;
 
-/** The Table section: a private table (the only kind this step opens) and the room's two options. */
+export type TableOptions = { openHands: boolean; spectators: boolean; isPublic: boolean; announce: boolean };
+
+/** The Table section: Private or Public, what a public table makes visible, the Discord announcement (a public table only) and the room's two options. */
 export function TableOptionsSection({ options, onChange }: { options: TableOptions; onChange: (next: TableOptions) => void }) {
   return (
     <View testID="online-table-options" className="mt-5">
       <Section title={TABLE_TITLE} />
-      <Label tone="muted" testID="online-private-line" className="mb-1">
-        {PRIVATE_LINE}
+      <Segmented options={VISIBILITY} value={options.isPublic ? PUBLIC_WORD : PRIVATE_WORD} onChange={(next) => onChange({ ...options, isPublic: next === PUBLIC_WORD, announce: next === PUBLIC_WORD && options.announce })} testIDPrefix="online-visibility" accessibilityLabel={TABLE_TITLE} stretch />
+      <Label tone="muted" testID={options.isPublic ? "online-public-line" : "online-private-line"} className="mb-1 mt-3">
+        {options.isPublic ? PUBLIC_LINE : PRIVATE_LINE}
       </Label>
+      {options.isPublic ? (
+        <>
+          <Label tone="muted" testID="online-public-seen" className="mb-1">
+            {PUBLIC_SEEN_LINE}
+          </Label>
+          <SettingSwitch testID="online-announce" label={ANNOUNCE_LABEL} detail={ANNOUNCE_HELP} value={options.announce} onChange={(announce) => onChange({ ...options, announce })} />
+        </>
+      ) : null}
       <SettingSwitch testID="online-open-hands" label={OPEN_HANDS_LABEL} detail={OPEN_HANDS_HELP} value={options.openHands} onChange={(openHands) => onChange({ ...options, openHands })} />
       <SettingSwitch testID="online-spectators" label={SPECTATORS_LABEL} detail={SPECTATORS_HELP} value={options.spectators} onChange={(spectators) => onChange({ ...options, spectators })} />
     </View>
@@ -85,7 +96,7 @@ export function OnlineBar({ scenarioId, world, difficulty, seat, ringBearer, opt
   // Until Open table is tapped, a missing deck is a hint and not a fault.
   const [tried, setTried] = useState(false);
 
-  const choices: BriefingChoices = { online: true, difficulty, deckId: seat.deckId, ringBearer, openHands: options.openHands, spectators: options.spectators };
+  const choices: BriefingChoices = { online: true, difficulty, deckId: seat.deckId, ringBearer, openHands: options.openHands, spectators: options.spectators, isPublic: options.isPublic, announce: options.announce };
 
   async function open(): Promise<void> {
     if (opening) return;
@@ -96,7 +107,7 @@ export function OnlineBar({ scenarioId, world, difficulty, seat, ringBearer, opt
     if (standing.kind === "name") return setSheet("name");
     if (standing.kind === "say") return setSaid(standing.text);
     const deck = onlineDeckOf(seat, ringBearer);
-    const config = onlineConfig({ worldFor: worldForCatalog(catalog), nonce: nonceOf(io.random(9)), difficulty, openSpec: openSpecOf(scenarioId, difficulty, options) });
+    const config = onlineConfig({ worldFor: worldForCatalog(catalog), nonce: nonceOf(io.random(9)), difficulty, openSpec: openSpecOf(scenarioId, difficulty, { openHands: options.openHands, spectators: options.spectators }, options.isPublic, options.announce) });
     const hosting = startHosting({ user, io, config, deck, face: faceOf(world, 0, deck, options.openHands), deckId: seat.deckId });
     if (hosting === null) return setSaid(TABLE_NOT_OPENED);
     setOpening(hosting);
@@ -125,7 +136,7 @@ export function OnlineBar({ scenarioId, world, difficulty, seat, ringBearer, opt
         </Label>
       ) : null}
       <Label tone="muted" testID="online-open-note" className="text-center">
-        {opening ? OPENING_LINE : OPEN_NOTE}
+        {opening ? OPENING_LINE : options.isPublic ? OPEN_PUBLIC_NOTE : OPEN_NOTE}
       </Label>
       {opening ? <SecondaryButton testID="online-open-cancel" label={CANCEL_OPEN} tone="bone" onPress={() => opening.cancel()} /> : <PrimaryButton testID="online-open" label={OPEN_TABLE} onPress={() => void open()} />}
       <SignInSheet

@@ -275,7 +275,7 @@ export function TableView({ session, store, clock, nav, intents, online }: { ses
         preview.extra,
         ledgerLine,
         (cardId) => whyNotChosen(game, ctx, cardId, choice.sheet),
-        { ruleDoc: scenarioRuleDoc(session.world.scenario.id, session.world.campaign.bookletId) },
+        { ruleDoc: scenarioRuleDoc(session.world.scenario.id, session.world.campaign.bookletId), seatNames },
       )
     : null;
   const shown = previewed?.cards[previewed.start];

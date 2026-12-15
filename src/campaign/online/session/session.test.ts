@@ -299,6 +299,14 @@ describe("a difference", () => {
     const report = faultReport(a.session);
     expect(report?.faults.map((fault) => fault.kind)).toEqual(["difference", "difference", "stopped"]);
     expect(JSON.stringify(report)).not.toMatch(/alice|bob/);
+    // Send report: the room takes it once and hands it on; a second tap sends nothing new.
+    net.act(a, { type: "report" });
+    expect(net.h.reports).toHaveLength(1);
+    expect(net.h.reports[0]?.report).toMatchObject({ version: 1, faults: report?.faults });
+    net.act(a, { type: "report" });
+    expect(net.h.reports).toHaveLength(1);
+    net.act(b, { type: "report" });
+    expect(net.h.reports).toHaveLength(2);
     const log = net.h.room.log.length;
     net.act(a, { type: "intent", intent: { type: "Pass" } });
     expect(a.notices.at(-1)).toBe("The table is stopped");

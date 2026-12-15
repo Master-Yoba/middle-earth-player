@@ -20,6 +20,7 @@ describe("the room server's RPC to the account server", () => {
     expectTypeOf<RoomDeskService["redeemTicket"]>().toEqualTypeOf<RoomDesk["redeemTicket"]>();
     expectTypeOf<RoomDeskService["deleteRoom"]>().toEqualTypeOf<RoomDesk["deleteRoom"]>();
     expectTypeOf<RoomDeskService["recordWrongCode"]>().toEqualTypeOf<RoomDesk["recordWrongCode"]>();
+    expectTypeOf<RoomDeskService["reportFault"]>().toEqualTypeOf<RoomDesk["reportFault"]>();
     expectTypeOf<Parameters<RoomDesk["writeRoom"]>>().toEqualTypeOf<[row: unknown]>();
     expectTypeOf<ReturnType<RoomDesk["writeRoom"]>>().toEqualTypeOf<Promise<AccountWriteOutcome>>();
   });

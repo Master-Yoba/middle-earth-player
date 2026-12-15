@@ -1,7 +1,7 @@
 // The values both directions of the protocol use (docs/architecture.md, Room server, Protocol). An intent, a deck and a state copy are opaque JSON: the room never reads them, it only measures their bytes.
 import { z } from "zod";
 
-import { MAX_DIGEST_ITEMS } from "./limits.ts";
+import { MAX_DIGEST_ITEMS, MAX_LOG_ENTRIES } from "./limits.ts";
 
 export const JsonSchema = z.json();
 export type Json = z.infer<typeof JsonSchema>;
@@ -65,3 +65,26 @@ export const EntrySchema = z.discriminatedUnion("kind", [
   z.strictObject({ ...EntryBase, kind: z.literal("option"), option: OptionNameSchema, value: z.boolean() }),
 ]);
 export type Entry = z.infer<typeof EntrySchema>;
+
+/**
+ * What a player sends when a table has a difference, a void number or a stop (docs/architecture.md, Online session, Fault report): the scenario, both decks, the seed, the log, this client's digests, the faults and the two
+ * stamps, and nothing else. No name, no account or public id, no room code and no chat. The schema is strict, so the room refuses a report that holds another field. A deck is opaque JSON, as in the `deck` message.
+ */
+export const FaultReportSchema = z.strictObject({
+  version: z.literal(1),
+  scenarioId: ScenarioIdSchema.nullable(),
+  difficulty: DifficultySchema,
+  seed: z.int().min(0).max(0xffffffff),
+  decks: z.tuple([JsonSchema, JsonSchema]),
+  /** The number the log's start is after: 0 for the deal. */
+  startN: z.int().min(0),
+  entries: z.array(EntrySchema).max(MAX_LOG_ENTRIES),
+  digests: z.array(DigestItemSchema).max(MAX_LOG_ENTRIES),
+  faults: z
+    .array(z.strictObject({ kind: z.enum(["difference", "void", "stopped", "check", "open"]), n: z.int().min(0).nullable(), reason: z.string().max(64).optional() }))
+    .min(1)
+    .max(64),
+  stamp: StampSchema,
+  roomStamp: StampSchema.nullable(),
+});
+export type FaultReportMessage = z.infer<typeof FaultReportSchema>;

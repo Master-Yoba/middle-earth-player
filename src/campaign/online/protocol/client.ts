@@ -2,7 +2,7 @@
 // names `base` was made on that log number: the room accepts it only while that is the log's last number.
 import { z } from "zod";
 
-import { DigestItemsSchema, JsonSchema, MessageIdSchema, OpenSpecSchema, OptionNameSchema, StampSchema } from "./common.ts";
+import { DigestItemsSchema, FaultReportSchema, JsonSchema, MessageIdSchema, OpenSpecSchema, OptionNameSchema, StampSchema } from "./common.ts";
 import { MAX_BATCH_ITEMS } from "./limits.ts";
 
 const Base = z.int().min(0);
@@ -43,6 +43,8 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("stateCheck"), n: z.int().min(0), ok: z.boolean() }),
   /** A client that replayed the room's log on a newer stamp says whether every check matched. The room raises its stamp when both seats say so on one stamp. */
   z.strictObject({ type: z.literal("stampReport"), stamp: StampSchema, clean: z.boolean() }),
+  /** A player's fault report (`FaultReportSchema`), up to `MAX_REPORT_BYTES` as JSON: the room takes a few from each seat and hands them to the account server, which posts them to the project's Discord server. Sent only when the player taps Send report. */
+  z.strictObject({ type: z.literal("report"), report: FaultReportSchema }),
 ]);
 export type ClientMessage = z.infer<typeof ClientMessageSchema>;
 export type ClientMessageType = ClientMessage["type"];

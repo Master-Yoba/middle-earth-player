@@ -6,6 +6,8 @@ import { loadAssets } from "./assets-lazy.ts";
 import type { Env } from "./env.ts";
 import { postFeat, removePost, removePosts, type Existing, type PostInput, type PostOutcome, type RemoveOutcome } from "./feat-post.ts";
 
+import { postReport, type ReportInput, type ReportOutcome } from "./report-post.ts";
+
 export class FeatPoster extends WorkerEntrypoint<Env> {
   /** Checks the player is a member of the server, draws the card and posts it, or replaces the player's earlier post of the same feat. */
   post(input: PostInput): Promise<PostOutcome> {
@@ -15,6 +17,11 @@ export class FeatPoster extends WorkerEntrypoint<Env> {
   /** Deletes one post. */
   remove(post: Existing): Promise<RemoveOutcome> {
     return removePost(this.env, post);
+  }
+
+  /** Posts a fault report (the text and the JSON file) to the reports channel. */
+  postReport(input: ReportInput): Promise<ReportOutcome> {
+    return postReport(this.env, input);
   }
 
   /** Deletes each of the posts (an account that is deleted or joined into another) and says how many it could not. */

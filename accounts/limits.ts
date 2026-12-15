@@ -46,6 +46,8 @@ export const RATES = {
   ticket: { max: 60, windowMs: HOUR },
   /** Tickets that open a room: twenty a day (a UTC day) for an account (docs/plans/online-multiplayer.md, Decisions, Limits of an account). */
   opened: { max: 20, windowMs: DAY },
+  /** Fault reports the room server hands on for an account (`RoomDesk.reportFault`): five a day. */
+  report: { max: 5, windowMs: DAY },
   /** Wrong room codes the room server reports for an account (`RoomDesk.recordWrongCode`): ten in ten minutes, then a join ticket is refused. */
   wrongCode: { max: 10, windowMs: 10 * MINUTE },
 } as const satisfies Record<string, Rate>;
@@ -62,6 +64,9 @@ export const FEAT_EPOCH = Date.UTC(2020, 0, 1);
 
 /** The most game rows one upload hands to the stats Worker (accounts/save-games.ts): the newest games, so an upload makes a bounded number of service calls (`MAX_BATCH` rows each). A player's real save holds a few hundred. */
 export const MAX_STATS_ROWS = 2000;
+
+/** The most bytes of the JSON file of a fault report the account server hands to the bot. The room's own limit (protocol, MAX_REPORT_BYTES) is the same number. */
+export const MAX_REPORT_BYTES = 120 * 1024;
 
 /** The most rooms one account hosts that are not closed (the table of rooms counts them; a room's first write is refused at this number). */
 export const MAX_OPEN_ROOMS = 5;

@@ -102,5 +102,7 @@ export const ServerMessageSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("signal"), from: SeatSchema, n: z.int().min(0), data: JsonSchema }),
   /** Both seats replayed the log on this newer stamp with every check matching: it is the room's stamp now. */
   z.strictObject({ type: z.literal("stamp"), stamp: StampSchema }),
+  /** The room took the sender's fault report (a repeat of one it holds is answered the same, and passed on once). */
+  z.strictObject({ type: z.literal("reported") }),
 ]);
 export type ServerMessage = z.infer<typeof ServerMessageSchema>;

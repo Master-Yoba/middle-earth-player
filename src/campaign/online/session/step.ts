@@ -1,10 +1,12 @@
 // The online session as one function (docs/architecture.md, Online session): `onlineStep(session, input, now) -> { session, effects }`, in the engine's and the room's style. It reads no clock, draws no random
 // number and does no I/O: the link (link.ts) passes the time, parses the room's messages and applies the effects. The room's log is the truth: the session keeps a table the log gives (`confirmed`), shows it
 // or, for a move of the player's that showed nothing hidden, the table with that move (`shown`), and keeps a copy on the device (`save`) of what the room accepted.
+import { MAX_REPORT_BYTES } from "../protocol/index.ts";
 import { drain, settle } from "./drain.ts";
 import { copyOf, type StoredCopy } from "./copy.ts";
 import { hello, onContinue, onIntent, onOption, onReply, onResign, onUndo } from "./moves.ts";
 import { onServerMessage } from "./messages.ts";
+import { faultReport } from "./report.ts";
 import { emptySession, heldOf, sessionFromCopy } from "./table.ts";
 import { STALL_MS, type Draft, type Effect, type Input, type Result, type Session, type SessionConfig } from "./types.ts";
 
@@ -31,6 +33,14 @@ function onTick(s: Session, now: number): Draft {
   return s.up && stalled ? draft(s, { type: "close" }) : draft(s);
 }
 
+/** The fault report goes to the room as one message, when the table is up and the report fits the room's limit. A report too large is not sent. */
+function onReport(s: Session): Draft {
+  const report = faultReport(s);
+  if (!report || !s.up || !s.joined || s.seat === null) return draft(s);
+  const message = { type: "report" as const, report: { ...report, entries: [...report.entries], digests: [...report.digests], faults: [...report.faults] } };
+  return JSON.stringify(message).length > MAX_REPORT_BYTES ? draft(s) : draft(s, { type: "send", message });
+}
+
 function route(s: Session, input: Input, now: number): Draft {
   switch (input.type) {
     case "opened":
@@ -51,6 +61,8 @@ function route(s: Session, input: Input, now: number): Draft {
       return onOption(s, input.option, input.value, now);
     case "continue":
       return onContinue(s);
+    case "report":
+      return onReport(s);
     case "work":
       return drain(draft(s), input.shouldYield);
     case "tick":

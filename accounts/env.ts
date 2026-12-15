@@ -39,6 +39,7 @@ export interface BotShare {
 export type BotPostOutcome =
   | { ok: true; replaced: boolean; guildId: string; channelId: string; messageId: string }
   | { ok: false; reason: "not-member" | "channel-unset" | "unknown-id" | "unavailable"; message: string };
+export type BotReportOutcome = { ok: true } | { ok: false; reason: "not-configured" | "unavailable"; message: string };
 export type BotRemoveOutcome = { ok: true } | { ok: false; message: string };
 
 /** The bot Worker's RPC entrypoint (discord/rpc.ts, `FeatPoster`), bound by name in wrangler.toml. The bot token stays in that Worker. */
@@ -47,6 +48,8 @@ export interface BotService {
   remove(post: BotMessage): Promise<BotRemoveOutcome>;
   /** Deletes each message and says how many it could not. */
   removeMany(posts: BotMessage[]): Promise<{ failed: number }>;
+  /** Posts a fault report (text and the JSON file) to the reports channel. */
+  postReport(input: { summary: string; json: string }): Promise<BotReportOutcome>;
 }
 
 /** What the stats Worker's `Ingest` answers for a batch of rows (stats/ingest.ts, `IngestOutcome`; accounts/stats-binding.test.ts holds the two equal). */

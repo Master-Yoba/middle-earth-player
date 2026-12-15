@@ -9,6 +9,7 @@ import { refuse, result, unchanged, type Ctx } from "./out.ts";
 import { onOption, onReply, onResign } from "./proposals.ts";
 import { forget, messageLimit, rateKindOf, spend } from "./rates.ts";
 import { onRepairDigest, onStampReport, onStateCheck, onStateCopy } from "./repair.ts";
+import { onReport } from "./reports.ts";
 import { onResume, onSignal } from "./resume.ts";
 import type { Connection, Result, RoomState } from "./types.ts";
 import { byteLength, isLive, sendTo, withConnection } from "./view.ts";
@@ -51,6 +52,8 @@ function handle(ctx: Ctx, message: ClientMessage): Result {
       return onStateCheck(ctx, message);
     case "stampReport":
       return onStampReport(ctx, message);
+    case "report":
+      return onReport(ctx, message);
   }
 }
 

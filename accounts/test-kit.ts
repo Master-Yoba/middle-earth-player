@@ -7,7 +7,7 @@ import path from "node:path";
 import { vi } from "vitest";
 
 import { base64url, sha256url } from "./encode.ts";
-import type { BotMessage, BotPostOutcome, BotRemoveOutcome, BotService, BotShare, D1Db, D1Statement, Env, R2Bucket, StatsOutcome, StatsService } from "./env.ts";
+import type { BotMessage, BotPostOutcome, BotRemoveOutcome, BotReportOutcome, BotService, BotShare, D1Db, D1Statement, Env, R2Bucket, StatsOutcome, StatsService } from "./env.ts";
 import worker from "./worker.ts";
 
 const MIGRATIONS = readdirSync(path.join(import.meta.dirname, "migrations")).sort().map((name) => readFileSync(path.join(import.meta.dirname, "migrations", name), "utf8"));
@@ -132,6 +132,16 @@ export class FakeBot implements BotService {
     if (this.failRemove) return { ok: false, message: "Discord refused" };
     this.removed.push(post);
     return { ok: true };
+  }
+
+  /** Each report handed to the bot; `reportAnswer` decides the outcome. */
+  reports: { summary: string; json: string }[] = [];
+  reportAnswer: BotReportOutcome = { ok: true };
+
+  async postReport(input: { summary: string; json: string }): Promise<BotReportOutcome> {
+    if (this.down) throw new Error("the bot is down");
+    this.reports.push(input);
+    return this.reportAnswer;
   }
 
   async removeMany(posts: BotMessage[]): Promise<{ failed: number }> {

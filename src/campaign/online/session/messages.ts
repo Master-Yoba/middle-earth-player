@@ -191,6 +191,7 @@ export function onServerMessage(s: Session, message: ServerMessage, now: number)
     case "presence":
       return draft(withPresence(s, message));
     case "signal":
+    case "reported":
       return draft(s);
   }
 }

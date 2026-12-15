@@ -24,6 +24,10 @@ export const MAX_DECK_BYTES = 16 * 1024;
 export const MAX_SIGNAL_BYTES = 256;
 /** One state copy (a repair), the `state` value as JSON. */
 export const MAX_STATE_COPY_BYTES = 128 * 1024;
+/** One fault report (the `report` message's `report` value as JSON): under the largest message the room reads, so a report that fits is never dropped unparsed. */
+export const MAX_REPORT_BYTES = 120 * 1024;
+/** The most fault reports a room takes from one seat for all the faults of a game. */
+export const MAX_REPORTS_PER_SEAT = 8;
 /** The room's bytes around a value a limit above measures: the message's own fields. */
 export const ENVELOPE_BYTES = 512;
 /** The largest message the room reads at all; a longer one is dropped unparsed and its socket closed. */

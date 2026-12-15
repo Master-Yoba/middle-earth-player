@@ -1,6 +1,6 @@
 // The Worker's bindings and the part of the runtime the shell uses (docs/architecture.md, Room server, The shell). The types are written here because no Workers types package is a dependency; the tests in
 // workerd run the real runtime, and the Node tests give the storage a `node:sqlite` stand-in.
-import type { Redeemed, RoomRow, WriteOutcome } from "./types.ts";
+import type { ReportOutcome, Redeemed, RoomRow, WriteOutcome } from "./types.ts";
 
 /** The account server's RPC entrypoint (accounts/room-desk.ts, `RoomDesk`), bound by name in wrangler.toml. scripts/rooms/contract.test.ts holds the shapes equal. */
 export interface RoomDeskService {
@@ -8,6 +8,7 @@ export interface RoomDeskService {
   writeRoom(row: RoomRow): Promise<WriteOutcome>;
   deleteRoom(code: string): Promise<{ deleted: boolean }>;
   recordWrongCode(publicId: string): Promise<{ ok: boolean; limited: boolean }>;
+  reportFault(publicId: string, report: unknown): Promise<ReportOutcome>;
 }
 
 export interface AnalyticsDataset {

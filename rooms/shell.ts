@@ -130,6 +130,9 @@ export class RoomObject extends DurableObject<Env> {
       case "wrongCode":
         void this.env.DESK.recordWrongCode(effect.publicId).catch(() => undefined);
         return;
+      case "report":
+        void this.env.DESK.reportFault(effect.publicId, effect.report).catch(() => undefined);
+        return;
       case "count":
         count(this.env.ANALYTICS, effect.metric);
         return;

@@ -1,5 +1,5 @@
 // Rate windows and sizes by kind of message (docs/architecture.md, Room server, Limits). The windows are in the room state, by socket, so the function stays pure.
-import { ENVELOPE_BYTES, MAX_BATCH_BYTES, MAX_DECK_BYTES, MAX_INTENT_BYTES, MAX_SIGNAL_BYTES, MAX_SMALL_BYTES, MAX_STATE_COPY_BYTES, RATES, type ClientMessageType, type RateKind } from "../src/campaign/online/protocol/index.ts";
+import { ENVELOPE_BYTES, MAX_BATCH_BYTES, MAX_DECK_BYTES, MAX_INTENT_BYTES, MAX_REPORT_BYTES, MAX_SIGNAL_BYTES, MAX_SMALL_BYTES, MAX_STATE_COPY_BYTES, RATES, type ClientMessageType, type RateKind } from "../src/campaign/online/protocol/index.ts";
 import type { RoomState } from "./types.ts";
 
 /** The rate window a kind of message counts in. */
@@ -21,6 +21,8 @@ export function messageLimit(type: ClientMessageType): number {
       return MAX_DECK_BYTES + ENVELOPE_BYTES;
     case "signal":
       return MAX_SIGNAL_BYTES;
+    case "report":
+      return MAX_REPORT_BYTES + ENVELOPE_BYTES;
     case "stateCopy":
       return MAX_STATE_COPY_BYTES + ENVELOPE_BYTES;
     default:

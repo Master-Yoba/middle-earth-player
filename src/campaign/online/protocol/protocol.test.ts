@@ -25,6 +25,7 @@ const clientSamples: ClientMessage[] = [
   { type: "stateCopy", n: 4, state: { a: [1] } },
   { type: "stateCheck", n: 4, ok: true },
   { type: "stampReport", stamp: { engine: 28, world: "w2" }, clean: true },
+  { type: "report", report: { version: 1, scenarioId: "a-journey-to-rhosgobel", difficulty: null, seed: 3, decks: [{}, {}], startN: 0, entries: [], digests: [digest], faults: [{ kind: "difference", n: 3, reason: "digest" }], stamp: { engine: 28, world: "w2" }, roomStamp: null } },
 ];
 
 describe("client messages", () => {

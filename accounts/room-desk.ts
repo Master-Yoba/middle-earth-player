@@ -4,9 +4,11 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 
 import type { Env } from "./env.ts";
+import { MAX_REPORT_BYTES } from "./limits.ts";
 import { countRequest, readCount } from "./rates.ts";
 import { accountOfPublicId, readProfile } from "./store-profiles.ts";
 import { deleteRoom, readRoomWrite, writeRoom, type WriteOutcome } from "./store-rooms.ts";
+import { reportText } from "./report-text.ts";
 import { spendTicket, type TicketPurpose } from "./store-tickets.ts";
 
 export type Redeemed = { ok: true; publicId: string; displayName: string; purpose: TicketPurpose; room: string | null } | { ok: false; reason: "invalid" };
@@ -26,6 +28,25 @@ export async function recordWrong(env: Env, publicId: unknown, now: number): Pro
   if (!accountId) return { ok: false, limited: false };
   await countRequest(env.DB, accountId, "wrongCode", now);
   return { ok: true, limited: !(await readCount(env.DB, accountId, "wrongCode", now)).ok };
+}
+
+export type ReportOutcome = { ok: true } | { ok: false; reason: "unknown_player" | "rate_limited" | "not_configured" | "too_big" | "unavailable" };
+
+/**
+ * Hands a fault report to the bot for the reports channel. The player is known by public id and counted (five a day); the post holds a summary of the facts and the JSON file, and no name, no account id and
+ * no room code. A report of the wrong shape or over the size limit is refused; the bot not set up is `not_configured` and nothing is kept.
+ */
+export async function reportFault(env: Env, publicId: unknown, report: unknown, now: number): Promise<ReportOutcome> {
+  const accountId = typeof publicId === "string" ? await accountOfPublicId(env.DB, publicId) : null;
+  if (!accountId) return { ok: false, reason: "unknown_player" };
+  if (!(await countRequest(env.DB, accountId, "report", now)).ok) return { ok: false, reason: "rate_limited" };
+  const json = JSON.stringify(report);
+  const summary = typeof json === "string" && json.length <= MAX_REPORT_BYTES ? reportText(report) : null;
+  if (summary === null) return { ok: false, reason: "too_big" };
+  if (!env.BOT) return { ok: false, reason: "not_configured" };
+  const posted = await env.BOT.postReport({ summary, json }).catch(() => null);
+  if (posted?.ok) return { ok: true };
+  return { ok: false, reason: posted?.reason === "not-configured" ? "not_configured" : "unavailable" };
 }
 
 export class RoomDesk extends WorkerEntrypoint<Env> {
@@ -55,5 +76,10 @@ export class RoomDesk extends WorkerEntrypoint<Env> {
   /** Counts a wrong room code for the player (the room server found no room for the code they sent). */
   recordWrongCode(publicId: string): Promise<{ ok: boolean; limited: boolean }> {
     return recordWrong(this.env, publicId, Date.now());
+  }
+
+  /** Posts a seat's fault report to the reports channel (rooms/reports.ts hands it on once for each fault). */
+  reportFault(publicId: string, report: unknown): Promise<ReportOutcome> {
+    return reportFault(this.env, publicId, report, Date.now());
   }
 }

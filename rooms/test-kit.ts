@@ -76,6 +76,8 @@ export class Harness {
   rows: RoomRow[] = [];
   deletedRows: string[] = [];
   wrongCodes: string[] = [];
+  /** Each fault report the room handed on, with the public id of the seat. */
+  reports: { publicId: string; report: unknown }[] = [];
   counts: string[] = [];
   alarm: number | null = null;
   rowOutcome: WriteOutcome = { ok: true };
@@ -128,6 +130,7 @@ export class Harness {
       if (effect.reply) followUps.push({ type: "rowAnswer", code: effect.row.code, outcome: this.rowOutcome });
     } else if (effect.type === "deleteRow") this.deletedRows.push(effect.code);
     else if (effect.type === "wrongCode") this.wrongCodes.push(effect.publicId);
+    else if (effect.type === "report") this.reports.push({ publicId: effect.publicId, report: effect.report });
     else if (effect.type === "count") this.counts.push(effect.metric);
     else if (effect.type === "redeem") {
       const answer = this.tickets.get(effect.ticket) ?? { ok: false as const, reason: "invalid" as const };

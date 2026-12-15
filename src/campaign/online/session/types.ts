@@ -158,6 +158,8 @@ export type Input =
   | { type: "option"; option: "openHands" | "spectators"; value: boolean }
   /** The player chose Continue on a table whose replay did not match (the update's mismatch). */
   | { type: "continue" }
+  /** The player chose Send report on a table with a fault. */
+  | { type: "report" }
   /** A slice of the replay: the session reduces entries until `shouldYield` says the frame is spent. */
   | { type: "work"; shouldYield: () => boolean }
   /** The time passes: a message or a step that waits too long closes the socket. */

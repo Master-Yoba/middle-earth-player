@@ -1,6 +1,6 @@
 // The room's state, inputs and effects (docs/architecture.md, Room server, The pure room). `step` (step.ts) takes a state and an input and returns a new state and a list of effects; the Durable Object
 // (shell.ts) applies them. Nothing here is changed after it is built: a step makes new objects, as the engine's reducer does.
-import type { Base, CloseReason, Deal, Entry, Json, OpenSpec, Options, ProposalWhat, Seat, ServerMessage, Stamp, StopReason } from "../src/campaign/online/protocol/index.ts";
+import type { Base, CloseReason, Deal, Entry, FaultReportMessage, Json, OpenSpec, Options, ProposalWhat, Seat, ServerMessage, Stamp, StopReason } from "../src/campaign/online/protocol/index.ts";
 
 /** One digest a seat reported for a number. */
 export type Digest = { online: string; table: number } | { refused: true };
@@ -54,6 +54,8 @@ export interface Head {
   lastMove: number;
   /** When the host's last connection ended in the waiting room. */
   hostAwaySince: number | null;
+  /** The faults a seat has reported (`seat:kind:n`), so each is sent once (rooms/reports.ts). Absent in a head stored before reports. */
+  reported?: readonly string[];
 }
 
 /** A connection (a socket). It is also the socket's attachment: it survives a sleep, and holds no more than a seat and a public id once the ticket was answered. */
@@ -92,6 +94,9 @@ export interface RoomState {
 export type Redeemed = { ok: true; publicId: string; displayName: string; purpose: "open" | "join"; room: string | null } | { ok: false; reason: "invalid" };
 /** The account server's answer to a row write (accounts/store-rooms.ts, `WriteOutcome`). */
 export type WriteOutcome = { ok: true } | { ok: false; reason: "bad_row" | "unknown_player" | "too_many_rooms" | "host_changed" };
+
+/** The account server's answer to a fault report (accounts/room-desk.ts, `ReportOutcome`). The room does nothing with it. */
+export type ReportOutcome = { ok: true } | { ok: false; reason: "unknown_player" | "rate_limited" | "not_configured" | "too_big" | "unavailable" };
 
 export type RoomInput =
   /** A socket was accepted. The Worker checked the `Origin`. `seed` is set only on a request that opens a room. */
@@ -146,6 +151,8 @@ export type Effect =
   | { type: "writeRow"; row: RoomRow; reply: boolean }
   | { type: "deleteRow"; code: string }
   | { type: "wrongCode"; publicId: string }
+  /** A seat's fault report, for the account server to post (accounts/room-desk.ts, `reportFault`). */
+  | { type: "report"; publicId: string; report: FaultReportMessage }
   | { type: "count"; metric: Metric };
 
 export interface Result {

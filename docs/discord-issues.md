@@ -175,6 +175,10 @@ This step turns on Feat posts.
 2. Right-click the channel and select **Copy Channel ID** (Developer Mode is on), then in the `discord` folder run `npx wrangler secret put FEATS_CHANNEL_ID` and paste the ID. Until it is set, the bot refuses every post and the app says the channel is not set up.
 3. `GUILD_ID` must be set as well (Deploy the Worker): the membership check reads that server.
 
+### Set the fault reports channel
+
+This step turns on the fault reports of online tables (`docs/architecture.md`, Room server, Fault report). Make a text channel only the maintainers read, give the bot's role **View Channel**, **Send Messages** and **Attach Files** there, copy its ID and run `npx wrangler secret put FAULT_REPORTS_CHANNEL_ID` in the `discord` folder. Until it is set, the bot posts no report and the account server says it is not configured. A report is a short text and a `report.json` file with every mention off. Each report holds both decks and the log of the game.
+
 ### Connect `/feats` to the account server
 
 This step turns on The /feats command. The account server (`docs/development.md`, The account server on Cloudflare) must be deployed with its own `FEATS_READ_KEY` secret set to the same value.

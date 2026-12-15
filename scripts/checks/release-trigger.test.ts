@@ -465,3 +465,33 @@ describe("webapp-check.yml", () => {
     expect(body).toMatch(/if: steps\.metro\.outputs\.hit != 'true' && github\.ref == 'refs\/heads\/main'\n\s+uses: actions\/cache\/save@/);
   });
 });
+
+// The update server's job (docs/releasing.md, Updates for installed apps): off until the owner sets its variable, after the release is made, and never what holds the release.
+describe("release.yml update server job", () => {
+  const all = jobs(path.join(GITHUB, "release.yml"));
+  const updates = all.get("updates") ?? "";
+
+  it("runs only for a real release, after it is made, and only while UPDATES_BUCKET is set", () => {
+    expect(updates).toMatch(/needs: \[plan, publish\]/);
+    expect(updates).toContain("!inputs.dry_run");
+    expect(updates).toContain("needs.publish.result == 'success'");
+    expect(updates).toContain("vars.UPDATES_BUCKET != ''");
+    expect(updates).toContain("continue-on-error: true");
+    expect(updates).toContain("--subject \"The update server\"");
+  });
+
+  it("holds back nothing: no other job needs it", () => {
+    for (const [name, body] of all) if (name !== "updates") expect(body, name).not.toMatch(/needs:.*\bupdates\b/);
+  });
+
+  it("reads its keys in the steps that sign and copy, not in the job's env", () => {
+    const jobEnv = /^ {4}env:\n((?: {6}.*\n)+)/m.exec(updates)?.[1] ?? "";
+    expect(jobEnv).not.toMatch(/secrets\./);
+    expect(updates).toContain("secrets.UPDATES_CODE_SIGNING_KEY");
+    expect(updates).toContain("secrets.UPDATES_DESKTOP_KEY");
+  });
+
+  it("gives the phone builds the server's address from a variable, so an unset one turns the feature off", () => {
+    for (const name of ["android", "ios"]) expect(all.get(name) ?? "", name).toContain("UPDATES_URL: ${{ vars.UPDATES_URL }}");
+  });
+});

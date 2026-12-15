@@ -103,6 +103,7 @@
     "rooms": "node scripts/cli.ts rooms",
     "stats": "node scripts/cli.ts stats",
     "webapp": "node scripts/cli.ts webapp",
+    "updates": "node scripts/cli.ts updates",
     "release": "node scripts/cli.ts release",
     "worktree": "node scripts/cli.ts worktree",
     "move": "node scripts/tools/move.ts",

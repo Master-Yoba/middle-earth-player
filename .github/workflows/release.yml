@@ -171,6 +171,8 @@ jobs:
       ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
       # app.config.js stamps the version and versionCode from this.
       APP_VERSION: ${{ needs.plan.outputs.version }}
+      # The update server's address, set only once its certificate is committed (docs/releasing.md, Updates for installed apps); empty, the build takes no updates in the app (app.config.js).
+      UPDATES_URL: ${{ vars.UPDATES_URL }}
       APK_NAME: middle-earth-player${{ inputs.dry_run && '-dry-run' || '' }}.apk
     outputs:
       caches: ${{ steps.caches.outputs.keys }} ${{ steps.metro.outputs.key }}
@@ -336,6 +338,7 @@ jobs:
       ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
       # app.config.js stamps the version and the build number from this.
       APP_VERSION: ${{ needs.plan.outputs.version }}
+      UPDATES_URL: ${{ vars.UPDATES_URL }}
       IPA_NAME: middle-earth-player${{ inputs.dry_run && '-dry-run' || '' }}.ipa
       MIN_IOS_SDK: "27.1"
     outputs:
@@ -955,6 +958,80 @@ jobs:
   # Adds the desktop app to a release that went out without it, from the installers a later attempt of that release's run
   # built and launched (docs/releasing.md, Add the desktop app to a release). A rerun of an old run uses that run's workflow,
   # which may not know how to add them, so this is started on its own. Nothing is built or tagged.
+  # The update server's files (docs/releasing.md, Updates for installed apps): the desktop export and the phone bundles, signed with the owner's keys and copied to the owner's R2 bucket. It runs only after the
+  # release is made, only for a real release, and only while the owner has set the UPDATES_BUCKET variable; unset, it is skipped and nothing is published. It never holds or fails the release (continue-on-error),
+  # and only the highest released version publishes, so an older build never replaces a newer one.
+  updates:
+    needs: [plan, publish]
+    if: ${{ !cancelled() && !inputs.dry_run && needs.publish.result == 'success' && vars.UPDATES_BUCKET != '' }}
+    runs-on: ubuntu-latest
+    environment: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')) && 'release' || '' }}
+    continue-on-error: true
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      APP_VERSION: ${{ needs.plan.outputs.version }}
+      TAG: ${{ needs.plan.outputs.tag }}
+      UPDATES_URL: ${{ vars.UPDATES_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/install
+      - id: gate
+        name: Check that this is the highest released version
+        run: |
+          git fetch --tags --force --quiet origin
+          pnpm --silent webapp gate --tag "$TAG" --subject "The update server"
+      - if: ${{ steps.gate.outputs.deploy == 'true' }}
+        name: Wait for the assets and the web export
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          .github/scripts/wait-for-artifact.sh assets assets
+          .github/scripts/wait-for-artifact.sh web-dist web 5400
+      - if: ${{ steps.gate.outputs.deploy == 'true' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: assets
+      - if: ${{ steps.gate.outputs.deploy == 'true' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-dist
+          path: desktop/build/web
+      - if: ${{ steps.gate.outputs.deploy == 'true' }}
+        name: Leave the downloaded pictures out of the bundle
+        run: pnpm --silent assets thin
+      # The runtime version is the fingerprint of this commit's native project, which is what the APK and the IPA of this release carry (app.config.js).
+      - if: ${{ steps.gate.outputs.deploy == 'true' }}
+        name: Export the phone bundles and sign the update files
+        env:
+          UPDATES_CODE_SIGNING_KEY: ${{ secrets.UPDATES_CODE_SIGNING_KEY }}
+          UPDATES_DESKTOP_KEY: ${{ secrets.UPDATES_DESKTOP_KEY }}
+        run: |
+          pnpm exec expo export --platform ios --platform android --output-dir "$RUNNER_TEMP/phone"
+          ios=$(pnpm --silent exec expo-updates runtimeversion:resolve --platform ios | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).runtimeVersion')
+          android=$(pnpm --silent exec expo-updates runtimeversion:resolve --platform android | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).runtimeVersion')
+          pnpm updates build --version "$APP_VERSION" --desktop desktop/build/web --phone "$RUNNER_TEMP/phone" \
+            --runtime-ios "$ios" --runtime-android "$android" --base "${UPDATES_URL%/manifest}" --out "$RUNNER_TEMP/updates"
+      # Files first, the manifests that name them after, the desktop pointer last: a client never reads a manifest whose files are missing.
+      - if: ${{ steps.gate.outputs.deploy == 'true' }}
+        name: Copy the update files to the bucket
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.UPDATES_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.UPDATES_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ENDPOINT: ${{ vars.UPDATES_R2_ENDPOINT }}
+          BUCKET: ${{ vars.UPDATES_BUCKET }}
+        run: |
+          out="$RUNNER_TEMP/updates"
+          aws s3 sync "$out" "s3://$BUCKET" --endpoint-url "$R2_ENDPOINT" --exclude "desktop/latest.*" --no-progress
+          if [ -f "$out/desktop/latest.json" ]; then
+            aws s3 cp "$out/desktop/latest.sig" "s3://$BUCKET/desktop/latest.sig" --endpoint-url "$R2_ENDPOINT" --no-progress
+            aws s3 cp "$out/desktop/latest.json" "s3://$BUCKET/desktop/latest.json" --endpoint-url "$R2_ENDPOINT" --no-progress
+          fi
+
   add-desktop:
     if: ${{ inputs.add_desktop_from_run != '' }}
     runs-on: ubuntu-latest

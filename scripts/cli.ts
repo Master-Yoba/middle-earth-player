@@ -110,6 +110,9 @@ export const GROUPS: Record<string, Record<string, Command>> = {
     deploy: { steps: [{ script: "stats/deploy.ts" }], about: "applies the D1 migrations and deploys the stats server's Worker (--target test|production, --dry-run, --skip-unfilled); refuses a target whose wrangler.toml still holds a placeholder (docs/development.md, The stats server on Cloudflare)" },
     counts: { steps: [{ script: "stats/counts.ts" }], about: "prints the devices that sent the count signal by day, week, month and kind of app, read from the stats database with the owner's Wrangler login (--target test|production)" },
   },
+  updates: {
+    build: { steps: [{ script: "updates/build.ts" }], about: "writes the update server's files, signed, into --out as the bucket's layout: the desktop export and the phone bundles of expo export (--version, --desktop, --phone, --runtime-ios, --runtime-android, --out); keys come from the environment (docs/releasing.md, Updates for installed apps)" },
+  },
   webapp: {
     build: { steps: [{ script: "webapp/build.ts" }], about: "assets and the web export with Cloudflare's headers, manifest, page list, ignore file and service worker, in webapp/build/web (--skip-assets, --optional, --skip-export, --stand-in-audio for a check without the real sounds and music)" },
     deploy: { steps: [{ script: "webapp/deploy.ts" }], about: "puts a built export on Cloudflare: the files over the asset limit into the target's R2 bucket by SHA-256, then wrangler deploy (--target test|production, --dir, --dry-run); only release.yml deploys the public site" },

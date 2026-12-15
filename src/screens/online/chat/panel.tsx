@@ -69,7 +69,7 @@ export function ChatPanel({ chat, seat, otherName, text, onText, onSend, onRepor
   const width = Math.min(window.width, panelWidth(window.width, s) + insets.right);
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} pointerEvents="box-none" style={{ position: "absolute", top: 0, right: 0, bottom: 0, width }}>
-      <View testID="chat-panel" style={{ flex: 1, paddingTop: insets.top + 6 * s, paddingBottom: insets.bottom + 8 * s, paddingLeft: 16 * s, paddingRight: insets.right + 16 * s, backgroundColor: t.dusk, borderLeftWidth: 1, borderLeftColor: t.hairline }}>
+      <View testID="chat-panel" style={{ flex: 1, paddingTop: insets.top + 6 * s, paddingBottom: insets.bottom + 8 * s, paddingLeft: 16 * s, paddingRight: insets.right + 16 * s, backgroundColor: t.dusk }}>
         <View className="flex-row items-center justify-between" style={{ minHeight: touch(s, 52) }}>
           <Text accessibilityRole="header" className="font-display text-title" style={{ color: t.bone }}>
             {CHAT_TITLE}

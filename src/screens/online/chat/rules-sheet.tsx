@@ -17,9 +17,11 @@ export function RulesSheet({ open, onAccept, onLater }: { open: boolean; onAccep
           </Text>
         ))}
       </View>
-      <View className="mt-4 flex-row items-center gap-4">
+      <View className="mt-4 gap-2">
         <PrimaryButton testID="chat-rules-accept" label={RULES_ACCEPT} surface={night ? "night" : "paper"} onPress={onAccept} />
-        <TextButton testID="chat-rules-later" label={RULES_LATER} tone={night ? "accent" : "ink"} onPress={onLater} />
+        <View className="items-center">
+          <TextButton testID="chat-rules-later" label={RULES_LATER} tone={night ? "accent" : "ink"} onPress={onLater} />
+        </View>
       </View>
     </Sheet>
   );

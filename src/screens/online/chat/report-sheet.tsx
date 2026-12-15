@@ -7,7 +7,7 @@ import type { ChatStore } from "../../../campaign/online";
 import { MAX_REPORT_PICKS, REPORT_REASONS as REASONS, type ReportReason } from "../../../campaign/online/protocol";
 import { blockPlayer } from "../../account/api";
 import type { AccountIo } from "../../account/io";
-import { PrimaryButton, SecondaryButton, TextButton } from "../../kit/chrome";
+import { PrimaryButton, SecondaryButton, TextButton, ToggleChip } from "../../kit/chrome";
 import { useUiScale } from "../../../ui/ui-scale";
 import { Text } from "../../../ui/text";
 import { useTableTokens } from "../../../ui/use-table-tokens";
@@ -39,7 +39,6 @@ function Box({ on }: { on: boolean }) {
 
 export function ReportSheet({ visible, chat, seat, name, publicId, initial, io, onClose }: { visible: boolean; chat: ChatStore; seat: number | null; name: string; publicId: string; initial: readonly number[]; io: AccountIo; onClose: () => void }) {
   const night = useNight();
-  const t = useTableTokens();
   const s = useUiScale();
   const lines = useChat(chat, linesOf);
   const reported = useChat(chat, reportedOf);
@@ -104,9 +103,7 @@ export function ReportSheet({ visible, chat, seat, name, publicId, initial, io, 
             <Text className={`mb-1 text-label ${muted}`}>{REPORT_REASON}</Text>
             <View className="flex-row flex-wrap" style={{ gap: 6 * s }}>
               {REASONS.map((one) => (
-                <Pressable key={one} testID={`chat-report-reason-${one}`} accessibilityRole="radio" accessibilityState={{ selected: reason === one }} onPress={() => setReason(one)} style={{ minHeight: 40 * s, paddingHorizontal: 14 * s, borderRadius: 20 * s, justifyContent: "center", borderWidth: 1.5, borderColor: reason === one ? t.accent : t.hairline }}>
-                  <Text className={`text-label ${reason === one ? ink : muted}`}>{REPORT_REASONS[one]}</Text>
-                </Pressable>
+                <ToggleChip key={one} testID={`chat-report-reason-${one}`} label={REPORT_REASONS[one]} selected={reason === one} onPress={() => setReason(one)} />
               ))}
             </View>
           </View>
@@ -126,10 +123,12 @@ export function ReportSheet({ visible, chat, seat, name, publicId, initial, io, 
               {blockedDone(name)}
             </Text>
           ) : null}
-          <View className="flex-row flex-wrap items-center" style={{ gap: 12 * s }}>
+          <View className="gap-2">
             <PrimaryButton testID="chat-report-send" label={step === "sending" ? REPORT_SENDING : REPORT_SEND} surface={night ? "night" : "paper"} disabled={step === "sending"} onPress={send} />
             {block === "done" ? null : <SecondaryButton testID="chat-report-block" label={block === "armed" || block === "busy" ? blockArmed(name) : blockButton(name)} tone={block === "armed" || block === "busy" ? "danger" : "accent"} paper={!night} disabled={block === "busy"} onPress={() => void blockNow()} />}
-            <TextButton testID="chat-report-cancel" label={REPORT_CANCEL} tone={night ? "accent" : "ink"} onPress={onClose} />
+            <View className="items-center">
+              <TextButton testID="chat-report-cancel" label={REPORT_CANCEL} tone={night ? "accent" : "ink"} onPress={onClose} />
+            </View>
           </View>
         </View>
       )}

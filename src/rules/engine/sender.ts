@@ -1,6 +1,6 @@
 // Rules: docs/architecture.md (Engine). In an online game the server puts a seat on each intent and each client asks the engine whether
-// that seat may send it. The seat the engine asks is `state.activeSeat`, in every window kind (a window with a `seat` of its own sets `activeSeat` to it), and
-// no other seat sends. A local game passes no sender and plays as before. Pure.
+// that seat may send it. The seat the engine asks is `state.activeSeat`, in every window kind (a window with a `seat` of its own sets `activeSeat` to it; a tied engagement's chooseEnemy window names the engaging seat and asks the
+// first player, who is `activeSeat`), and no other seat sends. A local game passes no sender and plays as before. Pure.
 import type { PlayerIntent } from "../core/intents.ts";
 import type { ScenarioState } from "../core/state.ts";
 

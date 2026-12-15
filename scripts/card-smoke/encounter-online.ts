@@ -23,7 +23,8 @@ export function onlineFault(state: ScenarioState, ctx: ReduceContext, intent: Pl
   if (asked !== state.activeSeat) return `senderOf names seat ${asked} but the engine asks seat ${state.activeSeat} (window ${state.window?.kind})`;
   if (!isWindowOf(state, state.activeSeat) || isWindowOf(state, 1 - state.activeSeat)) return "isWindowOf does not name the active seat alone";
   const window = state.window;
-  if (window && "seat" in window && window.seat != null && window.seat !== state.activeSeat) return `The ${window.kind} window is seat ${window.seat}'s and the engine asks seat ${state.activeSeat}`;
+  // A tied engagement's chooseEnemy window names the seat that engages; the first player (activeSeat) chooses.
+  if (window && window.kind !== "chooseEnemy" && "seat" in window && window.seat != null && window.seat !== state.activeSeat) return `The ${window.kind} window is seat ${window.seat}'s and the engine asks seat ${state.activeSeat}`;
   const raws = [...MALFORMED, ...(intent ? [spoiled(intent, roll), spoiled(intent, roll)] : [])];
   for (const raw of raws) {
     const parsed = parseIntent(raw);

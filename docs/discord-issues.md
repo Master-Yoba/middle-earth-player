@@ -55,6 +55,14 @@ A player with a linked Discord sign-in taps Post to the Discord server on a feat
 - **The card** is the layout in `src/campaign/feats/share`, the one the app draws with Skia, measured by the table of glyph advances in `advances.generated.ts` (`pnpm assets share-assets` writes it from the four typefaces) and turned into an SVG (`discord/card-svg.ts`) that resvg's WebAssembly build rasterises (`discord/card-render.ts`). The ground, the badge pictures and the typefaces are bundled with the Worker as bytes (the `rules` of `discord/wrangler.toml`, `discord/card-assets.ts`, `discord/card-badges.generated.ts`), so the Worker fetches nothing; only the two post grounds (Dark and Light) are in it. A draw takes a few hundred milliseconds of CPU, which the Free plan's 10 ms does not hold, so the Worker runs on **Workers Paid** with `[limits] cpu_ms = 30000`. The PNG is about 2.4 MB, far under Discord's file limit.
 - **Nothing from the player is in the card.** The Worker reads only ids; a name, a condition or a hero it does not know makes it refuse (`unknown-id`).
 
+## Reminders
+
+A player at an online table who waits for the other player can tap Remind on Discord. The account server (`docs/architecture.md`, Accounts, Reminders) checks the request and calls `remind` of `FeatPoster` (`discord/remind.ts`) with the other player's Discord id, the scenario id, the sender's display name and the table's link. The bot opens a direct message channel (`POST /users/@me/channels`) and posts one embed in it: "<name> waits for you", "Your table in <scenario> waits for your decision.", a footer that says why the player got it and how to stop it, and a link button Open the table. `allowed_mentions` is off. It keeps no copy and sets nothing up: no channel, no secret and no permission beyond the bot's token.
+
+- **What a player needs.** A Discord server in common with the bot (the project's server) and the Discord setting Allow direct messages from server members on for it. Without that Discord refuses with code 50007, the bot answers `dms-closed`, and the app says the bot cannot send that player a message. A refused reminder does not use the limit.
+- **The bot needs nothing more.** The bot's role does not need a permission for a direct message. The Worker's own checks refuse an id, name, scenario or link it does not know (`unknown-id`).
+- **Local run.** `scripts/rooms/local-bot/` is a bot with no Discord behind it that keeps each reminder (`docs/development.md`, Playing a table live).
+
 ## The /feats command
 
 `/feats` is for every member of the server, with no Manage Messages check (the guild check stays: `GUILD_ID`). It has no option, so no member can ask for another member's feats. It reads the member's account at the account server and shows what the account holds, which the app uploaded (Settings, Saves, Online save): the earned feats and the printed achievements the player's save holds as completed. Nothing in it is read from the game.

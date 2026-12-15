@@ -333,21 +333,19 @@ Exit: tests cover Spectators at opening and a proposed change of it both ways, a
 
 ## 14. Remind on Discord
 
-Not built.
+Built (`docs/architecture.md`, Accounts, Reminders; `docs/design-system.md`, Online play; `PRIVACY.md`, A reminder on Discord). A tap on Remind on Discord has the bot send the other seat one direct message: the scenario, the sender's name and the table's link. Nothing else sends one. The button is on the table's dock where the player waits for the other, on the take-seat panel and on the row of the Online tables list. The limit is the Decisions': one reminder in ten minutes from a player at a table, and in addition ten taps an hour for an account, refused ones included. The switch Let players remind me on Discord is kept on the account server, off until the player turns it on (the Decisions: a reminder goes "only to a player who turned on" the switch), and deleted with the account. A failed send does not use the limit. The design's note "You can send the next one tomorrow" gave way to the Decisions: the notes read the real time of the next one.
 
-- While a player waits for the other, the table has a Remind on Discord button.
-- A tap has the bot send the other player one direct message: the scenario, the sender's name and the table's link.
-- The button shows only when the other player has linked Discord and turned on Let players remind me on Discord (Settings).
-- The limit of Decisions applies. Nothing is sent by a timer.
+Still open:
 
-`PRIVACY.md` gains the message. Exit: tests cover the switch, the limit and a player with no linked Discord.
+- The server cannot check that it is the other player's decision or that the other player is away: it runs no rule and the room row holds no turn. The app shows the button only while the other player decides; a changed app can tap it at any time at a table with both seats held, and the limit bounds that.
+- The message does not name the round ("It is your decision in A Shadow of the Past, round 4."): the server holds no round.
+- The button does not show before a tap which of "Cannot get reminders" and "No Discord sign-in" will answer: the account server tells only on a tap, so a block and a switched-off switch stay unknown.
 
 ## 15. Leaving a table and giving the seat
 
 Built (`docs/architecture.md`, Room server, Seats in play; Online session, Seats in play). Still open:
 
 - The offer to take a seat after the absence is shown on the table's dock, not on the invite link's page: a player who comes by the link finds the seat taken or the table full.
-- The take-seat panel has no Remind on Discord button until section 14 is built.
 - A third account never takes a seat: the other player takes it (Decisions: the player who leaves gives the seat to the other, who goes on two-handed on one device).
 - A device that loses power between the room closing and its own write has no game to open. The room is gone by then; the table's stored copy is not used to rebuild it.
 - A refused take shows no line on the panel.

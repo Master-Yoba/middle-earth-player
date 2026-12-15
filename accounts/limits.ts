@@ -93,7 +93,7 @@ export const ROOM_ROW_MS = 31 * DAY;
 export const MAX_PUBLIC_TABLES = 100;
 /** How long a table that filled stays in the public list, marked Just filled, so the rows do not jump while a player reads. */
 export const JUST_FILLED_MS = 2 * MINUTE;
-/** The time between two reminders from one player to one other player (the pair, not the table): one a day. */
-export const REMIND_GAP_MS = DAY;
+/** The time between two reminders from one player at one table: one in ten minutes (docs/plans/online-multiplayer.md, Decisions, Recommended by the agent). */
+export const REMIND_GAP_MS = 10 * MINUTE;
 /** The most players one account blocks. */
 export const MAX_BLOCKS = 200;

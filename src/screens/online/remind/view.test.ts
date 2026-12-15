@@ -23,7 +23,7 @@ describe("the state after the server's answer", () => {
 
 describe("the words of each state", () => {
   it("offers the button with the note of the design, and sends on a tap", () => {
-    expect(remindView({ kind: "idle" }, "Gimli", NOON)).toEqual({ label: "Remind on Discord", live: true, why: null, note: "The bot sends Gimli one message with the table's link. You can send the next one tomorrow.", problem: null });
+    expect(remindView({ kind: "idle" }, "Gimli", NOON)).toEqual({ label: "Remind on Discord", live: true, why: null, note: "The bot sends Gimli one message with the table's link.", problem: null });
     expect(remindView({ kind: "sending" }, "Gimli", NOON)).toMatchObject({ label: "Sending", live: false });
   });
 
@@ -66,12 +66,16 @@ describe("the dock's request", () => {
     expect(sent).toEqual(["send"]);
   });
 
-  it("joins the take-seat panel beside Take the seat, with its line in the note", () => {
-    const extra = remindSecondary({ kind: "sent", nextAt: NOON + 24 * HOUR }, "Gimli", NOON);
-    const request = takeRequest("Waiting for Gimli", "Gimli", 9, () => undefined, extra);
+  it("joins the take-seat panel beside Take the seat, its state in the button's label", () => {
+    const labels = (state: RemindState): string[] => takeRequest("Waiting for Gimli", "Gimli", 9, () => undefined, remindSecondary(state, "Gimli", NOON)).secondary.map((button) => button.label);
+    const request = takeRequest("Waiting for Gimli", "Gimli", 9, () => undefined, remindSecondary({ kind: "idle" }, "Gimli", NOON));
     expect(request.primary?.label).toBe("Take the seat");
-    expect(request.secondary.map((button) => button.label)).toEqual(["Reminder sent"]);
-    expect(request.note).toBe("Gimli is away for 9 days. If you take the seat, you play both seats on this device. You can send the next one tomorrow at 12:00.");
+    expect(labels({ kind: "idle" })).toEqual(["Remind on Discord"]);
+    expect(labels({ kind: "sent", nextAt: NOON + 24 * HOUR })).toEqual(["Reminder sent"]);
+    expect(labels({ kind: "stopped", reason: "cannot_remind", nextAt: null })).toEqual(["Cannot get reminders"]);
+    expect(labels({ kind: "stopped", reason: "no_discord", nextAt: null })).toEqual(["No Discord sign-in"]);
+    expect(labels({ kind: "stopped", reason: "remind_too_soon", nextAt: NOON + HOUR })).toEqual(["Sent not long ago"]);
+    expect(request.note).toBe("Gimli is away for 9 days. If you take the seat, you play both seats on this device.");
     expect(takeRequest("t", "Gimli", 9, () => undefined).secondary).toEqual([]);
   });
 });

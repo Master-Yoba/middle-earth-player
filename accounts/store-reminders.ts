@@ -1,35 +1,35 @@
-// The limit of Remind on Discord (migrations/0011_reminders.sql): one reminder from one player to one other player in `REMIND_GAP_MS`. The time is claimed before the bot is asked, in one statement, so two taps at once send
+// The limit of Remind on Discord (migrations/0011_reminders.sql): one reminder from one player at one table in `REMIND_GAP_MS`. The time is claimed before the bot is asked, in one statement, so two taps at once send
 // one message; a send that failed gives the time back, so a Discord failure does not use the limit up.
 import type { D1Db } from "./env.ts";
 import { REMIND_GAP_MS } from "./limits.ts";
 
 export type Claim = { ok: true; previous: number | null } | { ok: false; nextAt: number };
 
-/** Claims the pair's next reminder at `now`: ok with the time of the one before it (null for the first), or the time the next is allowed. */
-export async function claimReminder(db: D1Db, senderId: string, targetId: string, now: number): Promise<Claim> {
-  const before = await db.prepare("SELECT sent_at FROM reminders WHERE sender_id = ? AND target_id = ?").bind(senderId, targetId).first<{ sent_at: number }>();
+/** Claims the sender's next reminder at the table at `now`: ok with the time of the one before it (null for the first), or the time the next is allowed. */
+export async function claimReminder(db: D1Db, senderId: string, room: string, now: number): Promise<Claim> {
+  const before = await db.prepare("SELECT sent_at FROM reminders WHERE sender_id = ? AND room_code = ?").bind(senderId, room).first<{ sent_at: number }>();
   const done = await db
-    .prepare("INSERT INTO reminders (sender_id, target_id, sent_at) VALUES (?, ?, ?) ON CONFLICT (sender_id, target_id) DO UPDATE SET sent_at = excluded.sent_at WHERE reminders.sent_at <= ?")
-    .bind(senderId, targetId, now, now - REMIND_GAP_MS)
+    .prepare("INSERT INTO reminders (sender_id, room_code, sent_at) VALUES (?, ?, ?) ON CONFLICT (sender_id, room_code) DO UPDATE SET sent_at = excluded.sent_at WHERE reminders.sent_at <= ?")
+    .bind(senderId, room, now, now - REMIND_GAP_MS)
     .run();
   if (done.meta.changes > 0) return { ok: true, previous: before?.sent_at ?? null };
-  const held = await db.prepare("SELECT sent_at FROM reminders WHERE sender_id = ? AND target_id = ?").bind(senderId, targetId).first<{ sent_at: number }>();
+  const held = await db.prepare("SELECT sent_at FROM reminders WHERE sender_id = ? AND room_code = ?").bind(senderId, room).first<{ sent_at: number }>();
   return { ok: false, nextAt: (held?.sent_at ?? now) + REMIND_GAP_MS };
 }
 
 /** Gives a claim back after a failed send: the time before it returns, or the row goes when there was none. Only the claim made at `claimed` is undone. */
-export async function releaseReminder(db: D1Db, senderId: string, targetId: string, claimed: number, previous: number | null): Promise<void> {
-  if (previous === null) await db.prepare("DELETE FROM reminders WHERE sender_id = ? AND target_id = ? AND sent_at = ?").bind(senderId, targetId, claimed).run();
-  else await db.prepare("UPDATE reminders SET sent_at = ? WHERE sender_id = ? AND target_id = ? AND sent_at = ?").bind(previous, senderId, targetId, claimed).run();
+export async function releaseReminder(db: D1Db, senderId: string, room: string, claimed: number, previous: number | null): Promise<void> {
+  if (previous === null) await db.prepare("DELETE FROM reminders WHERE sender_id = ? AND room_code = ? AND sent_at = ?").bind(senderId, room, claimed).run();
+  else await db.prepare("UPDATE reminders SET sent_at = ? WHERE sender_id = ? AND room_code = ? AND sent_at = ?").bind(previous, senderId, room, claimed).run();
 }
 
-/** The daily run: deletes the rows whose gap is over, so a row never outlives the limit it holds. */
+/** The daily run: deletes the rows whose gap is over and the rows of rooms that are gone, so a row never outlives the limit it holds. */
 export async function purgeReminders(db: D1Db, now: number): Promise<void> {
-  await db.prepare("DELETE FROM reminders WHERE sent_at <= ?").bind(now - REMIND_GAP_MS).run();
+  await db.prepare("DELETE FROM reminders WHERE sent_at <= ? OR room_code NOT IN (SELECT code FROM rooms)").bind(now - REMIND_GAP_MS).run();
 }
 
 export interface RemindSetting {
-  /** The player's switch "Let players remind me on Discord". On until the player turns it off. */
+  /** The player's switch "Let players remind me on Discord". Off until the player turns it on. */
   on: boolean;
   /** Whether the account has a Discord sign-in: only such an account can get a reminder, whatever the switch says. */
   discord: boolean;
@@ -41,10 +41,10 @@ export async function discordIdOf(db: D1Db, accountId: string): Promise<string |
   return row?.provider_id ?? null;
 }
 
-/** The switch and whether it can matter. An account with no profile row yet has the default (on). */
+/** The switch and whether it can matter. An account with no profile row yet has the default (off). */
 export async function readSetting(db: D1Db, accountId: string): Promise<RemindSetting> {
   const row = await db.prepare("SELECT remind_me FROM profiles WHERE account_id = ?").bind(accountId).first<{ remind_me: number }>();
-  return { on: (row?.remind_me ?? 1) === 1, discord: (await discordIdOf(db, accountId)) !== null };
+  return { on: (row?.remind_me ?? 0) === 1, discord: (await discordIdOf(db, accountId)) !== null };
 }
 
 /** Sets the switch of an account whose profile exists (the route reads the profile first). */

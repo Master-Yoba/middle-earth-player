@@ -44,7 +44,8 @@
     "webapp/.wrangler/**",
     "accounts/.wrangler/**",
     "stats/.wrangler/**",
-    "rooms/.wrangler/**"
+    "rooms/.wrangler/**",
+    "scripts/rooms/local-bot/.wrangler/**"
   ],
   "rules": {
     "import/namespace": "error",

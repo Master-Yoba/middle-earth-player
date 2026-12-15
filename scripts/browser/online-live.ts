@@ -90,7 +90,7 @@ export async function step(page: Page, mine: boolean): Promise<boolean> {
 export type Table = { hostPage: Page; guestPage: Page; second: BrowserContext; link: string; host: Player; guest: Player; tamper: { on: boolean; away: string | null } };
 
 /** The options of a table: the app's theme for each player, `openHands` (the host turns the briefing's Open hands switch on), `spectators` (the Spectators switch), `public` (a public table, listed), `stage` (called with the page at the briefing's switch, the host's waiting room and the guest's), and whether the guest's digests can be spoiled on the wire (`tamper.on`), which makes the two devices differ as a build with other rules would. */
-export type TableOptions = { shots?: boolean; host?: Scheme; guest?: Scheme; openHands?: boolean; spectators?: boolean; public?: boolean; stage?: (stage: "briefing" | "host-lobby" | "guest-lobby", page: Page) => Promise<void> };
+export type TableOptions = { shots?: boolean; discord?: readonly [boolean, boolean]; host?: Scheme; guest?: Scheme; openHands?: boolean; spectators?: boolean; public?: boolean; stage?: (stage: "briefing" | "host-lobby" | "guest-lobby", page: Page) => Promise<void> };
 
 const flip = (hex: string): string => `${hex[0] === "0" ? "1" : "0"}${hex.slice(1)}`;
 
@@ -128,7 +128,7 @@ function spoiled(text: string): string {
 /** The host opens a table from the briefing, the guest joins by the link, both pick a deck and are ready, the host deals. `shots` names the pictures of the briefing and the waiting rooms. */
 export async function startTable(app: App, say: (line: string) => void, names: readonly [string, string], options: TableOptions = {}): Promise<Table> {
   const shots = options.shots ?? true;
-  const [host, guest] = seedLocalPlayers(names) as [Player, Player];
+  const [host, guest] = seedLocalPlayers(names, Date.now(), options.discord ?? []) as [Player, Player];
   await signIn(app.context, app.base, host);
   if (options.host) await app.theme(options.host);
   const hostPage = await app.open("/standalone/briefing/a-shadow-of-the-past", { wait: "seats-online" });
@@ -165,6 +165,7 @@ export async function startTable(app: App, say: (line: string) => void, names: r
   if (options.guest) {
     const settings = await second.newPage();
     await settings.goto(new URL("/settings", app.base).toString());
+    await settings.locator('[data-testid="pictures-ask-play"]').click({ timeout: 2500 }).catch(() => undefined);
     await app.tap(settings, "app-settings-open-look", 300);
     await app.tap(settings, `app-settings-theme-${options.guest}`, 300);
     await settings.close();

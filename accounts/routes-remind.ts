@@ -2,7 +2,7 @@
 // read and set the player's switch "Let players remind me on Discord". A reminder is only ever the answer to this request, which the app sends on a player's tap: no timer, no room event and no schedule sends one.
 //
 // The message holds the scenario, the name of the player who waits and the table's link, worded by the bot from ids, and mentions no one. The server checks that the caller holds a seat and the other seat is held, that the
-// table is not closed, that the other player has a Discord sign-in, has the switch on and has no block with the caller, and the limit (one a day from one player to one other player, `REMIND_GAP_MS`, and ten taps an hour,
+// table is not closed, that the other player has a Discord sign-in, has the switch on and has no block with the caller, and the limit (one in ten minutes from one player at one table, `REMIND_GAP_MS`, and ten taps an hour,
 // `RATES.remind`). A block and a switched-off setting give the one answer `cannot_remind`, so the caller learns nothing of either. The server runs no rule and cannot know whose decision the table waits for: the app shows the
 // button only while the other player decides or is away, and the limit bounds a changed app.
 import { limited, signedIn } from "./auth.ts";
@@ -24,8 +24,8 @@ export const REMIND_WORDS = {
 } as const;
 
 /**
- * Body `{ room }`. 200 `{ sent: true, nextAt }` when the message went (`nextAt`: the time the next one to this player is allowed). Refused with `bad_request`, `forbidden` (the caller holds no seat there, or no other player does),
- * `cannot_remind` (409: the other player turned reminders off or either blocked the other), `no_discord` (409), `remind_too_soon` (429, `nextAt`), `dms_closed` (409; the limit is not used) or `unavailable` (503; the limit is not used).
+ * Body `{ room }`. 200 `{ sent: true, nextAt }` when the message went (`nextAt`: the time the next one from this table is allowed). Refused with `bad_request`, `forbidden` (the caller holds no seat there, or no other player does),
+ * `cannot_remind` (409: the other player left reminders off or either blocked the other), `no_discord` (409), `remind_too_soon` (429, `nextAt`), `dms_closed` (409; the limit is not used) or `unavailable` (503; the limit is not used).
  */
 export const postRemind = signedIn(async (call) => {
   const refused = await limited(call, "remind");
@@ -43,11 +43,11 @@ export const postRemind = signedIn(async (call) => {
   const sender = await readProfile(env.DB, session.accountId, now);
   if (sender.displayName === null) return fail(409, "no_name", "Pick a display name first");
   if (!env.BOT) return fail(503, "unavailable", REMIND_WORDS.unavailable);
-  const claim = await claimReminder(env.DB, session.accountId, target, now);
+  const claim = await claimReminder(env.DB, session.accountId, room, now);
   if (!claim.ok) return fail(429, "remind_too_soon", REMIND_WORDS.too_soon, { nextAt: claim.nextAt });
   const sent = await env.BOT.remind({ discordId, scenarioId: pair.scenarioId, senderName: sender.displayName, link: inviteLink(env.WEB_ORIGIN, room) }).catch(() => null);
   if (!sent?.ok) {
-    await releaseReminder(env.DB, session.accountId, target, now, claim.previous);
+    await releaseReminder(env.DB, session.accountId, room, now, claim.previous);
     return sent?.reason === "dms-closed" ? fail(409, "dms_closed", REMIND_WORDS.dms_closed) : fail(503, "unavailable", REMIND_WORDS.unavailable);
   }
   return json({ sent: true, nextAt: now + REMIND_GAP_MS });

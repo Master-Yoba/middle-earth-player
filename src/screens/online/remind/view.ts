@@ -3,7 +3,7 @@
 import type { Refusal } from "../../account/api";
 import type { DockButton } from "../../../play/choice/table-choice";
 import type { OnlineRequest } from "../../table/view";
-import { REMIND_BUSY, REMIND_BUTTON, REMIND_FAILED, REMIND_NO_TABLE, REMIND_SENDING, REMIND_SENT, remindCannot, remindClosed, remindNext, remindNoDiscord, remindNote, remindTooSoon } from "../words";
+import { REMIND_BUSY, REMIND_BUTTON, REMIND_FAILED, REMIND_NO_TABLE, REMIND_SHORT, REMIND_SENDING, REMIND_SENT, remindCannot, remindClosed, remindNext, remindNoDiscord, remindNote, remindTooSoon } from "../words";
 
 export type RemindState =
   | { kind: "idle" }
@@ -66,7 +66,7 @@ export function remindView(state: RemindState, name: string, now: number): { lab
         no_discord: remindNoDiscord(name),
         dms_closed: remindClosed(name),
         forbidden: REMIND_NO_TABLE,
-        remind_too_soon: remindTooSoon(name, shown.nextAt === null ? "tomorrow" : whenWords(shown.nextAt, now)),
+        remind_too_soon: remindTooSoon(name, shown.nextAt === null ? "later" : whenWords(shown.nextAt, now)),
       }[shown.reason];
       return { label: REMIND_BUTTON, live: false, why, note: null, problem: null };
     }
@@ -79,8 +79,12 @@ export function remindRequest(title: string, name: string, state: RemindState, n
   return { title, primary: buttonOf(view.label), secondary: [], answer: () => (view.live ? press() : undefined), ...(view.why !== null ? { why: view.why } : {}), ...(view.note !== null ? { note: view.note } : {}), ...(view.problem !== null ? { problem: view.problem } : {}) };
 }
 
-/** What the take-seat panel adds beside Take the seat: the button, whether a tap sends, a line that tells why it does not, and a danger line for a failure. */
-export function remindSecondary(state: RemindState, name: string, now: number): { button: DockButton; live: boolean; line: string | null; problem: string | null } {
+/**
+ * What the take-seat panel adds beside Take the seat: the button, whether a tap sends and a danger line for a failure. The panel's note is as long as its two lines hold, so a state that cannot send shows its reason as the
+ * button's own short label (`REMIND_SHORT`); the sentence and the time of the next reminder are on the waiting dock and the list.
+ */
+export function remindSecondary(state: RemindState, name: string, now: number): { button: DockButton; live: boolean; problem: string | null } {
   const view = remindView(state, name, now);
-  return { button: buttonOf(view.label), live: view.live, line: view.why, problem: view.problem };
+  const shown = stateAt(state, now);
+  return { button: buttonOf(shown.kind === "stopped" ? REMIND_SHORT[shown.reason] : view.label), live: view.live, problem: view.problem };
 }

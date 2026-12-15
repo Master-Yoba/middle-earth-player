@@ -94,7 +94,7 @@ export async function writeRoom(db: D1Db, row: RoomWrite, now: number): Promise<
 
 /** Deletes a room's row and its seats. False when there was none. */
 export async function deleteRoom(db: D1Db, code: string): Promise<boolean> {
-  const results = await db.batch([db.prepare("DELETE FROM room_seats WHERE room_code = ?").bind(code), db.prepare("DELETE FROM rooms WHERE code = ?").bind(code)]);
+  const results = await db.batch([db.prepare("DELETE FROM room_seats WHERE room_code = ?").bind(code), db.prepare("DELETE FROM rooms WHERE code = ?").bind(code), db.prepare("DELETE FROM reminders WHERE room_code = ?").bind(code)]);
   const rooms = results[1] as { meta: { changes: number } };
   return rooms.meta.changes > 0;
 }

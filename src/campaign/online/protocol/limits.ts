@@ -57,6 +57,8 @@ export type RateKind = keyof typeof RATES;
 export const WAITING_ROOM_MS = 30 * MINUTE;
 /** A socket that has not finished its hello and ticket this long after it connected is closed. */
 export const PENDING_SOCKET_MS = 30 * SECOND;
+/** The most sockets a room holds that have not finished their hello and ticket; the next one is closed at once. */
+export const MAX_PENDING_SOCKETS = 16;
 /** A room is deleted this long after its last move. */
 export const ROOM_LIFETIME_MS = 30 * DAY;
 /** The room writes its last-move time at most this often, so a move does not rewrite the room's head. */

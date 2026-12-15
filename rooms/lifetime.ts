@@ -12,6 +12,13 @@ function pendingDeadline(room: RoomState): number | null {
   return since.length === 0 ? null : Math.min(...since) + PENDING_SOCKET_MS;
 }
 
+/** The one host-gone rule: a waiting room whose host has no live connection starts its 30 minutes, whichever path dropped the socket (closed, too big, not JSON, signed out, banned, taken over). */
+export function markHostAway(room: RoomState, now: number): RoomState {
+  const head = room.head;
+  if (!head || head.phase !== "lobby" || head.hostAwaySince !== null || seatConnected(room, 0)) return room;
+  return { ...room, head: { ...head, hostAwaySince: now } };
+}
+
 /** The time of the nearest deadline, or null when the room has none. */
 export function nextDeadline(room: RoomState): number | null {
   const head = room.head;

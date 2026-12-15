@@ -27,7 +27,9 @@ describe("sizes", () => {
     expect(h.last(alice, "refused")?.reason).toBe("too_big");
     expect(MAX_BATCH_BYTES).toBe(32 * 1024);
     h.say(alice, { type: "answers", base: 7, items: [{ id: "one", intent: blob(MAX_INTENT_BYTES) }] });
-    expect(h.last(alice, "refused")?.reason).toBe("too_big");
+    expect(h.last(alice, "refused")).toEqual({ type: "refused", reason: "too_big", id: "one" });
+    h.say(alice, { type: "answers", base: 7, items: [{ id: "dup", intent: 1 }, { id: "dup", intent: 2 }] });
+    expect(h.last(alice, "refused")).toEqual({ type: "refused", reason: "bad_message", id: "dup" });
     expect(h.room.log).toHaveLength(7);
     h.sayText(alice, JSON.stringify({ type: "answers", base: 7, items: Array.from({ length: MAX_BATCH_ITEMS + 1 }, (_, at) => ({ id: `t${at}`, intent: 1 })) }));
     expect(h.last(alice, "refused")?.reason).toBe("bad_message");

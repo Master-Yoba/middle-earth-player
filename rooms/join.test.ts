@@ -1,5 +1,5 @@
 // Opening a room, joining it, the protocol version, takeover, spectators, the account server's answers in any order, presence and the waiting room's close (docs/architecture.md, Room server).
-import { MAX_SPECTATORS, PENDING_SOCKET_MS, PROTOCOL_VERSION, WAITING_ROOM_MS } from "../src/campaign/online/protocol/index.ts";
+import { MAX_PENDING_SOCKETS, MAX_SPECTATORS, PENDING_SOCKET_MS, PROTOCOL_VERSION, WAITING_ROOM_MS } from "../src/campaign/online/protocol/index.ts";
 import { describe, expect, it } from "vitest";
 
 import { CODE, Harness, SPEC, T0 } from "./test-kit.ts";
@@ -268,6 +268,16 @@ describe("a socket that never finishes", () => {
     expect(eve.closed).toBe("timeout");
     expect(h.room.connections).toEqual({});
     expect(h.alarm).toBeNull();
+  });
+
+  it("holds at most 16 sockets that wait for a ticket and closes the next at once", () => {
+    const h = new Harness();
+    for (let at = 0; at < MAX_PENDING_SOCKETS; at += 1) h.feed({ type: "connect", socket: `p${at}`, ticket: "t", code: CODE, seed: null });
+    expect(Object.keys(h.room.connections)).toHaveLength(MAX_PENDING_SOCKETS);
+    const out = h.feed({ type: "connect", socket: "extra", ticket: "t", code: CODE, seed: null });
+    expect(out.effects).toContainEqual({ type: "close", socket: "extra", reason: "timeout" });
+    expect(h.room.connections["extra"]).toBeUndefined();
+    expect(Object.keys(h.room.connections)).toHaveLength(MAX_PENDING_SOCKETS);
   });
 
   it("does not close a socket that is waiting for the account server's answer once it has its place", () => {

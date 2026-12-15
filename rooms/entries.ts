@@ -60,16 +60,18 @@ export function onIntent(ctx: Ctx, message: Intent): Result {
 export function onAnswers(ctx: Ctx, message: Answers): Result {
   const { room, head, socket, conn, now } = ctx;
   const ids = message.items.map((item) => item.id);
-  if (new Set(ids).size !== ids.length) return refuse(room, socket, "bad_message", { counted: true });
+  // Every refusal carries the first id: it is the one the session's pending batch holds, so the batch clears at once.
+  const named = { id: ids[0] ?? "", counted: true };
+  if (new Set(ids).size !== ids.length) return refuse(room, socket, "bad_message", named);
   const known = ids.map((id) => entryById(room.log, id));
   const held = known.filter((entry): entry is Entry => entry !== undefined);
   if (held.length > 0) {
     if (conn.seat !== null && held.length === ids.length && held.every((entry) => entry.seat === conn.seat)) return result(room, ...held.map((entry) => sendTo(socket, { type: "entry", entry })));
-    return refuse(room, socket, conn.seat === null ? "spectator" : "stale", { counted: true });
+    return refuse(room, socket, conn.seat === null ? "spectator" : "stale", named);
   }
   const early = admit(ctx, ids[0] ?? "", message.base, message.items.length, true);
   if (early) return early;
-  if (message.items.some((item) => jsonBytes(item.intent) > MAX_INTENT_BYTES)) return refuse(room, socket, "too_big", { counted: true });
+  if (message.items.some((item) => jsonBytes(item.intent) > MAX_INTENT_BYTES)) return refuse(room, socket, "too_big", named);
   const entries: Entry[] = message.items.map((item, at) => ({ kind: "intent", n: room.log.length + 1 + at, seat: conn.seat ?? 0, id: item.id, intent: item.intent }));
   return append(room, head, entries, socket, now);
 }

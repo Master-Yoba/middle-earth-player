@@ -1,10 +1,10 @@
 // A socket's way in and out: connect, the first message, the account server's answer to its ticket, the answer to the first row write, a closed socket and a sign-out or ban (docs/architecture.md, Room server,
 // The pure room). The seat is given from the seat list as it is when the answer arrives, whatever ran while the room waited for it.
-import { MAX_SPECTATORS, type CloseReason, type Seat } from "../src/campaign/online/protocol/index.ts";
+import { MAX_PENDING_SOCKETS, MAX_SPECTATORS, type CloseReason, type Seat } from "../src/campaign/online/protocol/index.ts";
 import { forget } from "./rates.ts";
 import { result, unchanged } from "./out.ts";
 import type { Connection, Effect, Head, LiveConnection, Redeemed, Result, RoomState, SeatRecord } from "./types.ts";
-import { allSockets, isLive, liveSockets, presenceMessage, roomMessage, seatConnected, send, sendTo, spectatorCount, viewOf, withConnection, withHead } from "./view.ts";
+import { allSockets, isLive, liveSockets, presenceMessage, roomMessage, send, sendTo, spectatorCount, viewOf, withConnection, withHead } from "./view.ts";
 
 /** Closes a socket and forgets it, after telling it why. */
 export function dropSocket(room: RoomState, socket: string, reason: CloseReason): Result {
@@ -12,6 +12,8 @@ export function dropSocket(room: RoomState, socket: string, reason: CloseReason)
 }
 
 export function connect(room: RoomState, socket: string, ticket: string, code: string, seed: number | null, now: number): Result {
+  const waiting = Object.values(room.connections).filter((other) => other.stage !== "live").length;
+  if (waiting >= MAX_PENDING_SOCKETS) return dropSocket(room, socket, "timeout");
   const connection: Connection = { stage: "new", ticket, code, seed, since: now };
   return result(withConnection(room, socket, connection), [{ type: "attach", socket, attachment: connection }]);
 }
@@ -126,16 +128,14 @@ function place(room: RoomState, head: Head, socket: string, answer: Extract<Rede
 }
 
 /** A socket closed. */
-export function onClosed(room: RoomState, socket: string, now: number): Result {
+export function onClosed(room: RoomState, socket: string): Result {
   const connection = room.connections[socket];
   if (!connection) return unchanged(room);
   const state = forget(withConnection(room, socket, null), socket);
   const head = state.head;
   if (!head || !isLive(connection)) return unchanged(state);
   if (head.phase === "opening" && connection.seat === 0) return unchanged({ ...state, head: null });
-  const hostGone = head.phase === "lobby" && connection.seat === 0 && !seatConnected(state, 0) && head.hostAwaySince === null;
-  const next = hostGone ? withHead(state, { hostAwaySince: now }) : state;
-  return result(next, next.head ? send(allSockets(next), presenceMessage(next, next.head)) : []);
+  return result(state, send(allSockets(state), presenceMessage(state, head)));
 }
 
 /** An account signed out or is banned: its sockets close. */

@@ -15,7 +15,8 @@ import { onResume, onSignal } from "./resume.ts";
 import type { Connection, Result, RoomState } from "./types.ts";
 import { byteLength, isLive, sendTo, withConnection } from "./view.ts";
 
-const idOf = (message: ClientMessage): string | undefined => ("id" in message ? message.id : undefined);
+/** The id a refusal names: the message's own, or the first of a run of answers (the one the session's pending batch holds). */
+const idOf = (message: ClientMessage): string | undefined => (message.type === "answers" ? message.items[0]?.id : "id" in message ? message.id : undefined);
 
 function handle(ctx: Ctx, message: ClientMessage): Result {
   switch (message.type) {

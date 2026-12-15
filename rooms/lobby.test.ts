@@ -1,6 +1,7 @@
 // The waiting room's seats: the face a seat shows, Ready cleared by a changed deck, and the guest's Leave, the host's Remove and Close table (docs/architecture.md, Room server, Seats).
 import { describe, expect, it } from "vitest";
 
+import { MAX_MESSAGE_BYTES, WAITING_ROOM_MS } from "../src/campaign/online/protocol/index.ts";
 import { DECK_A, DECK_B, Harness, SPEC } from "./test-kit.ts";
 
 const FACE = { heroes: ["01001", "01002"], threat: 29, shared: [] };
@@ -101,4 +102,27 @@ describe("Leave, Remove and Close table", () => {
     expect(h.refusals(bob)).toEqual(["started"]);
     expect(h.refusals(alice)).toEqual(["started", "started"]);
   });
+});
+
+describe("a host the room itself drops", () => {
+  // Every path that drops the host's live socket starts the waiting room's 30 minutes, not only a socket that closed.
+  const cases: [string, (h: Harness, alice: ReturnType<Harness["client"]>) => void, string][] = [
+    ["a frame over the size limit", (h, alice) => h.sayText(alice, "x".repeat(MAX_MESSAGE_BYTES + 1)), "too_big"],
+    ["a frame that is not JSON", (h, alice) => h.sayText(alice, "{not json"), "bad_message"],
+    ["a sign-out of the account", (h, alice) => h.feed({ type: "account", publicId: alice.publicId, reason: "signed_out" }), "signed_out"],
+    ["a ban of the account", (h, alice) => h.feed({ type: "account", publicId: alice.publicId, reason: "banned" }), "banned"],
+  ];
+  for (const [name, drop, reason] of cases) {
+    it(`closes the room 30 minutes after ${name}`, () => {
+      const { h, alice } = lobby();
+      drop(h, alice);
+      expect(alice.closed).toBe(reason);
+      expect(h.room.head?.hostAwaySince).toBe(h.now);
+      expect(h.alarm).toBe(h.now + WAITING_ROOM_MS);
+      expect(h.rows.at(-1)?.hostConnected).toBe(false);
+      h.advance(WAITING_ROOM_MS);
+      h.feed({ type: "alarm" });
+      expect(h.room.head).toBeNull();
+    });
+  }
 });

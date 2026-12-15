@@ -92,8 +92,11 @@ export function Screen({
   );
 }
 
+// How far the scroll area reaches past the screen's padding on each side, so the long soft shadow of a floating panel is not cut at the padding (a hard-edged band beside and under a panel). The content keeps its place: the padding gives back what the margin takes.
+const SHADOW_ROOM = 20;
+
 /**
- * The scrolling body of a screen. It reaches 8 pt past the page inset on each side, with the same padding inside, so a floating
+ * The scrolling body of a screen. It reaches 20 pt past the page inset on each side, with the same padding inside, so a floating
  * panel's shadow and a selected ring are not cut by the scroll edge. `max` caps and centres the content outside compact: a reading
  * column (640) or a wide one (1040), at the scale (docs/design-system.md, Tablets); a phone is never capped.
  */
@@ -125,8 +128,8 @@ export function ScreenScroll({
       ref={scrollRef}
       testID={testID}
       className="min-h-0 flex-1"
-      style={{ marginHorizontal: -8 * s }}
-      contentContainerStyle={{ paddingHorizontal: 8 * s, paddingTop: top * s, paddingBottom: bottom * s, ...(cap == null ? {} : { width: "100%", maxWidth: cap + 16 * s, alignSelf: align === "start" ? "flex-start" : "center" }) }}
+      style={{ marginHorizontal: -SHADOW_ROOM * s }}
+      contentContainerStyle={{ paddingHorizontal: SHADOW_ROOM * s, paddingTop: top * s, paddingBottom: bottom * s, ...(cap == null ? {} : { width: "100%", maxWidth: cap + 2 * SHADOW_ROOM * s, alignSelf: align === "start" ? "flex-start" : "center" }) }}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       {...(keepPosition ? { maintainVisibleContentPosition: { minIndexForVisible: 0 } } : {})}

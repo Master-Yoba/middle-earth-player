@@ -244,7 +244,7 @@ Shared pieces live in `src/screens/kit/chrome.tsx`, which re-exports them from `
 | Piece | What the player sees |
 | --- | --- |
 | `Screen` | The ground, the scene's fog, an optional art layer, 24 inset, the top inset (`useTopInset`, Navigation). `bleed` drops the inset and the top inset, for a screen that opens on a picture running to the top edge |
-| `ScreenScroll` | The scrolling body: 8 pt past the inset each side, padded back, so a shadow or a ring is not cut. `max` ("readable" 640 or "wide" 1040, at the scale) caps and centres it outside compact |
+| `ScreenScroll` | The scrolling body: 20 pt past the inset each side, padded back, so a shadow or a ring is not cut. `max` ("readable" 640 or "wide" 1040, at the scale) caps and centres it outside compact |
 | `NavBar` | A round glass Back on the left (it names where it goes), an optional Marcellus SC title and muted line centred, one optional control on the right |
 | `FloatingBarShade` | A dark band behind a floating `NavBar` once the picture under it has scrolled away, solid behind the buttons and falling to nothing below them (no hard edge) |
 | `IconButton` | The round glass button, 44 pt: a chevron (2.5 pt strokes), a printed icon or a drawn mark (the gear) in the accent. Always labelled. It is the table's `GlassIconButton` (`src/ui/buttons.tsx`) with a mark built from its icon, glyph or chevron: one implementation, whose `CloseButton` is the round ✕ of the reading panels and the "i" popover |

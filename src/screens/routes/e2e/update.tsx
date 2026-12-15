@@ -1,12 +1,13 @@
 // E2E ONLY. Shows the update screens in a state of the shot script's choosing (docs/development.md, The update server on Cloudflare): `/e2e/update?state=needed|downloading|failed|install|settings|settings-ready`
 // fills the install store and opens the sheet over a bare screen, or Settings, Updates. Outside the e2e-test build (EXPO_PUBLIC_E2E_SEED) it draws nothing and writes nothing.
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useEffect } from "react";
 
 import { setInstall, START_INSTALL, type InstallState } from "../../../ui/update/install";
 import { BodyText, NavBar, Screen } from "../../kit/chrome";
 import { e2eBuild } from "../../nav/e2e";
 import { routeCode } from "../../nav/route-code";
+import { SettingsView } from "../../settings/view";
 import { UpdateNeededSheet } from "../../update/needed-sheet";
 import { RUNNING_BUILD } from "../../update/use-update";
 
@@ -34,7 +35,6 @@ function stateOf(name: string | undefined): Partial<InstallState> | null {
 }
 
 export default function E2eUpdate() {
-  const router = useRouter();
   const params = useLocalSearchParams<{ state?: string }>();
   const name = routeCode(params.state);
   const change = e2eBuild() ? stateOf(name ?? undefined) : null;
@@ -45,13 +45,10 @@ export default function E2eUpdate() {
     const apply = (): void => setInstall({ ...START_INSTALL, ...change });
     apply();
     const later = setTimeout(apply, 800);
-    const open = settings ? setTimeout(() => router.replace("/settings/updates"), 900) : null;
-    return () => {
-      clearTimeout(later);
-      if (open !== null) clearTimeout(open);
-    };
-  }, [change, settings, router]);
+    return () => clearTimeout(later);
+  }, [change]);
   if (change === null) return null;
+  if (settings) return <SettingsView category="updates" />;
   return (
     <Screen>
       <NavBar title="Update" onBack={() => undefined} backTestID="e2e-update-back" />

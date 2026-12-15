@@ -301,9 +301,8 @@ Open:
 
 ## 12. Live signals and Point
 
-Built (`docs/architecture.md`, Room server, Online session; `docs/design-system-table.md`, Live signals): the marks, Point at a card and at a place, the armed button, the prepared answer (kept through an app restart) and the screen reader's actions on a card. Still open:
+Built (`docs/architecture.md`, Room server, Online session; `docs/design-system-table.md`, Live signals): the marks, Point at a card and at a place (a seat's threat dial included), the armed button, the prepared answer (kept through an app restart) and the screen reader's actions on a card. Still open:
 
-- A Point at a threat dial. The top bar does not publish the dials' places and has no long press on a dial, and the protocol has no name for one.
 - The prepared answer's note in the dock is cut to the dock's line count (the full text is under the dock's More button).
 
 ## 13. Table options: Open hands and Spectators

@@ -74,6 +74,7 @@ import { useImageRevision } from "../images/store";
 import type { World } from "../../campaign/world";
 import type { CardFacts } from "../session/open-game";
 import { commandWidth as commandWidthOf } from "./command";
+import { dialSpots } from "./dial-boxes";
 import type { PlayClock } from "../session/play-clock";
 import { usePlayClock } from "../session/use-play-clock";
 import { useUiScale } from "../../ui/ui-scale";
@@ -328,6 +329,7 @@ export function TableView({ session, store, clock, nav, intents, online }: { ses
           held={held}
           menuOpen={menuOpen}
           trail={online?.pill} trailWidth={online?.pillWidth}
+          onDialBoxes={online?.dials ? (boxes) => online.dials?.publish(dialSpots(boxes, peekRoom, s)) : undefined} onDialHold={online?.dials?.hold}
           onThreat={(threatSeat) => { choice.foldOutside(); setReading(peek.tap(threatSeat) ? null : { kind: "threat", seat: threatSeat }); }}
           onRail={() => setReading((now) => openReading(now, { kind: "pauses" }))}
           onMenu={() => setMenuOpen((open) => !open)}

@@ -35,6 +35,7 @@ const PLACES = {
   engaged: "engagement area",
   deck: "deck",
   discard: "discard pile",
+  threat: "threat dial",
   encounterDeck: "the encounter deck",
   encounterDiscard: "the encounter discard pile",
 } as const;

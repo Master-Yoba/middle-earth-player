@@ -21,5 +21,7 @@ describe("the places of the table", () => {
     expect(placeName("engaged", { name: "Gimli", mine: false })).toBe("Gimli's engagement area");
     expect(placeName("discard", { name: "Gimli", mine: true })).toBe("your discard pile");
     expect(placeName("encounterDeck", null)).toBe("the encounter deck");
+    expect(placeName("threat", { name: "Gimli", mine: true })).toBe("your threat dial");
+    expect(placeName("threat", { name: "Gimli", mine: false })).toBe("Gimli's threat dial");
   });
 });

@@ -19,6 +19,21 @@ describe("the rings", () => {
     expect(marksOf(board({ 1: view({ l: "c:i1" }) }), ctx())).toEqual([{ kind: "ring", key: "1:ring:i1", seat: 1, rect: { x: 10, y: 20, w: 50, h: 70 }, label: "Gimli", at: { cx: 35, top: 94 }, point: null, card: "i1", why: "look" }]);
   });
 
+  it("puts the chip of a Point at a threat dial under the dial, at the canvas's top edge", () => {
+    const dials = [{ spot: "threat:0" as const, rect: { x: 8, y: -48, w: 90, h: 44 } }, { spot: "threat:1" as const, rect: { x: 110, y: -48, w: 90, h: 44 } }];
+    const [mark] = marksOf(board({}, { 1: { at: "threat:0", count: 1 } }), ctx({ spots: dials }));
+    expect(mark).toMatchObject({ kind: "spot", label: "Gimli points at your threat dial", rect: dials[0]?.rect, at: { cx: 110, top: 0 } });
+    const [theirs] = marksOf(board({}, { 1: { at: "threat:1", count: 1 } }), ctx({ spots: dials }));
+    expect(theirs).toMatchObject({ label: "Gimli points at Gimli's threat dial" });
+    const [seen] = marksOf(board({}, { 1: { at: "threat:1", count: 1 } }), ctx({ me: null, spots: dials }));
+    expect(seen).toMatchObject({ label: "Gimli points at Gimli's threat dial" });
+  });
+
+  it("keeps the chip of a Point at a dial inside the canvas when the bar has more room under it (a peek)", () => {
+    const [mark] = marksOf(board({}, { 1: { at: "threat:0", count: 1 } }), ctx({ spots: [{ spot: "threat:0" as const, rect: { x: 8, y: -140, w: 90, h: 44 } }] }));
+    expect((mark as { at: { top: number } }).at.top).toBeGreaterThanOrEqual(0);
+  });
+
   it("keeps a Point's chip off the word of an empty zone and off the card it names", () => {
     const high = [slot("j1", { x: 100, y: 10 })];
     const [mark] = marksOf(board({}, { 1: { at: "c:j1", count: 1 } }), ctx({ slots: high, words: [{ x: 90, y: 84, w: 120, h: 22 }] }));

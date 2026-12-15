@@ -95,7 +95,11 @@ function viewMarks(seat: Seat, view: ViewSignal | undefined, point: { at: Place;
   if (spot?.success === true && point) {
     const place = c.spots.find((one) => one.spot === spot.data);
     const label = pointsAtPlace(name, spotWords(spot.data, c.names, c.me));
-    if (place) marks.push({ kind: "spot", key: `${seat}:spot:${spot.data}:${point.count}`, seat, rect: place.rect, label, point: point.count, at: chipPlace(place.rect, "above", label, c.frame, c.words, c.scale) });
+    if (place) {
+      // A threat dial stands above the canvas (a negative y): its chip goes below it, at the canvas's top edge, and never above that.
+      const at = chipPlace(place.rect, "above", label, c.frame, c.words, c.scale);
+      marks.push({ kind: "spot", key: `${seat}:spot:${spot.data}:${point.count}`, seat, rect: place.rect, label, point: point.count, at: { cx: at.cx, top: Math.max(0, at.top) } });
+    }
   }
   if (tags.size > 0) marks.push({ kind: "tag", key: `${seat}:tag`, seat, label: handMark(name) });
   if (view?.d) {

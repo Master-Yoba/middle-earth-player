@@ -12,11 +12,13 @@ import type { IconName } from "../../ui/icon-map.ts";
 import { layoutAnim, springConfig, timing, useMotionScale } from "../../ui/motion-run.ts";
 import { MOTION, SHAPE } from "../../ui/motion-tokens.ts";
 import { dialSpeech, type DialRole } from "../store/peek.ts";
+import { POINT_AT_PLACE } from "../words/online/signals.ts";
 import type { SeatThreat } from "../store/selectors.ts";
 import { threatDelta, threatDeltaWords, threatLevel, threatMeter, threatSound, type ThreatLevel } from "../readouts/threat-level.ts";
 import { playSound } from "../../ui/sound/sound.ts";
 import { withAlphaHex, type TableToken, type TableTokens } from "../../ui/tokens.ts";
 import { badgeFoot, CAPTION_LINE, CAPTION_OVER, CAPTION_PAD, captionOf, DIAL_PAD, DIAL_SIZE, spacedSeatMark } from "./top-bar-layout.ts";
+import { holdContextMenu, longPressA11y, mergeA11yActions } from "../../ui/long-press-action.ts";
 import { touch, useUiScale } from "../../ui/ui-scale.ts";
 import { useTableTokens } from "../../ui/use-table-tokens.ts";
 import { Text } from "../../ui/text.tsx";
@@ -80,6 +82,7 @@ export function ThreatDial({
   short,
   captionDanger,
   onPress,
+  onHold,
 }: {
   threat: SeatThreat;
   label: string;
@@ -109,6 +112,8 @@ export function ThreatDial({
   short?: string;
   captionDanger?: boolean;
   onPress?: () => void;
+  // An online table: a long press (a right click on the web, an action for a screen reader) opens the place menu on the seat's dial. The tap is the same.
+  onHold?: () => void;
 }) {
   const speed = useMotionScale();
   const t = useTableTokens();
@@ -185,6 +190,10 @@ export function ThreatDial({
       accessibilityRole={onPress ? "button" : undefined}
       accessibilityLabel={dialWords}
       accessibilityHint={onPress ? (hint ?? "Shows each enemy's engagement cost against your threat") : undefined}
+      onLongPress={onHold}
+      delayLongPress={350}
+      {...(onHold ? mergeA11yActions({ accessibilityHint: onPress ? (hint ?? "Shows each enemy's engagement cost against your threat") : undefined }, longPressA11y(POINT_AT_PLACE, onHold)) : null)}
+      {...holdContextMenu(onHold)}
       style={({ pressed }) => ({ minHeight: touch(s, 44), flexDirection: "row", alignItems: "center", gap: 6 * s, paddingHorizontal: 4 * s, borderRadius: 999, backgroundColor: pressed ? withAlphaHex(t.bone, 0.12) : "transparent", ...focus.style })}
     >
       <Animated.View style={pop}>

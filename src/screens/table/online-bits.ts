@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 
 import type { DockButton } from "../../play/choice/table-choice";
+import type { SpotRect } from "../../play/layout/spots";
 import type { ResignWords } from "./use-menu-row";
 
 /** A request of the other player (a Resign) put to the player in the dock, or the player's own request that waits: the dock's title, its buttons and what a press of one does. */
@@ -33,4 +34,6 @@ export type OnlineBits = {
   above?: ReactNode;
   /** The online table's quiet lines (src/screens/online/table-overlay.tsx), drawn over the table and under the card preview and the quest advance screen, so no line covers a card shown large. */
   overlay?: ReactNode;
+  /** The seat threat dials as places a Point can name (the bar's `onDialBoxes`, converted by `dialSpots`): `publish` keeps their rects, `hold` is a long press on a seat's dial (a spectator has none). */
+  dials?: { publish: (spots: readonly SpotRect[]) => void; hold?: (seat: number) => void };
 };

@@ -22,6 +22,7 @@ import { dialProps, dialTap, type TableDial } from "../../play/readouts/dials";
 import { defenseLimitWords } from "../../play/words/scenarios/fortress";
 import { useTableTokens } from "../../ui/use-table-tokens";
 import { withAlphaHex } from "../../ui/tokens";
+import { useDialBoxes, type DialBox } from "./dial-boxes";
 import { BAR_PAD, chatTrail, chipCompact, dialZones, DIAL_GAP, keepWidest, dialBoxOf, dialScale, EDGE_FADE, HEADING_BADGE_OVER, headingCompact, headingOffset, railWide, scrollCue, seatDialId, TOP_BAR, warnedDialId } from "../../play/chrome/top-bar-layout";
 import { UiScaleContext, useUiScale } from "../../ui/ui-scale";
 import { useFitFactor } from "../../ui/web/fit-factor";
@@ -98,9 +99,12 @@ export type TopBarProps = {
   trail?: ReactNode;
   // The width of `trail` in points at Medium, the Chat pill's when none is given.
   trailWidth?: number;
+  // At an online table the seat dials can be pointed at (docs/design-system-table.md, Live signals): `onDialBoxes` hears each seat dial's box (`dial-boxes.ts`) and `onDialHold` a long press on one. Absent in local play.
+  onDialBoxes?: (boxes: readonly DialBox[]) => void;
+  onDialHold?: (seat: number) => void;
 };
 
-export function TableTopBar({ threats, seatNames, mySeat = null, acting, viewed, life, burdenDeck, tokens = null, heading = null, island = null, onIsland, onNightmare = null, onDial = null, onDialPile = null, onDialReading = null, rail, stopAhead, pausesOpen, narrow, areas, ticks, limits, pursuit = null, defense = null, scenarioDials, hands, held, menuOpen, onThreat, onRail, onMenu, trail, trailWidth }: TopBarProps) {
+export function TableTopBar({ threats, seatNames, mySeat = null, acting, viewed, life, burdenDeck, tokens = null, heading = null, island = null, onIsland, onNightmare = null, onDial = null, onDialPile = null, onDialReading = null, rail, stopAhead, pausesOpen, narrow, areas, ticks, limits, pursuit = null, defense = null, scenarioDials, hands, held, menuOpen, onThreat, onRail, onMenu, trail, trailWidth, onDialBoxes, onDialHold }: TopBarProps) {
   const t = useTableTokens();
   const s = useUiScale();
   // The cap on the seat dials is on the Text size; the fit factor multiplies what is left.
@@ -176,6 +180,7 @@ export function TableTopBar({ threats, seatNames, mySeat = null, acting, viewed,
   // The tray's outside-tap layer over the bar stops where the dials end, so a dial tap reaches the dial (src/play/chrome/bar-edge.ts).
   const edge = zones ? BAR_PAD + Math.min(dials, zones.left) : 0;
   useEffect(() => setDialsEdge(edge), [edge]);
+  useDialBoxes(onDialBoxes, threats.length, boxes, bar.x + BAR_PAD - offsetX);
   return (
     <View testID="table-top-bar" className="flex-row items-center px-2" style={{ height: TOP_BAR * s }} onLayout={onBar}>
       <View testID="top-bar-left" style={{ width: zones?.left ?? "30%" }}>
@@ -206,7 +211,7 @@ export function TableTopBar({ threats, seatNames, mySeat = null, acting, viewed,
               const seatLabel = threats.length > 1 ? (named === undefined ? `P${threat.seat + 1}` : named.length > DIAL_NAME ? `${named.slice(0, DIAL_NAME - 1)}…` : named) : "Threat";
               const seatSpoken = threats.length > 1 ? (named === undefined ? `Player ${threat.seat + 1} threat` : threat.seat === mySeat ? "Your threat" : `${named}'s threat`) : "Threat";
               return (
-                <View key={threat.seat} onLayout={hand?.warn ? (event) => onBox(seatDialId(threat.seat), event) : undefined}>
+                <View key={threat.seat} onLayout={hand?.warn || onDialBoxes ? (event) => onBox(seatDialId(threat.seat), event) : undefined}>
                 <UiScaleContext.Provider value={dialScale(s / fitFactor) * fitFactor}>
                   <ThreatRing
                     threat={threat}
@@ -230,6 +235,7 @@ export function TableTopBar({ threats, seatNames, mySeat = null, acting, viewed,
                     captionDanger={hand?.captionDanger === true}
                     notch={hand?.notch}
                     onPress={() => onThreat(threat.seat)}
+                    onHold={onDialHold ? () => onDialHold(threat.seat) : undefined}
                   />
                 </UiScaleContext.Provider>
                 </View>

@@ -37,6 +37,7 @@ import { ChatLayer, ChatPreviewHere, useChatKit } from "./chat/host";
 import { ChatPill } from "./chat/pill";
 import { SpectatorMarks } from "./watch/marks";
 import { trailWidth } from "./watch/marks-width";
+import { dialPoints } from "./signals/dial-points";
 import { SignalLayer } from "./signals/signal-layer";
 import { usePrepared } from "./signals/use-prepared";
 import { preparedRequest } from "./signals/prepared-request";
@@ -138,6 +139,7 @@ function DealtTable({ store, table, opened, code }: { store: OnlineStore; table:
     ) : undefined,
     pillWidth: barWidth,
     above: <ChatPreviewHere />,
+    dials: dialPoints(table, spectating),
     overlay: <OnlineOverlay store={store} handsOpen={openHands && !peeking} peeking={peeking} code={code} />,
     hands: (row) => (row === "spectators" ? setListOpen(true) : store.dispatch({ type: "option", option: "openHands", value: !openHands })),
   };

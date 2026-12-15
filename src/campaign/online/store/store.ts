@@ -3,7 +3,7 @@
 // nothing it holds changed. No React here, and every outside thing (the socket, the copy's table, the clocks, the app's foreground) is given. Pure TypeScript: `src/screens/online/` wires it.
 import type { ScenarioState } from "../../../rules/engine/reduce.ts";
 import type { RoomView, Seat } from "../protocol/index.ts";
-import { canAct, canUndo, createLink, faultReport, statusOf, whyNot, type FaultReport, type Input, type Link, type OpenSocket, type Session, type Status, type StoredCopy } from "../session/index.ts";
+import { canAct, canUndo, createLink, faultReport, reportTooLarge, statusOf, whyNot, type FaultReport, type Input, type Link, type OpenSocket, type Session, type Status, type StoredCopy } from "../session/index.ts";
 
 import { createScheduler, type Scheduler } from "./scheduler.ts";
 
@@ -51,11 +51,16 @@ export interface StoreDeps {
   onShow?: (state: ScenarioState, moves: ShowMoves) => void;
 }
 
+/** The table to show and the moves of the slice that brought it. */
+export type ShowListener = (state: ScenarioState, moves: ShowMoves) => void;
+
 type ShowMoves = Extract<Parameters<NonNullable<Parameters<typeof createLink>[0]["onEffect"]>>[0], { type: "show" }>["moves"];
 
 export interface OnlineStore {
   subscribe(listener: () => void): () => void;
   getSnapshot(): OnlineSnapshot;
+  /** Calls `listener` with each table the session shows and the moves that came from the room with it, before the snapshot's listeners run. Returns the way to stop. */
+  moves(listener: ShowListener): () => void;
   /** A selector's own external store, for `useSyncExternalStore(select(f).subscribe, select(f).getSnapshot)`; the same selector function gives the same object. */
   select<T>(pick: (snapshot: OnlineSnapshot) => T): { subscribe: (listener: () => void) => () => void; getSnapshot: () => T };
   /** The player's moves and answers, as the session takes them. */
@@ -72,6 +77,8 @@ export interface OnlineStore {
   block(reason: string): void;
   /** The fault report of the table, or null when there is none to report. It is built when asked, never held. */
   report(): FaultReport | null;
+  /** Whether the report of the table's fault is over the room's limit, so Send report sends nothing. Built when asked. */
+  reportTooLarge(): boolean;
   readonly session: Session;
   readonly running: boolean;
 }
@@ -90,6 +97,7 @@ export function createOnlineStore(deps: StoreDeps): OnlineStore {
   let running = false;
   let away = false;
   let blocked: string | null = null;
+  const showListeners = new Set<ShowListener>();
 
   function read(session: Session, previous: OnlineSnapshot | null): OnlineSnapshot {
     const status = statusOf(session);
@@ -121,7 +129,10 @@ export function createOnlineStore(deps: StoreDeps): OnlineStore {
     onEffect: (effect) => {
       if (effect.type === "save") deps.saveCopy(effect.copy);
       else if (effect.type === "notice") notice = effect.text;
-      else deps.onShow?.(effect.state, effect.moves);
+      else {
+        deps.onShow?.(effect.state, effect.moves);
+        for (const listener of [...showListeners]) listener(effect.state, effect.moves);
+      }
     },
     onSession: (session) => publish(session),
   });
@@ -142,6 +153,10 @@ export function createOnlineStore(deps: StoreDeps): OnlineStore {
       return () => void listeners.delete(listener);
     },
     getSnapshot: () => snapshot,
+    moves(listener) {
+      showListeners.add(listener);
+      return () => void showListeners.delete(listener);
+    },
     select<T>(pick: (snapshot: OnlineSnapshot) => T) {
       const held = selectors.get(pick);
       if (held) return held as { subscribe: (listener: () => void) => () => void; getSnapshot: () => T };
@@ -188,6 +203,7 @@ export function createOnlineStore(deps: StoreDeps): OnlineStore {
       link.wake();
     },
     report: () => faultReport(link.session),
+    reportTooLarge: () => reportTooLarge(link.session),
     get session() {
       return link.session;
     },

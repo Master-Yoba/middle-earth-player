@@ -30,12 +30,19 @@ export const difficultyOfRoom = (name: string | null): Difficulty => ((DIFFICULT
 
 const NO_CONTEXT: ReduceContext = { effects: [], cards: new Map() };
 
+/** The game the last deal opened: its world, its loadout (both decks) and its difficulty. The table's screens read it for the cards, the run and the replay of the finished game. */
+export type DealtGame = { world: World; loadout: StandaloneLoadout; difficulty: Difficulty };
+
+/** The configuration of an online table: the session's, and the game it dealt. */
+export type OnlineSessionConfig = SessionConfig & { dealt: () => DealtGame | null };
+
 export type OnlineConfigDeps = { worldFor: WorldFor; nonce: string; openSpec?: OpenSpec; difficulty?: Difficulty };
 
 /** The configuration of one table. It holds the world of the last deal it opened. */
-export function onlineConfig(deps: OnlineConfigDeps): SessionConfig {
-  const held = { scenarioId: deps.openSpec?.scenarioId ?? "", difficulty: deps.difficulty ?? ("Normal" as Difficulty), ctx: NO_CONTEXT, world: 0 };
-  const config: SessionConfig = {
+export function onlineConfig(deps: OnlineConfigDeps): OnlineSessionConfig {
+  const held = { scenarioId: deps.openSpec?.scenarioId ?? "", difficulty: deps.difficulty ?? ("Normal" as Difficulty), ctx: NO_CONTEXT, world: 0, dealt: null as DealtGame | null };
+  const config: OnlineSessionConfig = {
+    dealt: () => held.dealt,
     get ctx() {
       return held.ctx;
     },
@@ -66,6 +73,7 @@ export function onlineConfig(deps: OnlineConfigDeps): SessionConfig {
       // The world the table replays on: the stamp and the rules context move together, and only after the opening worked.
       held.ctx = ctx;
       held.world = worldHash(world, dealtCodes(loadout));
+      held.dealt = { world, loadout, difficulty: held.difficulty };
       return state;
     },
   };

@@ -2,7 +2,7 @@
 // Join with a link control and the name sheet. Plain functions of their inputs, so a test reads each one. Refusals of the account server are `refusalText` (account/words.ts).
 import type { NameFault, Reason, Refusal } from "../account/api";
 import { refusalText } from "../account/words";
-import type { EndReason } from "../../campaign/online";
+import type { EndReason, Status } from "../../campaign/online";
 
 // --- The briefing ---
 export const ONLINE_WORD = "Online";
@@ -132,3 +132,73 @@ export const PLAYER_SHEET_LINE = "A player at this table.";
 export const PLAYER_SHEET_CLOSE = "Close";
 export const playerNameHint = (name: string): string => `Open the sheet of ${name}`;
 
+
+// --- The table ---
+export const TABLE_BACK = "Scenarios";
+export const STATUS_SYNCING = "Waiting for the room.";
+export const STATUS_REPAIRING = "Repairing the table. Please wait.";
+export const STATUS_MISMATCH = "This version plays the game differently from the other player. Continue to follow their game.";
+export const STATUS_CONTINUE = "Continue";
+export const STATUS_STOPPED = "The table stopped. The two games no longer agree.";
+export const STATUS_STOPPED_WORLD = "The table stopped. The two devices have different card data.";
+export const RELOAD_BUTTON = "Reload";
+export const REPORT_BUTTON = "Send report";
+export const REPORT_SENT = "Report sent. Thank you.";
+export const REPORT_TOO_LARGE = "This table's report is too large to send.";
+export const RESIGN_OPEN = "Ask to resign";
+export const resignWords = (name: string): { title: string; body: string; keep: string; confirm: string } => ({ title: "Ask to resign?", body: `The game ends as a loss when ${name} agrees.`, keep: "Keep playing", confirm: RESIGN_OPEN });
+export const resignAsked = (name: string): string => `${name} asks to resign. The game ends as a loss.`;
+export const resignWaiting = (name: string): string => `Waiting for ${name} to answer your request to resign.`;
+export const RESIGN_AGREE = "Agree";
+export const RESIGN_KEEP = "Keep playing";
+export const awayLine = (name: string): string => `${name} is away.`;
+export const waitingUpdateLine = (name: string | null): string => (name ? `Waiting for ${name} to update.` : "Waiting for the other player to update.");
+/** The line for a table that needs a newer stamp: a web page reloads, an installed app has no update yet (the update itself is a later part of the plan). */
+export const updateTableLine = (web: boolean): string => (web ? "A newer version is needed for this table. Reload the page to get it." : "A newer version of the app is needed for this table.");
+
+/** What the table's one quiet line says about the connection, or null while the table is live and the other player is here. */
+export function statusLine(status: Status, other: { name: string; connected: boolean } | null, web: boolean): string | null {
+  switch (status.kind) {
+    case "ended":
+      return endedWords(status.reason);
+    case "connecting":
+      return CONNECTING_LINE;
+    case "disconnected":
+      return DROPPED_LINE;
+    case "syncing":
+      return STATUS_SYNCING;
+    case "repairing":
+      return STATUS_REPAIRING;
+    case "waiting":
+      return waitingUpdateLine(status.waitingFor);
+    case "update":
+      return updateTableLine(web);
+    case "mismatch":
+      return STATUS_MISMATCH;
+    case "stopped":
+      return status.reason === "world" ? STATUS_STOPPED_WORLD : STATUS_STOPPED;
+    case "live":
+      return other && !other.connected ? awayLine(other.name) : null;
+    case "lobby":
+    case "over":
+      return null;
+  }
+}
+
+// --- The Online tables list ---
+export const YOUR_TURN = "Your turn";
+export const waitingFor = (name: string): string => `Waiting for ${name}`;
+export const WAITING_ROOM_STATE = "Waiting room";
+export const TABLE_OVER = "Finished";
+export const TABLE_STOPPED = "Stopped";
+export const NO_OTHER_PLAYER = "No other player yet";
+export const openTableHint = (scenario: string): string => `Open the table for ${scenario}`;
+
+// --- The result ---
+export const RESULT_BACK = "Scenarios";
+export const RESULT_DONE = "Done";
+export const PLAY_AGAIN = "Play again";
+export const AGAIN_OPENING = "Opening a new table.";
+export const AGAIN_FAILED = "The new table did not open. Try again.";
+export const RESULT_CLOSED = "This game is not open.";
+export const RESULT_NOT_OVER = "The game is not over yet.";

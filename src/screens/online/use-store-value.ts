@@ -13,3 +13,6 @@ export const roomOf = (snapshot: OnlineSnapshot) => snapshot.room;
 export const statusOfSnapshot = (snapshot: OnlineSnapshot) => snapshot.status;
 export const seatOfSnapshot = (snapshot: OnlineSnapshot) => snapshot.seat;
 export const blockedOf = (snapshot: OnlineSnapshot) => snapshot.blocked;
+export const canActOf = (snapshot: OnlineSnapshot) => snapshot.canAct;
+export const whyNotOf = (snapshot: OnlineSnapshot) => snapshot.whyNot;
+export const shownOf = (snapshot: OnlineSnapshot) => snapshot.shown;

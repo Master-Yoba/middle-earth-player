@@ -285,6 +285,7 @@ export default function RootLayout() {
                       must not leave the table. ‹ Path (‹ Scenarios for a standalone game) leaves it. */}
                   <Stack.Screen name="table/[saveId]" options={{ orientation: "landscape", gestureEnabled: false }} />
                   <Stack.Screen name="standalone/table/[gameId]" options={{ orientation: "landscape", gestureEnabled: false }} />
+                  <Stack.Screen name="online/table/[code]" options={{ orientation: "landscape", gestureEnabled: false }} />
                   <Stack.Screen name="card/[code]" options={{ orientation: "all" }} />
                   <Stack.Screen name="booklet/[id]" options={{ orientation: "all" }} />
                   {/* The table's Rules opens the glossary, so it and a rule are "all" too. */}

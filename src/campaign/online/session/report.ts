@@ -1,6 +1,6 @@
 // The fault report of a difference, a void number or a stopped table (docs/architecture.md, Online session, Fault report): the scenario, both decks, the seed, the log, this client's digests and the stamps,
 // and no name, no account and no chat. The room has no message to send it yet; this is the payload. The room's code is left out as well: it opens the table. Pure.
-import type { Deal, DigestItem, Entry, Stamp } from "../protocol/index.ts";
+import { MAX_REPORT_BYTES, type ClientMessage, type Deal, type DigestItem, type Entry, type Stamp } from "../protocol/index.ts";
 
 import { stampOf } from "./table.ts";
 import type { Fault, Session } from "./types.ts";
@@ -39,4 +39,16 @@ export function faultReport(s: Session): FaultReport | null {
     stamp: stampOf(s.config),
     roomStamp: s.room?.stamp ?? null,
   };
+}
+
+/** The `report` message of the session's faults, or null when there is none. */
+export function reportMessage(s: Session): Extract<ClientMessage, { type: "report" }> | null {
+  const report = faultReport(s);
+  return report ? { type: "report", report: { ...report, entries: [...report.entries], digests: [...report.digests], faults: [...report.faults] } } : null;
+}
+
+/** Whether the report is over the room's limit (`MAX_REPORT_BYTES`): it is then never sent, and the screen says so. */
+export function reportTooLarge(s: Session): boolean {
+  const message = reportMessage(s);
+  return message !== null && JSON.stringify(message).length > MAX_REPORT_BYTES;
 }

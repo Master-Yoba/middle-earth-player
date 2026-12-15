@@ -3,6 +3,6 @@ export { onlineStep, openSession } from "./step.ts";
 export { createLink, reconnectDelay, RECONNECT_LATER_MS, TICK_MS, type Link, type LinkDeps, type LinkSocket, type OpenSocket } from "./link.ts";
 export { canAct, canUndo, continued, seatOf, setFrom, statusOf, type Status } from "./view.ts";
 export { whyNot } from "./moves.ts";
-export { faultReport, type FaultReport } from "./report.ts";
+export { faultReport, reportTooLarge, type FaultReport } from "./report.ts";
 export { copyOf, type StoredCopy } from "./copy.ts";
 export { STALL_MS, type Effect, type EndReason, type Fault, type Input, type Move, type Result, type Session, type SessionConfig } from "./types.ts";

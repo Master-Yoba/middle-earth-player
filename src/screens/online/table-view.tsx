@@ -1,0 +1,66 @@
+// The online table's screen (docs/architecture.md, Online session, The screens; docs/brief.md, Screens): the table of `src/screens/table/view.tsx` driven by the online store. The world and the rules context come from the configuration's
+// last deal, the table's store is `onlineTableStore`, and the dock says whose decision it is while the other player decides (`otherLine`). Nothing is written to a save: the online store keeps the copy. When the game ends
+// the table's own outcome sheet leads to the result.
+import { useRouter } from "expo-router";
+import { useMemo } from "react";
+import { useStore } from "zustand";
+
+import type { TableStore } from "../../play/store/store";
+
+import type { OnlineStore } from "../../campaign/online";
+import { otherLine } from "../../play/words/online-dock";
+import { TableMusic } from "../../play/chrome/table-music";
+import { bookletOf, campaignOfScenario } from "../data/campaign-data";
+import { useDatabases } from "../data/databases";
+import { goBack } from "../nav/go-back";
+import { createPlayClock } from "../session/play-clock";
+import { TableLoading } from "../table/loading";
+import { TableView, type OnlineBits, type OpenedTable, type TableNav } from "../table/view";
+import { OnlineOverlay } from "./table-overlay";
+import { onlineTableStore, openedOf } from "./table-store";
+import { canActOf, seatOfSnapshot, shownOf, useStoreValue, whyNotOf } from "./use-store-value";
+import { TABLE_BACK, resignWords } from "./words";
+
+// Where a move cannot go for a reason the dock says, the words of the session that are not "waiting for the room" (a move is on its way) or "catching up".
+const PASSING = new Set(["Waiting for the room"]);
+
+export function OnlineTable({ store, code }: { store: OnlineStore; code: string }) {
+  const router = useRouter();
+  const { catalog } = useDatabases();
+  const shown = useStoreValue(store, shownOf);
+  const opened = openedOf(store, catalog, shown);
+  const table = opened ? onlineTableStore(store, opened.ctx) : null;
+  if (!opened || !table) return <TableLoading onBack={() => goBack(router, "/scenarios")} backLabel={TABLE_BACK} />;
+  return <DealtTable store={store} table={table} opened={opened} code={code} />;
+}
+
+function DealtTable({ store, table, opened, code }: { store: OnlineStore; table: TableStore; opened: OpenedTable; code: string }) {
+  const clock = useMemo(() => createPlayClock(), []);
+  const canAct = useStoreValue(store, canActOf);
+  const whyNot = useStoreValue(store, whyNotOf);
+  const seatNames = useStore(table, (state) => state.seatNames);
+  const watching = useStore(table, (state) => state.watching);
+  const game = useStore(table, (state) => state.game);
+  const scenarioId = opened.world.scenario.id;
+  const campaign = campaignOfScenario(scenarioId);
+  const nav: TableNav = {
+    backLabel: TABLE_BACK,
+    backAccessibilityLabel: "Back to the scenarios",
+    back: "/scenarios",
+    outcome: { pathname: "/online/result/[code]", params: { code } },
+    booklet: campaign ? bookletOf(campaign.id, scenarioId) : null,
+  };
+  // The dock's one line: the other player's decision, or why no move can go now (not while a move of the player's own is on its way).
+  const stuck = !canAct && whyNot !== null && !PASSING.has(whyNot) ? whyNot : null;
+  const line = watching ? otherLine(game, seatNames) : stuck;
+  const seat = useStoreValue(store, seatOfSnapshot);
+  const other = seatNames.find((name, at) => at !== seat && name != null) ?? "the other player";
+  const online: OnlineBits = { line, resign: resignWords(other) };
+  return (
+    <>
+      <TableMusic store={table} />
+      <TableView session={opened} store={table} clock={clock} nav={nav} intents={() => store.session.active?.intents ?? null} online={online} />
+      <OnlineOverlay store={store} />
+    </>
+  );
+}

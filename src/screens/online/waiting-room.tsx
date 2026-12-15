@@ -1,5 +1,5 @@
-// The online table's place, `/online/<code>` (docs/architecture.md, Online session, The screens; docs/brief.md, Screens): it makes the table's store, connects it and says what the connection is doing. While the room is in its
-// lobby it shows the waiting room (lobby-view.tsx); a refused ticket opens the sheet that fixes it (sign in, a display name); a place that ended says why. Once the room has dealt it shows the stub line that the table's own screen replaces.
+// The online table's place, `/online/<code>` and `/online/table/<code>` (docs/architecture.md, Online session, The screens; docs/brief.md, Screens): it makes the table's store, connects it and says what the connection is doing. While the room is in its
+// lobby it shows the waiting room (lobby-view.tsx); a refused ticket opens the sheet that fixes it (sign in, a display name); a place that ended says why. Once the room has dealt (or a stored copy holds the game) the waiting room's route goes to the table's, which turns to landscape, and the table's route shows the table (table-view.tsx).
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 
@@ -10,10 +10,11 @@ import { goBack } from "../nav/go-back";
 import { LobbyView } from "./lobby-view";
 import { nonceOf } from "./open-table";
 import { NameSheet, SignInSheet } from "./sheets";
+import { OnlineTable } from "./table-view";
 import { openTable } from "./table";
 import { useOnlineAccount } from "./use-account";
 import { useClaimReturn } from "./use-return";
-import { blockedOf, roomOf, seatOfSnapshot, statusOfSnapshot, useStoreValue } from "./use-store-value";
+import { blockedOf, roomOf, seatOfSnapshot, shownOf, statusOfSnapshot, useStoreValue } from "./use-store-value";
 import { finishInviteReturn } from "./return";
 import { blockedWords, CONNECTING_LINE, DROPPED_LINE, endedWords, NAME_BODY, NAME_TITLE, SIGN_IN_BUTTON, SIGN_IN_INVITE_BODY, TABLE_STARTING, UPDATE_LINE } from "./words";
 import { worldForCatalog } from "./world-for";
@@ -30,20 +31,21 @@ function Frame({ children }: { children: string }) {
   );
 }
 
-export function WaitingRoom({ code }: { code: string }) {
+export function WaitingRoom({ code, at = "lobby" }: { code: string; at?: "lobby" | "table" }) {
   const { user, catalog } = useDatabases();
   const { io } = useOnlineAccount();
   const [store] = useState(() => openTable({ user, io, code, config: onlineConfig({ worldFor: worldForCatalog(catalog), nonce: nonceOf(io.random(9)) }) }));
-  return store ? <Room store={store} code={code} /> : null;
+  return store ? <Room store={store} code={code} at={at} /> : null;
 }
 
-function Room({ store, code }: { store: OnlineStore; code: string }) {
+function Room({ store, code, at }: { store: OnlineStore; code: string; at: "lobby" | "table" }) {
   const router = useRouter();
   const { io, state } = useOnlineAccount();
   const room = useStoreValue(store, roomOf);
   const status = useStoreValue(store, statusOfSnapshot);
   const seat = useStoreValue(store, seatOfSnapshot);
   const blocked = useStoreValue(store, blockedOf);
+  const dealt = useStoreValue(store, shownOf) !== null;
   const [sheet, setSheet] = useState<"sign-in" | "name" | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const signedIn = state.kind === "signed-in";
@@ -56,6 +58,11 @@ function Room({ store, code }: { store: OnlineStore; code: string }) {
   useEffect(() => {
     if (blocked === "unauthorized" && signedIn) store.start();
   }, [blocked, signedIn, store]);
+  // A dealt game belongs on the table's route (landscape), a room still in its lobby on this one. The effect is safe to run again.
+  useEffect(() => {
+    if (dealt && at === "lobby") router.replace({ pathname: "/online/table/[code]", params: { code } });
+    else if (!dealt && at === "table" && room?.phase === "lobby") router.replace({ pathname: "/online/[code]", params: { code } });
+  }, [dealt, at, room?.phase, router, code]);
   // The sign-in's browser page comes back to this address with a claim.
   useClaimReturn(
     (claim) => {
@@ -85,10 +92,11 @@ function Room({ store, code }: { store: OnlineStore; code: string }) {
   }
   if (blocked !== null) return <Frame>{blockedWords(blocked)}</Frame>;
   if (status.kind === "ended") return <Frame>{endedWords(status.reason)}</Frame>;
+  if (dealt && at === "table") return <OnlineTable store={store} code={code} />;
   if (status.kind === "update") return <Frame>{UPDATE_LINE}</Frame>;
   if (room === null) return <Frame>{status.kind === "disconnected" ? DROPPED_LINE : CONNECTING_LINE}</Frame>;
   if (room.phase !== "lobby" || status.kind !== "lobby") {
-    // Dropped in the lobby: the screen stays and says so. Dealt or over: the table's own screen is the next part.
+    // Dropped in the lobby: the screen stays and says so. Dealt or over: the table's route is next.
     return room.phase === "lobby" ? <LobbyView store={store} code={code} room={room} seat={seat} dropped /> : <Frame>{TABLE_STARTING}</Frame>;
   }
   return <LobbyView store={store} code={code} room={room} seat={seat} dropped={false} />;

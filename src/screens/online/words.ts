@@ -75,7 +75,6 @@ function faultWords(fault: NameFault): string {
 export const ROOM_EYEBROW = "Waiting room";
 export const CONNECTING_LINE = "Connecting to the table.";
 export const DROPPED_LINE = "The connection dropped. The app is trying again.";
-export const UPDATE_LINE = "This table needs another version of the app. Update the app, then open the link again.";
 export const NO_OTHER = "Waiting for the other player.";
 export const FREE_SEAT = NO_OTHER;
 export const YOU_MARK = "You";
@@ -225,7 +224,7 @@ export const HANDS_WITHDRAW = "Withdraw";
 export const awayLine = (name: string): string => `${name} is away.`;
 export const waitingUpdateLine = (name: string | null): string => (name ? `Waiting for ${name} to update.` : "Waiting for the other player to update.");
 /** The line for a table that needs a newer stamp: the Update button beside it opens the update sheet (src/screens/update/needed-sheet.tsx). */
-export const updateTableLine = (web: boolean): string => (web ? "A newer version is needed for this table. Update the page to join." : "A newer version of the app is needed for this table.");
+export const updateTableLine = (web: boolean): string => (web ? "This table needs a newer version of this page." : "This table needs a newer version of the app.");
 
 /** What the table's one quiet line says about the connection, or null while the table is live and the other player is here. */
 export function statusLine(status: Status, other: { name: string; connected: boolean } | null, web: boolean): string | null {

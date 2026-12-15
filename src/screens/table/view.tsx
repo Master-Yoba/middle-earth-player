@@ -327,7 +327,7 @@ export function TableView({ session, store, clock, nav, intents, online }: { ses
           hands={hands}
           held={held}
           menuOpen={menuOpen}
-          trail={online?.pill}
+          trail={online?.pill} trailWidth={online?.pillWidth}
           onThreat={(threatSeat) => { choice.foldOutside(); setReading(peek.tap(threatSeat) ? null : { kind: "threat", seat: threatSeat }); }}
           onRail={() => setReading((now) => openReading(now, { kind: "pauses" }))}
           onMenu={() => setMenuOpen((open) => !open)}
@@ -393,6 +393,7 @@ export function TableView({ session, store, clock, nav, intents, online }: { ses
               trayOpen={choice.panelOpen}
               count={trayCount(choice.sheet, choice.choice)}
               // The head, laid out by the dock (table-dock.tsx, `head`).
+              above={online?.above}
               head={<CommandHead scale={scale} mode={headMode} room={room} bare={bare} move={choice.move} moveKey={choice.moveKey} onMeter={() => setReading({ kind: "stagingThreat" })} onMove={() => setReading({ kind: "log", latest: true })} />}
               tray={line ? null : <ChoiceTray open={choice.panelOpen} sheet={choice.sheet} choice={choice.choice} refusedRows={choice.refusedRows} limitLine={choice.limitLine} picture={pictureOf} dense={isDense(screen.height, s)} onTile={choice.onTile} onRead={onPreview} onStep={choice.onStep} />}
               onTop={setAnchor}

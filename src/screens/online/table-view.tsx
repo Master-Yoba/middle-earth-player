@@ -33,8 +33,10 @@ import { peekTo } from "../../play/store/use-peek";
 import { slotsOf } from "../../play/store/slot-reads";
 import { commitsWhat, defendsWhat } from "../../play/words/online/signals";
 import { nameOfCard } from "../../play/store/signal-facts";
-import { ChatLayer, useChatKit } from "./chat/host";
+import { ChatLayer, ChatPreviewHere, useChatKit } from "./chat/host";
 import { ChatPill } from "./chat/pill";
+import { SpectatorMarks } from "./watch/marks";
+import { trailWidth } from "./watch/marks-width";
 import { SignalLayer } from "./signals/signal-layer";
 import { usePrepared } from "./signals/use-prepared";
 import { preparedRequest } from "./signals/prepared-request";
@@ -106,6 +108,7 @@ function DealtTable({ store, table, opened, code }: { store: OnlineStore; table:
   const held = watching && !spectating ? prepared.prepared : null;
   const prepareText = held === null ? null : held.kind === "defend" ? defendsWhat(nameOfCard(game, opened.ctx, held.cardId)) : commitsWhat(held.cardIds.map((id) => nameOfCard(game, opened.ctx, id)));
   const waiting = held !== null && prepareText !== null && asked === null ? preparedRequest({ title: line, what: prepareText, base: baseRequest, clear: () => prepared.holder.set(null, table.getState().moment?.seq ?? 0) }) : baseRequest;
+  const barWidth = trailWidth(spectating, spectatorCount, chat?.visible === true);
   const online: OnlineBits = {
     line,
     resign: resignWords(other),
@@ -121,7 +124,14 @@ function DealtTable({ store, table, opened, code }: { store: OnlineStore; table:
     layer: (frame) => (
       <SignalLayer store={store} table={table} ctx={opened.ctx} frame={frame} seat={spectating ? null : seat} prepared={prepared} openHands={openHands} open={frame.open} menu={menu} onMenuClose={() => setMenu(null)} view={frame.view} />
     ),
-    pill: chat?.visible ? <ChatPill chat={chat.chat} /> : undefined,
+    pill: barWidth > 0 ? (
+      <>
+        <SpectatorMarks watching={spectating} spectators={spectatorCount} />
+        {chat?.visible ? <ChatPill chat={chat.chat} /> : null}
+      </>
+    ) : undefined,
+    pillWidth: barWidth,
+    above: <ChatPreviewHere />,
     hands: (row) => (row === "spectators" ? setListOpen(true) : store.dispatch({ type: "option", option: "openHands", value: !openHands })),
   };
   return (

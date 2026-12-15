@@ -24,6 +24,9 @@ export type OnlineBits = {
   layer?: (frame: { top: number; width: number; height: number; open: string | null; view: (id: string) => void }) => ReactNode;
   /** A long press on a card of the table: true when the card menu took it. */
   hold?: (id: string) => boolean;
-  /** The Chat pill beside the menu button (src/screens/online/chat); the bar leaves room for it. */
+  /** What stands beside the menu button in the top bar (src/screens/online): the Watching and spectator chips and the Chat pill. `pillWidth` is its width in points at Medium, which the bar leaves room for. */
   pill?: ReactNode;
+  pillWidth?: number;
+  /** A transient line at the head of the dock's words (the chat's preview of a new line). */
+  above?: ReactNode;
 };

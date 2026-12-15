@@ -7,7 +7,7 @@ describe("the dock with a prepared answer", () => {
   it("keeps the waiting title, names the answer and offers Clear", () => {
     const request = preparedRequest({ title: "Waiting for Gimli", what: "Aragorn defends the next attack.", base: null, clear: () => {} });
     expect(request.title).toBe("Waiting for Gimli");
-    expect(request.note).toBe("Prepared: Aragorn defends the next attack.\nThe app sends it when the decision is yours, if it is still possible.");
+    expect(request.note).toBe("Prepared: Aragorn defends the next attack. It goes when you decide, if you still can.");
     expect(request.primary).toBeNull();
     expect(request.secondary.map((b) => b.label)).toEqual(["Clear the prepared answer"]);
   });

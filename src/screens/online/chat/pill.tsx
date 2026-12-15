@@ -30,14 +30,14 @@ export function ChatPill({ chat }: { chat: ChatStore }) {
   );
 }
 
-/** The newest unread line of the other player, one line, for `CHAT_PREVIEW_MS`. `name` is the sender's name; `top` and `right` place it in the screen's frame. */
-export function ChatPreview({ chat, name, top, right, width }: { chat: ChatStore; name: string; top: number; right: number; width: number }) {
+/** The newest unread line of the other player, one line, for `CHAT_PREVIEW_MS`. `name` is the sender's name. It stands at the head of the dock's words, in the command column's own layout, so it never lies over a pile or the readout. */
+export function ChatPreview({ chat, name }: { chat: ChatStore; name: string }) {
   const t = useTableTokens();
   const s = useUiScale();
   const line = useChat(chat, previewOf);
   if (!line) return null;
   return (
-    <View pointerEvents="box-none" style={{ position: "absolute", top, right, width }}>
+    <View pointerEvents="box-none" style={{ marginBottom: 6 * s }}>
       <Pressable testID="chat-preview" accessibilityRole="button" accessibilityLabel={`${name}: ${line.text}`} accessibilityLiveRegion="polite" onPress={() => chat.open()} style={{ borderRadius: 12 * s, paddingHorizontal: 12 * s, paddingVertical: 8 * s, backgroundColor: t.dusk }}>
         <Text numberOfLines={1} className="text-label" style={{ color: t.muted }}>
           <Text className="text-label font-semibold" style={{ color: t.spirit }}>

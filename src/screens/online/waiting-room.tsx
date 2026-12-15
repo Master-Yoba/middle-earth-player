@@ -2,6 +2,7 @@
 // lobby it shows the waiting room (lobby-view.tsx); a refused ticket opens the sheet that fixes it (sign in, a display name); a place that ended says why. Once the room has dealt (or a stored copy holds the game) the waiting room's route goes to the table's, which turns to landscape, and the table's route shows the table (table-view.tsx).
 import { useRouter } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
+import { Platform } from "react-native";
 
 import { onlineConfig, type OnlineStore, type UpdateNeeds } from "../../campaign/online";
 import { useDatabases } from "../data/databases";
@@ -20,7 +21,7 @@ import { useClaimReturn } from "./use-return";
 import { useSeatEnd } from "./use-seat-flow";
 import { blockedOf, roomOf, seatOfSnapshot, shownOf, statusOfSnapshot, useStoreValue } from "./use-store-value";
 import { finishInviteReturn } from "./return";
-import { statusLine, blockedWords, CONNECTING_LINE, DROPPED_LINE, endedWords, NAME_BODY, NAME_TITLE, SIGN_IN_BUTTON, SIGN_IN_INVITE_BODY, TABLE_STARTING, UPDATE_BUTTON, UPDATE_LINE } from "./words";
+import { statusLine, blockedWords, CONNECTING_LINE, DROPPED_LINE, endedWords, NAME_BODY, NAME_TITLE, SIGN_IN_BUTTON, SIGN_IN_INVITE_BODY, TABLE_STARTING, UPDATE_BUTTON, updateTableLine } from "./words";
 import { worldForCatalog } from "./world-for";
 
 function Frame({ children, onBack, action }: { children: string; onBack?: () => void; action?: ReactNode }) {
@@ -37,11 +38,13 @@ function Frame({ children, onBack, action }: { children: string; onBack?: () => 
 }
 
 /** A table this build is too old for: the line behind, and the update sheet over it (src/screens/update/needed-sheet.tsx), open until the player says Not now. */
+const WEB = Platform.OS === "web";
+
 function UpdateNeededFrame({ needs, code }: { needs: UpdateNeeds | null; code: string }) {
   const [open, setOpen] = useState(true);
   return (
     <>
-      <Frame action={needs !== null && !open ? <PrimaryButton testID="online-update" label={UPDATE_BUTTON} onPress={() => setOpen(true)} /> : undefined}>{UPDATE_LINE}</Frame>
+      <Frame action={needs !== null && !open ? <PrimaryButton testID="online-update" label={UPDATE_BUTTON} onPress={() => setOpen(true)} /> : undefined}>{updateTableLine(WEB)}</Frame>
       {needs !== null ? <UpdateNeededSheet open={open} onClose={() => setOpen(false)} minimum={needs} code={code} /> : null}
     </>
   );

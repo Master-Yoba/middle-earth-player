@@ -90,6 +90,7 @@ export function TableDock({
   count = "",
   tray = null,
   head = null,
+  above = null,
   onTop,
   onHeight,
   onNumbers,
@@ -139,6 +140,8 @@ export function TableDock({
   // The command column's head (readouts/command-head-view.tsx), laid out in the room above the dock content. The same layout pass that
   // grows the dock moves the head's foot, so the head never draws over the dock while the dock's measured height catches up.
   head?: ReactNode;
+  // A transient line at the head of the dock's words (the online chat's preview of a new line): drawn in the dock's own layout, so it never lies over a pile or the readout.
+  above?: ReactNode;
   // The screen y of the top of the dock's content: the choice tray's outside-tap layer over the column stops there.
   onTop?: (top: number) => void;
   // The quest advance screen holds a question over the table (quest-advance-view.tsx): it asks the same choice, so the dock stays laid out but is not drawn, heard or touched.
@@ -226,6 +229,7 @@ export function TableDock({
       >
         {/* The words above the numbers are budgeted to fit (planWords); the guard scrolls only on a taller screen's long lines. The
             readout, the armed line and every button are pinned to the dock's foot and never scroll away. */}
+        {above}
         <ScrollView style={{ flexGrow: 0, flexShrink: trayOpen ? 0 : 1, minHeight: 0 }} showsVerticalScrollIndicator={false} nestedScrollEnabled>
           <View onLayout={(event) => setRoom((now) => ({ ...now, text: Math.round(event.nativeEvent.layout.width) }))} style={{ paddingBottom: (dense ? 2 : 8) * s }}>
             <View className="flex-row items-start gap-1.5">

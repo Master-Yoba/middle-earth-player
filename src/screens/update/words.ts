@@ -50,10 +50,6 @@ export function neededNote(phase: InstallState["phase"], web: boolean): string |
 /** The sheet's primary button: Update and join, or Try again after a failure. */
 export const neededAction = (phase: InstallState["phase"]): string => (phase === "failed" ? NEEDED_RETRY : NEEDED_ACTION);
 
-// A row of the public list whose table the app is too old for, and the table's own line.
-export const ROW_NEEDS_UPDATE = "Needs a newer version";
-export const ROW_NEEDS_INSTALL = "Needs a new install";
-
 // Settings, Updates.
 export const UPDATES_TITLE = "Updates";
 export const UPDATES_CHECK_LINE = "The app asks the project's server for a newer version at launch.";

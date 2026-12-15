@@ -18,6 +18,7 @@ describe("statusLine", () => {
   it("tells a web page and an installed app that a newer version is needed, in the words of each", () => {
     expect(statusLine({ kind: "update", needs: null }, null, true)).toBe(updateTableLine(true));
     expect(updateTableLine(true)).toMatch(/page/);
+    expect(updateTableLine(false)).toBe("This table needs a newer version of the app.");
     expect(statusLine({ kind: "update", needs: null }, null, false)).toBe(updateTableLine(false));
     expect(updateTableLine(false)).not.toMatch(/page/);
   });

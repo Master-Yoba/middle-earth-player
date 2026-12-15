@@ -8,9 +8,8 @@ import type { OnlineSnapshot, OnlineStore } from "../../campaign/online";
 import { TextButton } from "../kit/chrome";
 import { Text } from "../../ui/text";
 import { UpdateNeededSheet } from "../update/needed-sheet";
-import { spectatorCountOf, useStoreValue, watchingOf } from "./use-store-value";
+import { useStoreValue } from "./use-store-value";
 import { HANDS_OPEN_MARK, REPORT_BUTTON, REPORT_SENT, REPORT_TOO_LARGE, STATUS_CONTINUE, UPDATE_BUTTON, statusLine } from "./words";
-import { WATCHING_MARK, spectatorCount } from "./watch/words";
 
 const WEB = Platform.OS === "web";
 
@@ -26,9 +25,11 @@ const DANGER = new Set(["disconnected", "update"]);
 
 function Line({ children, testID, danger }: { children: string; testID: string; danger?: boolean }) {
   return (
-    <Text testID={testID} accessibilityLiveRegion="polite" className={`rounded-full bg-night/80 px-3 py-1 text-center text-label ${danger ? "text-danger" : "text-muted"}`}>
-      {children}
-    </Text>
+    <View pointerEvents="none">
+      <Text testID={testID} accessibilityLiveRegion="polite" className={`rounded-full bg-night/80 px-3 py-1 text-center text-label ${danger ? "text-danger" : "text-muted"}`}>
+        {children}
+      </Text>
+    </View>
   );
 }
 
@@ -40,8 +41,6 @@ export function OnlineOverlay({ store, handsOpen, peeking, code }: { store: Onli
   const presence = useStoreValue(store, presenceOf);
   const reportable = useStoreValue(store, reportableOf);
   const notice = useStoreValue(store, noticeOf);
-  const watching = useStoreValue(store, watchingOf);
-  const spectators = useStoreValue(store, spectatorCountOf);
   const [report, setReport] = useState<"idle" | "sent" | "large">("idle");
   const [updating, setUpdating] = useState(false);
   const other = presence.find((one) => one.seat !== seat) ?? null;
@@ -53,12 +52,6 @@ export function OnlineOverlay({ store, handsOpen, peeking, code }: { store: Onli
   };
   return (
     <View pointerEvents="box-none" testID="online-overlay" style={{ position: "absolute", top: insets.top + (peeking ? 108 : 64), left: insets.left + 12, right: insets.right + 12, alignItems: "center", gap: 6 }}>
-      {watching || spectators > 0 ? (
-        <View testID="online-watch-marks" className="flex-row items-center gap-2">
-          {watching ? <Line testID="online-watching-mark">{WATCHING_MARK}</Line> : null}
-          {spectators > 0 ? <Line testID="online-spectators-mark">{spectatorCount(spectators)}</Line> : null}
-        </View>
-      ) : null}
       {line ? (
         <Line testID="online-status" danger={DANGER.has(status.kind)}>
           {line}

@@ -31,7 +31,7 @@ export const PREPARE_CLEAR = "Clear the prepared answer";
 /** The mark on the card a prepared answer names. */
 export const PREPARED_MARK = "Prepared";
 /** The dock's note while an answer is prepared: what it is, and when it goes. */
-export const preparedNote = (what: string): string => `Prepared: ${what}\nThe app sends it when the decision is yours, if it is still possible.`;
+export const preparedNote = (what: string): string => `Prepared: ${what} It goes when you decide, if you still can.`;
 /** What a prepared defender says; `name` is the card's name. */
 export const defendsWhat = (name: string): string => `${name} defends the next attack.`;
 /** What a prepared commit says; `names` are the characters' names. */

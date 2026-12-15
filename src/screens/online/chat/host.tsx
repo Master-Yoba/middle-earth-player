@@ -1,16 +1,13 @@
 // The chat of one table, as one provider (docs/architecture.md, Online session, Chat in the app): it holds the draft, the rules sheet and the Report sheet, hands the pieces to the table (the Chat pill, the panel and the preview) and a
 // name sheet (Report) through a context, and reads the device's Table chat switch. A spectator has no chat, so the kit is null for one and nothing draws. Everything that changes a number is the room's: this only sends text.
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { useWindowDimensions } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useStore } from "zustand";
 
 import type { ChatStore, OnlineStore, Presence } from "../../../campaign/online";
 import { tableSettings } from "../../../ui/table-settings";
-import { useUiScale } from "../../../ui/ui-scale";
 import { useOnlineAccount } from "../use-account";
 import { presenceOfSnapshot, seatOfSnapshot, useStoreValue, watchingOf } from "../use-store-value";
-import { ChatPanel, panelWidth } from "./panel";
+import { ChatPanel } from "./panel";
 import { ChatPreview } from "./pill";
 import { ReportSheet } from "./report-sheet";
 import { RulesSheet } from "./rules-sheet";
@@ -83,19 +80,21 @@ export function ChatProvider({ store, children }: { store: OnlineStore; children
   );
 }
 
-/** The preview and the panel of the table in scope, laid over the table. The preview stands under the bar at the right, as wide as the panel. Nothing for a spectator or while chat is off on this device. */
+/** The panel of the table in scope, laid over the table. (The preview of a new line is `ChatPreviewHere`: it stands in the dock.) Nothing for a spectator or while chat is off on this device. */
 export function ChatLayer() {
   const kit = useChatKit();
-  const window = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  const s = useUiScale();
   if (!kit || !kit.visible) return null;
   const name = kit.other?.name ?? "";
-  const width = panelWidth(window.width, s);
   return (
     <>
-      <ChatPreview chat={kit.chat} name={name} top={insets.top + 60 * s} right={insets.right + 8 * s} width={width - 8 * s} />
       <ChatPanel chat={kit.chat} seat={kit.seat} otherName={name} text={kit.draft} onText={kit.setDraft} onSend={kit.send} onReport={(id) => kit.report([id])} problem={kit.problem} />
     </>
   );
+}
+
+/** The preview of a new line, for the head of the dock's words; null for a spectator or while chat is off on this device. */
+export function ChatPreviewHere() {
+  const kit = useChatKit();
+  if (!kit || !kit.visible) return null;
+  return <ChatPreview chat={kit.chat} name={kit.other?.name ?? ""} />;
 }

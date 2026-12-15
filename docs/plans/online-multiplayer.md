@@ -335,8 +335,7 @@ Built (`docs/architecture.md`, Room server, Seats in play; Online session, Seats
 
 - The offer to take a seat after the absence is shown on the table's dock, not on the invite link's page: a player who comes by the link finds the seat taken or the table full.
 - A third account never takes a seat: the other player takes it (Decisions: the player who leaves gives the seat to the other, who goes on two-handed on one device).
-- A device that loses power between the room closing and its own write has no game to open. The room is gone by then; the table's stored copy is not used to rebuild it.
-- A refused take shows no line on the panel.
+- A device writes the standalone game before it asks for the seat and deletes it when the room refuses, so only a power loss between that write and the tap leaves a game the room still holds (a second copy that the player may delete).
 - Exit: the room and the session test a given, a taken and an alone seat. The run of a handed-over game is read with no `own` seat, as a local two-handed game's is. No test plays one on to its result on one device.
 
 ## Not in this plan

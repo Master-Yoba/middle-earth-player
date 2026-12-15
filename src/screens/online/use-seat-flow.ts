@@ -11,11 +11,11 @@ import type { DockButton } from "../../play/choice/table-choice";
 import { useDatabases } from "../data/databases";
 import { goBack } from "../nav/go-back";
 import type { OnlineRequest } from "../table/view";
-import { handOver } from "./hand-over";
+import { askSeat, handOver, retractSeat } from "./hand-over";
 import { finishTable } from "./table";
 import { remindRequest, remindSecondary, REMIND_TEST_ID, type RemindState } from "./remind/view";
-import { GIVEN_CONTINUE, GIVEN_END, STOPPED_CONTINUE, STOPPED_LEAVE, STOPPED_REPORT, givenRequest, stoppedRequest, takeRequest } from "./table-request";
-import { canHandOverOf, presenceOfSnapshot, reportableOf, roomOf, seatOfSnapshot, statusOfSnapshot, useStoreValue } from "./use-store-value";
+import { GIVEN_CONTINUE, GIVEN_END, STOPPED_CONTINUE, STOPPED_LEAVE, STOPPED_REPORT, TAKE_CONFIRM, givenRequest, stoppedRequest, takeConfirmRequest, takeRequest } from "./table-request";
+import { canHandOverOf, canSendSeatOf, noticeOf, presenceOfSnapshot, reportableOf, roomOf, seatOfSnapshot, statusOfSnapshot, useStoreValue } from "./use-store-value";
 import { REPORT_SENT, REPORT_TOO_LARGE } from "./words";
 
 /** The statuses where the player can still give the seat: the game is in play and the player holds one. */
@@ -69,9 +69,16 @@ export function useSeatFlow(store: OnlineStore, line: string | null, other: stri
   const presence = useStoreValue(store, presenceOfSnapshot);
   const reportable = useStoreValue(store, reportableOf);
   const canHandOver = useStoreValue(store, canHandOverOf);
+  const canSend = useStoreValue(store, canSendSeatOf);
+  const notice = useStoreValue(store, noticeOf);
   const now = useMinute();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [report, setReport] = useState<"idle" | "sent" | "large">("idle");
+  const [confirming, setConfirming] = useState(false);
+  // A refusal of the seat, or the end of the place by another reason, takes the game this device wrote for it away again.
+  useEffect(() => {
+    if (notice !== null || (status.kind === "ended" && status.reason !== "taken")) retractSeat(user, store);
+  }, [notice, status, store, user]);
 
   const leaveRoom = () => {
     const code = store.session.room?.code;
@@ -89,16 +96,26 @@ export function useSeatFlow(store: OnlineStore, line: string | null, other: stri
   const offer = seatOffer(room, seat, now);
 
   const pressGiven = (button: DockButton) => {
-    if (button.testID === GIVEN_CONTINUE.testID) store.dispatch({ type: "takeSeat" });
+    if (button.testID === GIVEN_CONTINUE.testID) askSeat(user, store);
     else if (button.testID === GIVEN_END.testID) store.dispatch({ type: "endTable" });
   };
   const extra = remind ? remindSecondary(remind.state, other, now) : null;
   const pressTake = (button: DockButton) => {
-    if (button.testID !== REMIND_TEST_ID) return store.dispatch({ type: "takeSeat" });
-    if (extra?.live) remind?.send();
+    if (button.testID === TAKE_CONFIRM.testID) return askSeat(user, store);
+    if (button.testID === REMIND_TEST_ID) {
+      if (extra?.live) remind?.send();
+      return;
+    }
+    setConfirming(true);
+  };
+  const pressConfirm = (button: DockButton) => {
+    if (button.testID === TAKE_CONFIRM.testID) askSeat(user, store);
+    setConfirming(false);
   };
   const pressStopped = (button: DockButton) => {
     if (button.testID === STOPPED_CONTINUE.testID) {
+      // Only a table that hears it goes on alone here: the room is told first, so it never keeps a table whose game left.
+      if (!store.getSnapshot().canSendSeat) return;
       store.dispatch({ type: "continueAlone" });
       toStandalone();
     } else if (button.testID === STOPPED_LEAVE.testID) leaveRoom();
@@ -110,12 +127,14 @@ export function useSeatFlow(store: OnlineStore, line: string | null, other: stri
   };
 
   let request: OnlineRequest | null = null;
-  if (status.kind === "given") request = givenRequest(status.by ?? other, pressGiven);
+  if (status.kind === "given") request = givenRequest(status.by ?? other, canHandOver && canSend, pressGiven);
   else if (status.kind === "stopped") {
-    const built = stoppedRequest({ world: status.reason === "world", canContinue: canHandOver, canReport: reportable && report === "idle", press: pressStopped });
+    const built = stoppedRequest({ world: status.reason === "world", canContinue: canHandOver && canSend, canReport: reportable && report === "idle", press: pressStopped });
     request = report === "idle" ? built : { ...built, note: report === "sent" ? REPORT_SENT : REPORT_TOO_LARGE };
-  } else if (offer?.kind === "absent" && line !== null && canHandOver) request = takeRequest(line, away?.displayName ?? other, offer.days, pressTake, extra ?? undefined);
-  else if (remind && line !== null && status.kind === "live" && room?.phase === "playing") request = remindRequest(line, other, remind.state, now, remind.send);
+  } else if (offer?.kind === "absent" && line !== null && canHandOver) {
+    const name = away?.displayName ?? other;
+    request = confirming ? takeConfirmRequest(line, name, pressConfirm) : takeRequest(line, name, offer.days, pressTake, extra ?? undefined);
+  } else if (remind && line !== null && status.kind === "live" && room?.phase === "playing") request = remindRequest(line, other, remind.state, now, remind.send);
 
   const leave = () => (holds ? setSheetOpen(true) : goBack(router, "/scenarios"));
   return {

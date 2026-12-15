@@ -41,6 +41,9 @@ export async function readProfile(db: D1Db, accountId: string, now: number): Pro
 }
 
 /** The account that holds a public id, or null. The id never leaves the account server as an account id: this mapping stays here. */
+/** A player's public id: 22 characters of the URL-safe alphabet. */
+export const PUBLIC_ID = /^[A-Za-z0-9_-]{22}$/;
+
 export async function accountOfPublicId(db: D1Db, publicId: string): Promise<string | null> {
   const row = await db.prepare("SELECT account_id FROM profiles WHERE public_id = ?").bind(publicId).first<{ account_id: string }>();
   return row?.account_id ?? null;

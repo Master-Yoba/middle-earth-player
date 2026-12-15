@@ -95,6 +95,8 @@ describe("a seat whose player is away", () => {
     // The room refuses before the week and closes with `taken` after it.
     net.act(b, { type: "takeSeat" });
     expect(b.session.ended).toBeNull();
+    // The player is told why nothing happened.
+    expect(b.notices.at(-1)).toMatch(/not free/);
     net.t += ABSENT_SEAT_MS;
     net.act(b, { type: "takeSeat" });
     expect(b.session.ended).toBe("taken");

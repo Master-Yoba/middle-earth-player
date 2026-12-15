@@ -54,7 +54,7 @@ export function startInstaller(userDb: UserDb): () => void {
   const unsetting = tableSettings.subscribe((state, previous) => {
     if (state.settings.checkUpdates && !previous.settings.checkUpdates) void installer.check();
   });
-  // An update downloaded while the app ran applies at the next start by itself (expo-updates); a long-open app asks again when it returns to the front after a day.
+  // A check only asks; the download and the restart are the player's tap (`apply`). A long-open app asks again when it returns to the front after a day.
   let last = Date.now();
   const subscription = AppState.addEventListener("change", (state) => {
     if (state !== "active" || Date.now() - last < 24 * 60 * 60 * 1000) return;

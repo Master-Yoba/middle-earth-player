@@ -5,7 +5,7 @@ import { createStore } from "zustand/vanilla";
 
 import type { FoundUpdate } from "./state";
 
-/** Where an update stands: not asked, asking, downloading, downloaded and waiting for the player, none found, or refused by the source or the network. */
+/** Where an update stands: not asked, asking, downloading, found and waiting for the player's tap (the phone downloads it on the tap; the web and the desktop have it downloaded already), none found, or refused by the source or the network. */
 export type InstallPhase = "idle" | "checking" | "downloading" | "ready" | "none" | "failed";
 
 export type InstallState = {

@@ -5,9 +5,8 @@ import { isReason } from "./chat-types.ts";
 import { fail, json, readObject } from "./http.ts";
 import { sameKey } from "./routes-bot.ts";
 import { addBan, closeReport, liftBans } from "./store-chat.ts";
-import { resetName } from "./store-profiles.ts";
+import { PUBLIC_ID, resetName } from "./store-profiles.ts";
 
-const PUBLIC_ID = /^[A-Za-z0-9_-]{22}$/;
 const DAY = 24 * 60 * 60 * 1000;
 /** The longest a ban with an end runs, in days. A longer one is a ban with no end. */
 const MAX_DAYS = 3650;

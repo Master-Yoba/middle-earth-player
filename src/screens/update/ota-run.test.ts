@@ -36,11 +36,11 @@ describe("the over-the-air check", () => {
     expect(installStore.getState()).toMatchObject({ inApp: false, phase: "idle", asked: false });
   });
 
-  it("downloads what it finds and leaves it ready, with the versions it brings", async () => {
+  it("only asks: what it finds is left ready for the tap, with the versions it brings, and nothing is downloaded", async () => {
     const h = host();
     startOta(h);
     await checkOta(h, () => 5);
-    expect(h.calls).toEqual(["check", "fetch"]);
+    expect(h.calls).toEqual(["check"]);
     expect(installStore.getState()).toMatchObject({ phase: "ready", asked: true, inApp: true, answeredAt: 5, update: { engine: 12, protocol: 2, ready: true } });
   });
 
@@ -63,8 +63,18 @@ describe("applying an update", () => {
     expect(await applyOta(h, () => void h.calls.push("save"))).toBe(false);
     expect(h.calls).toEqual([]);
     await checkOta(h, () => 1);
+    expect(h.calls).toEqual(["check"]);
     expect(await applyOta(h, () => void h.calls.push("save"))).toBe(true);
-    expect(h.calls.slice(-2)).toEqual(["save", "reload"]);
+    expect(h.calls).toEqual(["check", "fetch", "save", "reload"]);
+  });
+
+  it("does not restart when the download brings nothing new", async () => {
+    const h = host({ fetch: async () => ({ isNew: false }) });
+    startOta(h);
+    await checkOta(h, () => 1);
+    expect(await applyOta(h, () => void h.calls.push("save"))).toBe(false);
+    expect(h.calls).not.toContain("reload");
+    expect(installStore.getState().phase).toBe("none");
   });
 
   it("does not restart when the save step throws", async () => {

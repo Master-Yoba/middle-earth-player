@@ -3,7 +3,7 @@
 import type { D1Db } from "./env.ts";
 import { MAX_OPEN_ROOMS, ROOM_ROW_MS } from "./limits.ts";
 import { isRoomCode } from "./room-code.ts";
-import { accountOfPublicId } from "./store-profiles.ts";
+import { accountOfPublicId, PUBLIC_ID } from "./store-profiles.ts";
 
 export const ROOM_STATES = ["open", "full", "playing", "closed"] as const;
 export type RoomState = (typeof ROOM_STATES)[number];
@@ -29,7 +29,6 @@ export interface RoomWrite {
 
 export type WriteOutcome = { ok: true } | { ok: false; reason: "bad_row" | "unknown_player" | "too_many_rooms" | "host_changed" };
 
-const PUBLIC_ID = /^[A-Za-z0-9_-]{22}$/;
 const SCENARIO = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const DIFFICULTY = /^[A-Za-z0-9 _-]{1,24}$/;
 const HERO = /^[A-Za-z0-9_-]{1,24}$/;

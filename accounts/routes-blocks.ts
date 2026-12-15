@@ -3,8 +3,7 @@
 import { limited, signedIn } from "./auth.ts";
 import { fail, json, readObject } from "./http.ts";
 import { addBlock, listBlocks, removeBlock } from "./store-blocks.ts";
-
-const PUBLIC_ID = /^[A-Za-z0-9_-]{22}$/;
+import { PUBLIC_ID } from "./store-profiles.ts";
 
 /** `{ blocks: [{ publicId, displayName, blockedAt }] }`, the newest first. */
 export const getBlocks = signedIn(async (call) => {

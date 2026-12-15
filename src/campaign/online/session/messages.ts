@@ -121,10 +121,15 @@ function onRefused(s: Session, message: Extract<ServerMessage, { type: "refused"
     }
     return draft(cleared, note);
   }
+  // A seat action carries no id: the room's reason is the notice (`SEAT_REFUSALS`).
+  if (!message.id && SEAT_REFUSALS.has(message.reason)) return draft(s, { type: "notice", text: refusedWords(message.reason) });
   // The host's state copy was refused: the table cannot be repaired.
   if (s.copySent && (message.reason === "too_big" || message.reason === "bad_state")) return draft(fault({ ...s, stop: "difference" }, { kind: "stopped", n: s.copySent.n, reason: message.reason }));
   return draft(s);
 }
+
+/** Refusals of the seat actions (`rooms/seats.ts`) that the player is told: the other player was quicker, came back, or the table is not stopped. */
+const SEAT_REFUSALS: ReadonlySet<string> = new Set(["given", "not_absent", "not_stopped"]);
 
 const END_REASONS: readonly string[] = ["removed", "left", "closed", "expired", "full", "no_room", "gave", "taken", "ended", "unwatched", "spectators_off"];
 const isEnd = (reason: string): reason is EndReason => END_REASONS.includes(reason);

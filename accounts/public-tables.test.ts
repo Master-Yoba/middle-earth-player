@@ -133,6 +133,14 @@ describe("Block", () => {
     expect((await send(kit.env, "POST", "/rooms/ticket", { token: host.token, json: { purpose: "join", room: code(2) } })).status).toBe(200);
   });
 
+  it("lets a player who already holds a seat back in after the other player blocked them", async () => {
+    const host = await player("g-1", "Bree-Anna");
+    const guest = await player("g-2", "Grima");
+    await desk.writeRoom(table(host, 1, { state: "playing", seats: [host.publicId, guest.publicId] }));
+    await send(kit.env, "POST", "/blocks", { token: host.token, json: { publicId: guest.publicId } });
+    expect((await send(kit.env, "POST", "/rooms/ticket", { token: guest.token, json: { purpose: "join", room: code(1) } })).status).toBe(200);
+  });
+
   it("checks the id, the player and the limit, and goes with either account", async () => {
     const host = await player("g-1", "Bree-Anna");
     const other = await player("g-2", "Grima");

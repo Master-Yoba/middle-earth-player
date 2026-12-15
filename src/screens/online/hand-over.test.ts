@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import migrations from "../../../drizzle/migrations";
 import { handOverGame, handOverId, ONLINE_DECK_ID, onlineLoadout } from "../../campaign/online";
 import { ENGINE_VERSION, type ActiveScenario } from "../../campaign/replay";
-import { readStandalone, writeStandaloneDealt } from "../data/standalone-store";
+import { deleteStandalone, readStandalone, writeStandaloneDealt } from "../data/standalone-store";
 
 function openUser() {
   const sqlite = new Database(":memory:");
@@ -42,6 +42,15 @@ describe("the game of a room that was given up", () => {
     expect(read?.game.active?.seed).toBe(12345);
     expect(read?.game.active?.intents).toEqual([{ type: "Keep" }]);
     expect(read?.game.active?.checks).toEqual([99]);
+  });
+
+  it("is deleted again when the room refuses the seat it was written for", () => {
+    const user = openUser();
+    writeStandaloneDealt(user, handOverGame({ code: CODE, campaignId: "the-hobbit", loadout, active }));
+    expect(readStandalone(user, handOverId(CODE))).not.toBeNull();
+    // `dropHandOver` deletes the game by the id the room's code gives.
+    deleteStandalone(user, handOverId(CODE));
+    expect(readStandalone(user, handOverId(CODE))).toBeNull();
   });
 
   it("carries a repaired game's start state", () => {

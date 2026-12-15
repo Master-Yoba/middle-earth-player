@@ -6,8 +6,11 @@ import type { Draft, Input, Session } from "./types.ts";
 
 type SeatInput = Extract<Input, { type: "giveSeat" | "takeSeat" | "endTable" | "continueAlone" }>["type"];
 
+/** Whether a seat message goes out now: the socket is joined to a dealt game and this client's place has not ended. */
+export const canSendSeat = (s: Session): boolean => s.up && s.joined && s.seat !== null && s.deal !== null && s.ended === null;
+
 export function onSeat(s: Session, type: SeatInput): Draft {
-  if (!s.up || !s.joined || s.seat === null || s.deal === null || s.ended !== null) return { session: s, effects: [], moves: [] };
+  if (!canSendSeat(s)) return { session: s, effects: [], moves: [] };
   return { session: s, effects: [{ type: "send", message: { type } }], moves: [] };
 }
 

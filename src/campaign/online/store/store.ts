@@ -3,7 +3,7 @@
 // nothing it holds changed. No React here, and every outside thing (the socket, the copy's table, the clocks, the app's foreground) is given. Pure TypeScript: `src/screens/online/` wires it.
 import type { ScenarioState } from "../../../rules/engine/reduce.ts";
 import type { RoomView, Seat, ViewSignal, Watcher } from "../protocol/index.ts";
-import { canAct, canHandOver, canUndo, createLink, faultReport, reportTooLarge, statusOf, whyNot, type FaultReport, type Input, type Link, type OpenSocket, type Session, type Status, type StoredCopy } from "../session/index.ts";
+import { canAct, canHandOver, canSendSeat, canUndo, createLink, faultReport, reportTooLarge, statusOf, whyNot, type FaultReport, type Input, type Link, type OpenSocket, type Session, type Status, type StoredCopy } from "../session/index.ts";
 
 import { createScheduler, type Scheduler } from "./scheduler.ts";
 import { createChat, type ChatStore } from "./chat.ts";
@@ -47,6 +47,8 @@ export interface OnlineSnapshot {
   blocked: string | null;
   /** This device holds the game whole, so it can write it as a standalone game (`canHandOver`). */
   canHandOver: boolean;
+  /** A seat message (take, give, end, go on alone) would go out now: the socket is joined (`canSendSeat`). */
+  canSendSeat: boolean;
 }
 
 export interface StoreDeps {
@@ -114,6 +116,8 @@ const samePresence = (a: readonly Presence[], b: readonly Presence[]): boolean =
 const NO_WATCHERS: readonly Watcher[] = [];
 const sameWatchers = (a: readonly Watcher[], b: readonly Watcher[]): boolean => a.length === b.length && a.every((item, index) => item.publicId === b[index]?.publicId && item.displayName === b[index]?.displayName);
 
+const SEAT_INPUTS: ReadonlySet<string> = new Set(["giveSeat", "takeSeat", "endTable", "continueAlone"]);
+
 const isFault = (session: Session): boolean => session.faults.length > 0 && session.deal !== null;
 
 export function createOnlineStore(deps: StoreDeps): OnlineStore {
@@ -148,6 +152,7 @@ export function createOnlineStore(deps: StoreDeps): OnlineStore {
       reportable: isFault(session),
       blocked,
       canHandOver: canHandOver(session),
+      canSendSeat: canSendSeat(session),
     };
     const same = previous !== null && (Object.keys(next) as (keyof OnlineSnapshot)[]).every((key) => next[key] === previous[key]);
     return same ? previous : next;
@@ -209,8 +214,8 @@ export function createOnlineStore(deps: StoreDeps): OnlineStore {
       return made;
     },
     dispatch(input) {
-      // A move clears the last refusal's words; the session says a new one if the move is refused too.
-      if (notice !== null && (input.type === "intent" || input.type === "undo" || input.type === "resign")) notice = null;
+      // A move or a seat action clears the last refusal's words; the session says a new one if it is refused too.
+      if (notice !== null && (input.type === "intent" || input.type === "undo" || input.type === "resign" || SEAT_INPUTS.has(input.type))) notice = null;
       link.dispatch(input);
     },
     start() {

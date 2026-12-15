@@ -13,6 +13,9 @@ const WORDS: Readonly<Record<string, string>> = {
   not_allowed: "The table does not allow that now, so it was not done.",
   no_proposal: "There is no request to answer now.",
   proposal_open: "A request is open already, so you cannot make another.",
+  given: "The seat was given already, so it stays as it is.",
+  not_absent: "The other player is back at the table, so the seat is not free.",
+  not_stopped: "The table has not stopped, so you cannot go on alone.",
   no_change: "That is how it is set already, so nothing changed.",
 };
 

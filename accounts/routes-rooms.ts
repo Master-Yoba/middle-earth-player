@@ -36,15 +36,14 @@ export const askTicket = signedIn(async (call) => {
     if (daily) return daily;
     return json(await createTicket(env.DB, session.accountId, "open", null, now));
   }
-  // A player the host blocked gets the sentence of a full table: the block is never told.
-  if (typeof room === "string" && (await blockedFrom(env.DB, room, session.accountId))) return fail(409, "table_full", "This table is full");
+  const facts = typeof room === "string" ? await watchFacts(env.DB, room, session.accountId) : null;
+  // A player the host blocked gets the sentence of a full table: the block is never told. A player who already holds a seat keeps it: the block hides tables, it never ends a game.
+  if (typeof room === "string" && !facts?.seated && (await blockedFrom(env.DB, room, session.accountId))) return fail(409, "table_full", "This table is full");
   if (purpose === "watch" && typeof room === "string") {
-    const facts = await watchFacts(env.DB, room, session.accountId);
     if (!facts?.open || facts.seated) return fail(409, "no_spectators", "This table does not take spectators");
     if (await blockedAround(env.DB, room, session.accountId)) return fail(409, "table_full", "This table is full");
   } else if (purpose === "join" && typeof room === "string") {
     // A join ticket for a table with both seats held can only be a spectator's (the room decides): the block rule of watching applies.
-    const facts = await watchFacts(env.DB, room, session.accountId);
     if (facts && !facts.seated && (await heldBoth(env.DB, room)) && (await blockedAround(env.DB, room, session.accountId))) return fail(409, "table_full", "This table is full");
   }
   const wrong = await readCount(env.DB, session.accountId, "wrongCode", now);

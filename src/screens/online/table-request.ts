@@ -9,6 +9,7 @@ import {
   END_GAME_ARMED,
   END_GAME_HERE,
   GIVEN_NOTE,
+  GIVEN_WAIT_NOTE,
   LEAVE_BUTTON,
   REPORT_BUTTON,
   RESIGN_AGREE,
@@ -33,6 +34,8 @@ import {
   givenTitle,
   resignAsked,
   resignWaiting,
+  takeConfirmNote,
+  TAKE_CANCEL,
   takeSeatNote,
 } from "./words";
 
@@ -75,18 +78,25 @@ const button = (label: string, testID: string, arm?: string): DockButton => ({ l
 export const GIVEN_CONTINUE = button(CONTINUE_TWO_HANDED, "online-given-continue");
 export const GIVEN_END = button(END_GAME_HERE, "online-given-end", END_GAME_ARMED);
 export const TAKE = button(TAKE_SEAT, "online-take-seat");
+export const TAKE_CONFIRM = button(TAKE_SEAT, "online-take-seat-confirm");
+export const TAKE_CANCEL_BUTTON = button(TAKE_CANCEL, "online-take-seat-cancel");
 export const STOPPED_CONTINUE = button(CONTINUE_ALONE, "online-stopped-continue");
 export const STOPPED_REPORT = button(REPORT_BUTTON, "online-stopped-report");
 export const STOPPED_LEAVE = button(LEAVE_BUTTON, "online-stopped-leave");
 
 /** The seat the other player gave to this one: go on with both seats on this device, or end the game. */
-export function givenRequest(name: string, press: (button: DockButton) => void): OnlineRequest {
-  return { title: givenTitle(name), note: GIVEN_NOTE, primary: GIVEN_CONTINUE, secondary: [GIVEN_END], answer: press };
+export function givenRequest(name: string, canContinue: boolean, press: (button: DockButton) => void): OnlineRequest {
+  return { title: givenTitle(name), note: canContinue ? GIVEN_NOTE : GIVEN_WAIT_NOTE, primary: canContinue ? GIVEN_CONTINUE : null, secondary: [GIVEN_END], answer: press };
 }
 
 /** The seat of a player who was away a week, while the game waits for them: `title` is the dock's own waiting line, and `remind` adds the Remind on Discord button beside Take the seat (its state is in its label). */
 export function takeRequest(title: string, name: string, days: number, press: (button: DockButton) => void, remind?: { button: DockButton; problem: string | null }): OnlineRequest {
   return { title, note: takeSeatNote(name, days), primary: TAKE, secondary: remind ? [remind.button] : [], answer: press, ...(remind?.problem ? { problem: remind.problem } : {}) };
+}
+
+/** The second step of Take the seat: it says what the other player loses, and asks again (docs/design-system.md, Online play, Confirming). */
+export function takeConfirmRequest(title: string, name: string, press: (button: DockButton) => void): OnlineRequest {
+  return { title, note: takeConfirmNote(name), primary: TAKE_CONFIRM, secondary: [TAKE_CANCEL_BUTTON], answer: press };
 }
 
 /** A stopped table: go on alone from this device's game when it holds one, send the report when the table has a fault to report, or leave. `world` says the devices' card data differs. */

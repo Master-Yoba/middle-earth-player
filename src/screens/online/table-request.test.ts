@@ -1,7 +1,7 @@
 // The Resign request in the dock: the other player's is a decision (Keep playing first, Agree second and armed), the player's own waits with Withdraw, and no other proposal is one.
 import { describe, expect, it } from "vitest";
 
-import { givenRequest, requestOf, stoppedRequest, takeRequest } from "./table-request";
+import { givenRequest, takeConfirmRequest, requestOf, stoppedRequest, takeRequest } from "./table-request";
 
 describe("requestOf", () => {
   it("offers Keep playing as the primary and Agree as a second tap, and sends the answers", () => {
@@ -71,7 +71,7 @@ describe("requestOf", () => {
 describe("the dock's decisions about a seat", () => {
   it("offers a given seat as Continue two-handed, with End the game here as a second tap", () => {
     const pressed: string[] = [];
-    const request = givenRequest("Aragorn", (button) => pressed.push(button.testID));
+    const request = givenRequest("Aragorn", true, (button) => pressed.push(button.testID));
     expect(request.title).toBe("Aragorn gave you their seat");
     expect(request.note).toMatch(/run is yours alone/);
     expect(request.primary?.label).toBe("Continue two-handed");
@@ -79,6 +79,17 @@ describe("the dock's decisions about a seat", () => {
     request.answer(request.primary!);
     request.answer(request.secondary[0]!);
     expect(pressed).toEqual(["online-given-continue", "online-given-end"]);
+  });
+
+  it("offers no Continue while this device is still loading the game, and asks twice before it takes an absent seat", () => {
+    const loading = givenRequest("Aragorn", false, () => undefined);
+    expect(loading.primary).toBeNull();
+    expect(loading.note).toMatch(/still loading/);
+    expect(loading.secondary).toHaveLength(1);
+    const confirm = takeConfirmRequest("Waiting", "Gimli", () => undefined);
+    expect(confirm.note).toBe("Gimli loses the seat at this table. You play both seats on this device.");
+    expect(confirm.primary?.testID).toBe("online-take-seat-confirm");
+    expect(confirm.secondary.map((button) => button.label)).toEqual(["Cancel"]);
   });
 
   it("offers an absent seat under the dock's own waiting line, with the days away", () => {

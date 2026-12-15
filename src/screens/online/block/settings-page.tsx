@@ -11,10 +11,11 @@ import { BodyText, Label, Panel, PrimaryButton, SecondaryButton, SettingSwitch, 
 import { tableSettings } from "../../../ui/table-settings";
 import { useUiScale } from "../../../ui/ui-scale";
 import { SETTINGS_CHAT, SETTINGS_CHAT_DETAIL } from "../chat/words";
+import { nameRow } from "./name-row";
 import { NameSheet } from "../sheets";
 import { useOnlineAccount } from "../use-account";
 import { dayLabel } from "../when";
-import { BLOCKED_TITLE, BLOCKS_FAILED, DISPLAY_NAME_ROW, NAME_CHANGE, NAME_NOT_LOADED, NO_BLOCKS, NO_NAME_YET, REMIND_NOT_LOADED, SETTINGS_RETRY, SETTINGS_SIGN_IN, SETTINGS_SIGN_IN_BUTTON, UNBLOCK, UNBLOCK_FAILED, blockedOn, unblockHint } from "./words";
+import { BLOCKED_TITLE, BLOCKS_FAILED, DISPLAY_NAME_ROW, NAME_CHANGE, NO_BLOCKS, NO_NAME_YET, REMIND_NOT_LOADED, SETTINGS_RETRY, SETTINGS_SIGN_IN, SETTINGS_SIGN_IN_BUTTON, UNBLOCK, UNBLOCK_FAILED, blockedOn, unblockHint } from "./words";
 import { REMIND_SETTING, REMIND_SETTING_DETAIL, REMIND_SETTING_FAILED, REMIND_SETTING_NO_DISCORD } from "../remind/words";
 
 type Asked = "asking" | "done";
@@ -84,14 +85,15 @@ export function OnlineSettingsPage() {
       </View>
     );
   }
+  const row = nameRow(name, lost.name);
   return (
     <View testID="app-settings-page-online" style={{ gap: 4 * s }}>
       <Section title={DISPLAY_NAME_ROW} />
       <Panel className="flex-row items-center justify-between gap-3">
-        <BodyText testID="app-settings-online-name" tone={lost.name ? "muted" : undefined}>
-          {lost.name ? NAME_NOT_LOADED : (name ?? NO_NAME_YET)}
+        <BodyText testID="app-settings-online-name" tone={row.muted ? "muted" : undefined}>
+          {row.text}
         </BodyText>
-        <SecondaryButton tight testID="app-settings-online-change" label={NAME_CHANGE} onPress={() => setSheet(true)} />
+        {row.canChange ? <SecondaryButton tight testID="app-settings-online-change" label={NAME_CHANGE} onPress={() => setSheet(true)} /> : null}
       </Panel>
       {lost.remind ? (
         <Label tone="danger" testID="app-settings-online-remind-lost">

@@ -52,6 +52,11 @@ export function dialSpeech(word: string, value: number, seatLabel: string, role:
   return [`${word} ${value}`, seatLabel === word ? "" : seatLabel, role ?? ""].filter(Boolean).join(", ");
 }
 
+/** How many cards the seat holds in hand. */
+export const handSize = (game: ScenarioState, seat: number): number => Object.values(game.cards).filter((card) => card.zone === "hand" && card.controller === seat).length;
+/** The label for a hand that is not drawn: "Gimli's hand · 5 cards". */
+export const handSizeLine = (name: string, count: number): string => `${name}'s hand \u00B7 ${count} ${count === 1 ? "card" : "cards"}`;
+
 export type PeekWords = { text: string; back: string };
 
 /**
@@ -61,8 +66,12 @@ export type PeekWords = { text: string; back: string };
 export function peekWords(game: ScenarioState, viewed: number | null, home?: number | null, names?: readonly string[], openHands?: boolean, spectating?: boolean): PeekWords | null {
   const seat = peekSeat(game, viewed, home);
   if (seat == null) return null;
-  if (home != null && spectating === true) return { text: `Viewing ${names?.[seat] ?? `Player ${seat + 1}`}'s area${openHands ? " \u00B7 Open hands" : ""}`, back: `Back to ${names?.[home] ?? `Player ${home + 1}`}'s area` };
-  if (home != null) return { text: `Viewing ${names?.[seat] ?? `Player ${seat + 1}`}'s area${openHands ? " \u00B7 Open hands" : ""}`, back: "Back to your area" };
+  if (home != null) {
+    const name = names?.[seat] ?? `Player ${seat + 1}`;
+    // Open hands off: the hand is not drawn, so the banner says how many cards it holds. Open hands on: the hand is drawn and the banner says so.
+    const tail = openHands === true ? " \u00B7 Open hands" : ` \u00B7 ${handSizeLine(name, handSize(game, seat))}`;
+    return { text: `Viewing ${name}'s area${tail}`, back: spectating === true ? `Back to ${names?.[home] ?? `Player ${home + 1}`}'s area` : "Back to your area" };
+  }
   const acting = actingSeat(game);
   const out = game.seats[seat]?.eliminated === true;
   return { text: out ? `Player ${seat + 1} is out of the game` : `Viewing Player ${seat + 1} · Player ${acting + 1} is acting`, back: `Back to Player ${acting + 1}` };

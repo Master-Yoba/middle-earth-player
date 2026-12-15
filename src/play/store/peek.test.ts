@@ -98,8 +98,9 @@ describe("Open hands at an online table", () => {
 
   it("says in the peek banner that the hand is open, only while the option is on", () => {
     const names = ["Aragorn", "Gimli"];
-    expect(peekWords(state, 1, 0, names)).toEqual({ text: "Viewing Gimli's area", back: "Back to your area" });
-    expect(peekWords(state, 1, 0, names, false)?.text).toBe("Viewing Gimli's area");
+    // Open hands off: the hand is not drawn, so the banner says how many cards it holds.
+    expect(peekWords(state, 1, 0, names)).toEqual({ text: "Viewing Gimli's area \u00B7 Gimli's hand \u00B7 3 cards", back: "Back to your area" });
+    expect(peekWords(state, 1, 0, names, false)?.text).toBe("Viewing Gimli's area \u00B7 Gimli's hand \u00B7 3 cards");
     expect(peekWords(state, 1, 0, names, true)).toEqual({ text: "Viewing Gimli's area \u00B7 Open hands", back: "Back to your area" });
     // Local play names no home seat, and its banner is the same with the flag on.
     expect(peekWords(state, 1, undefined, undefined, true)?.text).toBe("Viewing Player 2 \u00B7 Player 1 is acting");
@@ -111,7 +112,7 @@ describe("Open hands at an online table", () => {
     expect(handHidden(0, 0, true, true)).toBe(false);
     expect(handHidden(0, 1, true, true)).toBe(false);
     const names = ["Aragorn", "Gimli"];
-    expect(peekWords(state, 1, 0, names, false, true)).toEqual({ text: "Viewing Gimli's area", back: "Back to Aragorn's area" });
+    expect(peekWords(state, 1, 0, names, false, true)).toEqual({ text: "Viewing Gimli's area \u00B7 Gimli's hand \u00B7 3 cards", back: "Back to Aragorn's area" });
   });
 
   it("keeps the option as UI-only state: it moves nothing in the game and a repeat changes nothing", () => {

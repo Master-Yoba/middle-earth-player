@@ -14,8 +14,9 @@ import { usePalette } from "../kit/palette-hook";
 import { useTheme } from "../../ui/theme";
 import { Text, TextInput } from "../../ui/text";
 import { finishBriefingReturn, finishInviteReturn, signInFromBriefing, signInFromInvite, type ReturnChoices } from "./return";
+import { suggestedName } from "./default-name";
 import { saveName } from "./open-run";
-import { NAME_BODY, NAME_LABEL, NAME_PLACEHOLDER, NAME_RULES, NAME_SAVE, NAME_SAVING, NAME_TITLE, SIGN_IN_BODY, SIGN_IN_CLOSE, SIGN_IN_INVITE_BODY, SIGN_IN_PRIVACY, SIGN_IN_TITLE } from "./words";
+import { NAME_BODY, NAME_FROM_DISCORD, NAME_LABEL, NAME_PLACEHOLDER, NAME_RULES, NAME_SAVE, NAME_SAVING, NAME_TITLE, SIGN_IN_BODY, SIGN_IN_CLOSE, SIGN_IN_INVITE_BODY, SIGN_IN_PRIVACY, SIGN_IN_TITLE } from "./words";
 
 /** Where a sign-in comes back to: a briefing (with the choices it keeps) or an invite's waiting room. */
 export type SignInPurpose = { kind: "briefing"; scenarioId: string; keep: () => ReturnChoices } | { kind: "invite"; code: string };
@@ -139,7 +140,11 @@ function PaperField({ value, onChange, label, placeholder, testID, onSubmit }: {
 /** The display name step: a text field, the rules under it and the account server's own refusals in the words of words.ts. */
 export function NameSheet({ visible, onClose, io, onSaved }: { visible: boolean; onClose: () => void; io: AccountIo; onSaved: () => void }) {
   const night = useNight();
-  const [name, setName] = useState("");
+  // The field opens with the player's Discord name, fitted to the rules, until they type; nothing is saved before Save name.
+  const suggestion = useSession(suggestedName);
+  const [typed, setTyped] = useState<string | null>(null);
+  const name = typed ?? suggestion ?? "";
+  const setName = setTyped;
   const [say, setSay] = useState<Say | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -175,6 +180,11 @@ export function NameSheet({ visible, onClose, io, onSaved }: { visible: boolean;
       <View className="mt-4 gap-2">
         <PaperField value={name} onChange={setName} label={NAME_LABEL} placeholder={NAME_PLACEHOLDER} testID="online-name-field" onSubmit={() => void save()} />
         <Text className={`text-label ${night ? "text-muted" : "text-inkMuted"}`}>{NAME_RULES}</Text>
+        {suggestion !== null && name === suggestion ? (
+          <Text testID="online-name-from-discord" className={`text-label ${night ? "text-muted" : "text-inkMuted"}`}>
+            {NAME_FROM_DISCORD}
+          </Text>
+        ) : null}
       </View>
       <Said say={say} night={night} />
     </Sheet>

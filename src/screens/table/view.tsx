@@ -23,7 +23,7 @@ import { effectById, type ReduceContext, type TableStore } from "../../play/stor
 import { createHandoff } from "../../play/spotlight/handoff";
 import { PicturedCanvas, PicturedSpotlight } from "./pictured";
 import { TableDock } from "../../play/choice/dock/table-dock";
-import type { Dock, DockButton } from "../../play/choice/table-choice";
+import type { Dock } from "../../play/choice/table-choice";
 import { TableLayers } from "../../play/chrome/table-layers";
 import { openReading, type Reading } from "../../play/chrome/reading";
 import { stopAheadOf } from "../../play/phases/carousel";
@@ -32,7 +32,8 @@ import { tableSettings } from "../../ui/table-settings";
 import { useKeepAwake } from "../../play/chrome/use-keep-awake";
 import { ResignAsk } from "./resign-ask";
 import { UpdateTableMenu } from "./update-menu";
-import { LOCAL_RESIGN, useMenuRow, type ResignWords } from "./use-menu-row";
+import type { OnlineBits } from "./online-bits";
+import { LOCAL_RESIGN, useMenuRow } from "./use-menu-row";
 import type { GameStateSource } from "./copy-state";
 import type { MenuItemId } from "../../play/chrome/table-menu-items";
 import { earlierStageSides, previewCards, readCode } from "../../play/cards/table-preview";
@@ -100,21 +101,7 @@ function setupCodes(game: { cards: Readonly<Record<string, { zone: string; code:
   return Object.values(game.cards).filter((card) => card.zone === "nightmare").map((card) => card.code);
 }
 
-/** A request of the other player (a Resign) put to the player in the dock, or the player's own request that waits: the dock's title, its buttons and what a press of one does. */
-export type OnlineRequest = {
-  title: string;
-  primary: DockButton | null;
-  secondary: readonly DockButton[];
-  answer: (button: DockButton) => void;
-  /** A line under the title in the dock's muted tone. */
-  note?: string;
-  /** A line under the title in the danger tone (the table stopped). */
-  problem?: string;
-  why?: string; // Why the primary does not answer: it is drawn dimmed with this line above it (a reminder that went or cannot go).
-};
-
-/** What an online table adds (src/screens/online/table-view.tsx): the dock's one line while the player cannot decide (the other player's decision, or why no move can go), the Resign question of the menu, and a request of a Resign that waits for an answer. */
-export type OnlineBits = { line: string | null; resign: ResignWords; request: OnlineRequest | null; hands: (row: "hands" | "spectators") => void };
+export type { OnlineBits, OnlineRequest } from "./online-bits";
 
 // The dock with nothing to press: the line stands in its title.
 const NO_DOCK: Dock = { primary: null, why: null, secondary: [], single: false };
@@ -378,10 +365,11 @@ export function TableView({ session, store, clock, nav, intents, online }: { ses
                 onTap={choice.onTap}
                 onEmptyTap={choice.onEmptyTap}
                 fan={choice.fan}
-                onPreview={onPreview}
+                onPreview={online?.hold ? (id) => (online.hold?.(id) ? undefined : onPreview(id)) : onPreview}
                 onDrop={choice.onDrop}
               />
             ) : null}
+            {size ? online?.layer?.({ top: peekRoom, width: size.width - commandWidth, height: size.height - peekRoom, open: preview?.id ?? null, view: onPreview }) : null}
           </View>
           {/* The command column lies over the canvas's right edge, its empty top passing taps to the canvas. It stands on a fade to the night at its foot and right edge, clear (0 alpha) at its left edge and at its top so no straight edge shows (one radial gradient of the column's own width and height from the bottom-right corner), drawn under the canvas (above) so a row that runs on under the column stays clear; the dock has no panel of its own. */}
           <View testID="command" pointerEvents="box-none" className="justify-between px-2" onLayout={(event) => setColumnHeight(Math.round(event.nativeEvent.layout.height))} style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: commandWidth, paddingBottom: footPad }}>

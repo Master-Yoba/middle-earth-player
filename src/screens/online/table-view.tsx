@@ -29,6 +29,12 @@ import { canActOf, openHandsOf, roomOf, seatOfSnapshot, shownOf, spectatorCountO
 import { requestOf } from "./table-request";
 import { TABLE_BACK, resignWords, spectatorsRow } from "./words";
 import { peekTo } from "../../play/store/use-peek";
+import { slotsOf } from "../../play/canvas/slot-reads";
+import { commitsWhat, defendsWhat } from "../../play/words/online/signals";
+import { nameOfCard } from "../../play/store/signal-facts";
+import { SignalLayer } from "./signals/signal-layer";
+import { usePrepared } from "./signals/use-prepared";
+import { preparedRequest } from "./signals/prepared-request";
 
 // Where a move cannot go for a reason the dock says, the words of the session that are not "waiting for the table" (a move is on its way) or "catching up".
 const PASSING = new Set(["Waiting for the table"]);
@@ -89,11 +95,28 @@ function DealtTable({ store, table, opened, code }: { store: OnlineStore; table:
   const asked = requestOf(room?.proposal ?? null, seat, other, (reply) => store.dispatch({ type: "reply", ok: reply }));
   // A spectator's dock: the note, the look at the other seat's area and Stop watching. The other seat is the one not shown now.
   const away = viewed === 1 ? 0 : 1;
-  const request = spectating ? watchRequest({ title: line, over: game.lost || game.stageCleared, viewName: seatNames[away] ?? null, view: () => peekTo(table, viewed === 1 ? null : 1), stop: stopWatching }) : (asked ?? flow.request);
+  const baseRequest = spectating ? watchRequest({ title: line, over: game.lost || game.stageCleared, viewName: seatNames[away] ?? null, view: () => peekTo(table, viewed === 1 ? null : 1), stop: stopWatching }) : (asked ?? flow.request);
+  // The prepared answer: held while the other player decides, sent when its question comes (signals/prepared.ts). A long press on a card opens the card menu.
+  const prepared = usePrepared(store, table, opened.ctx, spectating ? null : seat);
+  const [menu, setMenu] = useState<string | null>(null);
+  const held = watching && !spectating ? prepared.prepared : null;
+  const prepareText = held === null ? null : held.kind === "defend" ? defendsWhat(nameOfCard(game, opened.ctx, held.cardId)) : commitsWhat(held.cardIds.map((id) => nameOfCard(game, opened.ctx, id)));
+  const waiting = held !== null && prepareText !== null && asked === null ? preparedRequest({ title: line, what: prepareText, base: baseRequest, clear: () => prepared.holder.set(null, table.getState().moment?.seq ?? 0) }) : baseRequest;
   const online: OnlineBits = {
     line,
     resign: resignWords(other),
-    request,
+    request: waiting,
+    // A long press on a card of the table opens the card menu (View, Point, and a prepared answer); a pile, a hand card and a spectator keep the table's own.
+    hold: (id) => {
+      if (spectating) return false;
+      const slot = slotsOf(table).find((one) => one.id === id);
+      if (!slot || slot.kind === "pile" || slot.zone === "hand") return false;
+      setMenu(id);
+      return true;
+    },
+    layer: (frame) => (
+      <SignalLayer store={store} table={table} ctx={opened.ctx} frame={frame} seat={spectating ? null : seat} prepared={prepared} openHands={openHands} open={frame.open} menu={menu} onMenuClose={() => setMenu(null)} view={frame.view} />
+    ),
     hands: (row) => (row === "spectators" ? setListOpen(true) : store.dispatch({ type: "option", option: "openHands", value: !openHands })),
   };
   return (

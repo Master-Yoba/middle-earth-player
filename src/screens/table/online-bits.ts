@@ -1,0 +1,27 @@
+// What an online table adds to the table's view (src/screens/online/table-view.tsx): its dock request, its one line, the Resign question, and the live signals over the canvas. Types only.
+import type { ReactNode } from "react";
+
+import type { DockButton } from "../../play/choice/table-choice";
+import type { ResignWords } from "./use-menu-row";
+
+/** A request of the other player (a Resign) put to the player in the dock, or the player's own request that waits: the dock's title, its buttons and what a press of one does. */
+export type OnlineRequest = {
+  title: string;
+  primary: DockButton | null;
+  secondary: readonly DockButton[];
+  answer: (button: DockButton) => void;
+  /** A line under the title in the dock's muted tone. */
+  note?: string;
+  /** A line under the title in the danger tone (the table stopped). */
+  problem?: string;
+  why?: string; // Why the primary does not answer: it is drawn dimmed with this line above it (a reminder that went or cannot go).
+};
+
+/** What an online table adds (src/screens/online/table-view.tsx): the dock's one line while the player cannot decide (the other player's decision, or why no move can go), the Resign question of the menu, and a request of a Resign that waits for an answer. */
+export type OnlineBits = {
+  line: string | null; resign: ResignWords; request: OnlineRequest | null; hands: (row: "hands" | "spectators") => void;
+  /** The live signals over the canvas (src/screens/online/signals): drawn in the canvas's frame; `open` is the card shown large now, `view` opens one. */
+  layer?: (frame: { top: number; width: number; height: number; open: string | null; view: (id: string) => void }) => ReactNode;
+  /** A long press on a card of the table: true when the card menu took it. */
+  hold?: (id: string) => boolean;
+};

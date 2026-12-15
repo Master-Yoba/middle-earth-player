@@ -1,0 +1,54 @@
+// What the table and the dock read of an online session (docs/architecture.md, Online session). Pure.
+import { isWindowOf } from "../../../rules/engine/sender.ts";
+import type { Seat, StopReason } from "../protocol/index.ts";
+import { isContinued } from "../../replay.ts";
+
+import { whyNot } from "./moves.ts";
+import { caughtUp } from "./table.ts";
+import type { Session } from "./types.ts";
+
+/** What the dock says about the session. `waiting` is a newer build that replayed the log and waits for the other player to update (the dock names the player: `waitingFor`). */
+export type Status =
+  | { kind: "connecting" }
+  | { kind: "disconnected" }
+  | { kind: "lobby" }
+  | { kind: "syncing" }
+  | { kind: "live" }
+  | { kind: "repairing" }
+  | { kind: "waiting"; waitingFor: string | null }
+  | { kind: "update" }
+  | { kind: "mismatch" }
+  | { kind: "stopped"; reason: StopReason }
+  | { kind: "over" };
+
+export function statusOf(s: Session): Status {
+  if (s.stop !== null) return { kind: "stopped", reason: s.stop };
+  if (s.stamp === "older" || s.mustUpdate !== null) return { kind: "update" };
+  if (!s.up || !s.joined) return { kind: s.everJoined ? "disconnected" : "connecting" };
+  if (s.deal === null) return { kind: "lobby" };
+  if (s.room?.phase === "over") return { kind: "over" };
+  if (s.stamp === "newer" && s.replay === "mismatch" && !s.reported) return { kind: "mismatch" };
+  if (s.stamp === "newer" && s.replay !== null) {
+    const other = s.seat === null ? null : (s.room?.seats.find((seat) => seat.seat !== s.seat)?.displayName ?? null);
+    return { kind: "waiting", waitingFor: other };
+  }
+  if (s.repair !== null) return { kind: "repairing" };
+  return caughtUp(s) ? { kind: "live" } : { kind: "syncing" };
+}
+
+/** The seat of this client, or null for a spectator. */
+export const seatOf = (s: Session): Seat | null => s.seat;
+
+/** The table offers intents only in this seat's windows, and only when a move can go now. */
+export function canAct(s: Session): boolean {
+  return s.shown !== null && s.seat !== null && whyNot(s) === null && s.confirmed !== null && isWindowOf(s.confirmed, s.seat);
+}
+
+/** Whether the game was repaired or continued across an update, so its run is marked as a continued game's is. */
+export const continued = (s: Session): boolean => s.active !== null && isContinued(s.active);
+
+/** The device whose state a repair took as the game's start: the host's, shown as "set from the host's device". Null for a game never repaired. */
+export const setFrom = (s: Session): Seat | null => s.setFrom;
+
+/** Whether the last move can be taken back now, as the table's Undo shows it. */
+export const canUndo = (s: Session): boolean => whyNot(s) === null && s.stack.at(-1)?.seat === s.seat && s.stack.at(-1)?.hidden === false;

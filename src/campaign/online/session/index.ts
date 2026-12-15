@@ -1,0 +1,8 @@
+// The online session: one game played against a room (docs/architecture.md, Online session). The pure core is `onlineStep`; the link is its socket; `view.ts` is what the table and the dock read.
+export { onlineStep, openSession } from "./step.ts";
+export { createLink, reconnectDelay, RECONNECT_LATER_MS, TICK_MS, type Link, type LinkDeps, type LinkSocket, type OpenSocket } from "./link.ts";
+export { canAct, canUndo, continued, seatOf, setFrom, statusOf, type Status } from "./view.ts";
+export { whyNot } from "./moves.ts";
+export { faultReport, type FaultReport } from "./report.ts";
+export { copyOf, type StoredCopy } from "./copy.ts";
+export { STALL_MS, type Effect, type Fault, type Input, type Move, type Result, type Session, type SessionConfig } from "./types.ts";

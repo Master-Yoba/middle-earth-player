@@ -1,0 +1,202 @@
+// The online session's socket (docs/architecture.md, Online session, The link): opens a WebSocket for a ticket, feeds the session what the room says, applies the session's effects and connects again when the socket is lost,
+// after a random 1 to 5 seconds and then longer. It queues nothing: a message the session sends while the socket is not open is dropped, and the session itself refuses a move while it is down. Its own code and no
+// library, since a reconnecting socket library keeps a message to send it later. The socket, the ticket fetch, the timers and the frame clock are injected, so it runs in a test with none of them. No React Native import.
+import { PING_EVERY_MS, PING_TEXT, PONG_TEXT, RECONNECT_FIRST_MS, ServerMessageSchema } from "../protocol/index.ts";
+
+import { onlineStep } from "./step.ts";
+import type { Effect, Input, Session } from "./types.ts";
+
+/** The socket the link drives: `onopen`, `onmessage` and `onclose` are set by the link. A text frame is a string. */
+export interface LinkSocket {
+  send(text: string): void;
+  close(): void;
+  onopen: (() => void) | null;
+  onmessage: ((text: string) => void) | null;
+  onclose: (() => void) | null;
+}
+
+/** Asks for a ticket (`POST /rooms/ticket`, section 9's client) and opens the socket with it; rejects when it cannot. */
+export type OpenSocket = () => Promise<LinkSocket>;
+
+/** The waits after the first reconnect, by attempt: longer each time, and the last one holds. */
+export const RECONNECT_LATER_MS = [{ min: 5_000, max: 10_000 }, { min: 10_000, max: 30_000 }, { min: 30_000, max: 60_000 }] as const;
+
+/** How long the link waits before connecting again: `attempt` 0 is the first try after a loss. */
+export function reconnectDelay(attempt: number, random: () => number): number {
+  const range = attempt <= 0 ? RECONNECT_FIRST_MS : (RECONNECT_LATER_MS[Math.min(attempt - 1, RECONNECT_LATER_MS.length - 1)] ?? RECONNECT_FIRST_MS);
+  return Math.round(range.min + random() * (range.max - range.min));
+}
+
+/** How often the link feeds the session the time, for the waits it watches. */
+export const TICK_MS = 1_000;
+
+export interface LinkDeps {
+  session: Session;
+  openSocket: OpenSocket;
+  /** A timer; the function it returns cancels it. */
+  setTimer: (ms: number, run: () => void) => () => void;
+  now: () => number;
+  random: () => number;
+  /** The next animation frame; the function it returns cancels it. */
+  requestFrame: (run: () => void) => () => void;
+  /** Says whether the frame's share is spent, for a slice of the replay (about 6 ms a frame). */
+  frameYield: () => () => boolean;
+  /** The table to show, the copy to keep and a refused move's words. */
+  onEffect: (effect: Extract<Effect, { type: "show" | "save" | "notice" }>) => void;
+  /** The session after each step, for a store the table subscribes to. */
+  onSession: (session: Session) => void;
+}
+
+export interface Link {
+  start(): void;
+  stop(): void;
+  /** The app is back in the foreground: connect again now, whatever the wait, and resume. */
+  wake(): void;
+  dispatch(input: Input): void;
+  readonly session: Session;
+}
+
+export function createLink(deps: LinkDeps): Link {
+  let session = deps.session;
+  let socket: LinkSocket | null = null;
+  let live = false;
+  let stopped = true;
+  let attempt = 0;
+  let connecting = false;
+  let cancelRetry: (() => void) | null = null;
+  let cancelPing: (() => void) | null = null;
+  let cancelTick: (() => void) | null = null;
+  let cancelFrame: (() => void) | null = null;
+
+  function apply(effect: Effect): void {
+    if (effect.type === "send") {
+      if (socket && live) socket.send(JSON.stringify(effect.message));
+    } else if (effect.type === "close") socket?.close();
+    else if (effect.type === "work") {
+      if (cancelFrame) return;
+      cancelFrame = deps.requestFrame(() => {
+        cancelFrame = null;
+        feed({ type: "work", shouldYield: deps.frameYield() });
+      });
+    } else deps.onEffect(effect);
+  }
+
+  function feed(input: Input): void {
+    const out = onlineStep(session, input, deps.now());
+    session = out.session;
+    for (const effect of out.effects) apply(effect);
+    deps.onSession(session);
+  }
+
+  function schedulePing(): void {
+    cancelPing = deps.setTimer(PING_EVERY_MS, () => {
+      if (socket && live) socket.send(PING_TEXT);
+      schedulePing();
+    });
+  }
+
+  function scheduleTick(): void {
+    cancelTick = deps.setTimer(TICK_MS, () => {
+      feed({ type: "tick" });
+      if (!stopped) scheduleTick();
+    });
+  }
+
+  function retry(afterMs: number): void {
+    cancelRetry?.();
+    cancelRetry = deps.setTimer(afterMs, () => {
+      cancelRetry = null;
+      connect();
+    });
+  }
+
+  function lost(from: LinkSocket): void {
+    if (socket !== from) return;
+    socket = null;
+    live = false;
+    cancelPing?.();
+    cancelPing = null;
+    feed({ type: "closed" });
+    if (!stopped) {
+      retry(reconnectDelay(attempt, deps.random));
+      attempt += 1;
+    }
+  }
+
+  function connect(): void {
+    if (stopped || connecting || socket) return;
+    connecting = true;
+    deps.openSocket().then(
+      (opened) => {
+        connecting = false;
+        if (stopped) {
+          opened.close();
+          return;
+        }
+        socket = opened;
+        opened.onopen = () => {
+          if (socket !== opened) return;
+          live = true;
+          attempt = 0;
+          schedulePing();
+          feed({ type: "opened" });
+        };
+        opened.onmessage = (text) => {
+          if (socket !== opened || text === PONG_TEXT) return;
+          let value: unknown;
+          try {
+            value = JSON.parse(text);
+          } catch {
+            return;
+          }
+          const parsed = ServerMessageSchema.safeParse(value);
+          if (parsed.success) feed({ type: "message", message: parsed.data });
+        };
+        opened.onclose = () => lost(opened);
+      },
+      () => {
+        connecting = false;
+        if (stopped) return;
+        retry(reconnectDelay(attempt, deps.random));
+        attempt += 1;
+      },
+    );
+  }
+
+  return {
+    start() {
+      if (!stopped) return;
+      stopped = false;
+      attempt = 0;
+      scheduleTick();
+      connect();
+    },
+    stop() {
+      stopped = true;
+      cancelRetry?.();
+      cancelPing?.();
+      cancelTick?.();
+      cancelFrame?.();
+      cancelRetry = cancelPing = cancelTick = cancelFrame = null;
+      const closing = socket;
+      if (closing) lost(closing);
+      closing?.close();
+    },
+    wake() {
+      if (stopped) return;
+      const old = socket;
+      if (old) {
+        lost(old);
+        old.close();
+      }
+      cancelRetry?.();
+      cancelRetry = null;
+      attempt = 0;
+      connect();
+    },
+    dispatch: feed,
+    get session() {
+      return session;
+    },
+  };
+}

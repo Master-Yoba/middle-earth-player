@@ -1,0 +1,190 @@
+// The online session's state, inputs and effects (docs/architecture.md, Online session). `onlineStep` (step.ts) takes a session, an input and the time, and returns a new session and a list of effects:
+// no clock, no random number and no I/O inside, and nothing here is changed after it is built (a state is kept by reference, as the reducer's are). The link (link.ts) feeds it and applies its effects.
+import type { Base, ClientMessage, Deal, DigestItem, Entry, OpenSpec, RoomView, Seat, ServerMessage, StopReason } from "../protocol/index.ts";
+import type { EngineStep, PlayerIntent, ReduceContext, ScenarioState } from "../../../rules/engine/reduce.ts";
+import type { ExpectedState } from "../../../rules/engine/state-version.ts";
+import type { ActiveScenario } from "../../replay.ts";
+
+import type { StoredCopy } from "./copy.ts";
+
+import type { SessionReduce } from "./engine.ts";
+
+/** What a session is built with, and keeps. */
+export interface SessionConfig {
+  ctx: ReduceContext;
+  /** The table a deal opens on: the engine's `startScenario` on the loadout the decks make (the briefing's code, section 9). It may throw on a deck it cannot deal; the session then stops. */
+  open: (deal: Deal) => ScenarioState;
+  /** What a state copy must be for this game (`checkState`). */
+  expected: ExpectedState;
+  /** What this build replays on: the engine version and the game's world hash (`worldHash`, `src/campaign/world.ts`). */
+  stamp: { engine: number; world: number };
+  /** A random text, new for each session, so a message id is never the same as one an earlier session of this seat sent. */
+  nonce: string;
+  /** The room's first hello of a host that opens a table. */
+  openSpec?: OpenSpec;
+  /** What the table answers for the player at a state (the stops and free Responses settings, `tableAnswer` in `src/play/phases/stops.ts`), or null when it asks. The session calls it only in this seat's window, on a state the room confirmed. */
+  answer?: (state: ScenarioState) => PlayerIntent | null;
+  /** The engine's checked reduce; a test swaps it to make one side differ. */
+  reduce?: SessionReduce;
+}
+
+/** An intent that stands in the log and can still be taken back: who sent it, the table before it and whether it showed something hidden. */
+export interface Standing {
+  n: number;
+  seat: Seat;
+  before: ScenarioState;
+  hidden: boolean;
+}
+
+/** The result of reducing one of my own intents ahead of the room's answer. */
+export interface Tried {
+  id: string;
+  intent: PlayerIntent;
+  before: ScenarioState;
+  state: ScenarioState;
+  steps: readonly EngineStep[];
+  hidden: boolean;
+}
+
+/** A message of mine the room has not answered. Only one is out at a time: the room takes a message on the log's last number, so a second would be stale. */
+export interface Pending {
+  kind: "intent" | "answers" | "undo" | "control";
+  ids: readonly string[];
+  base: number;
+  sentAt: number;
+  /** What the table shows at once (a move that showed nothing hidden); null when the table waits for the room's answer. */
+  after: ScenarioState | null;
+  tried: readonly Tried[];
+  /** Another seat's entry came first: the answer will be a refusal, and the table already shows the confirmed state. */
+  dropped: boolean;
+}
+
+export type StampRelation = "same" | "older" | "newer";
+
+/** A difference being repaired, as this client sees it. */
+export interface RepairState {
+  n: number;
+  stage: "replay" | "state" | "check";
+  /** The replay's digest of `n` was sent (stage `replay`), or the state copy was (stage `state`). */
+  sent: boolean;
+  since: number;
+}
+
+export interface Fault {
+  kind: "difference" | "void" | "stopped" | "check" | "open";
+  n: number | null;
+  reason?: string;
+}
+
+export interface Session {
+  config: SessionConfig;
+  /** The socket is open. */
+  up: boolean;
+  /** `joined` came on this socket. */
+  joined: boolean;
+  /** A `joined` came on some socket: the room exists, so a later hello carries no `open`. */
+  everJoined: boolean;
+  /** The seat of this client: null for a spectator or before `joined`. */
+  seat: Seat | null;
+  room: RoomView | null;
+  deal: Deal | null;
+  /** The table the log starts from: the deal's opening, or a repair's state copy. */
+  start: ScenarioState | null;
+  /** The number the start is after: 0 for the deal, the repair's number for a state copy. */
+  startN: number;
+  base: Base | null;
+  /** The log after `startN`, as the room sent it, contiguous: applied entries first, then those not yet applied. */
+  entries: readonly Entry[];
+  /** The last number reduced into `confirmed`. */
+  applied: number;
+  /** The table the room's log gives, by reference: what the session sends from. */
+  confirmed: ScenarioState | null;
+  /** What the table shows: the confirmed table, or it with my move that the room has not answered. */
+  shown: ScenarioState | null;
+  /** The game as a local save keeps it (`ActiveScenario`): the intents that stand, their digests, the repair's start. */
+  active: ActiveScenario | null;
+  stack: readonly Standing[];
+  /** The digests of numbers the room has not settled, by number: kept until `checked` or `void` comes, and sent again after a reconnect. */
+  tail: Readonly<Record<number, { item: DigestItem; sent: boolean }>>;
+  pending: Pending | null;
+  /** The applied number at which a message was refused: the table asks no automatic answer again before another entry comes. */
+  held: number | null;
+  /** Every page of the resume arrived. */
+  resumed: boolean;
+  /** The entries are being replayed from the start (a repair, a rewind or a state copy); digests and checks wait for its end. */
+  rebuilding: boolean;
+  stamp: StampRelation;
+  /** A newer client's replay of the log: null before it ends, then whether every check matched. */
+  replay: "clean" | "mismatch" | null;
+  /** The replay's first mismatch (the number of the entry). */
+  mismatchAt: number | null;
+  /** The newer client's report was sent. */
+  reported: boolean;
+  repair: RepairState | null;
+  /** The state a host sent and waits to take as its start, until the room says the repair is done. */
+  copySent: Base | null;
+  /** The seat whose state is the game's start after a repair; null for a game that was never repaired. */
+  setFrom: Seat | null;
+  stop: StopReason | null;
+  /** The room told this client which side must update (`refused` `protocol`). */
+  mustUpdate: "app" | "room" | null;
+  faults: readonly Fault[];
+  /** The count that makes the next message id. */
+  counter: number;
+  /** The time of the last resume sent, for the watchdog. */
+  resumeAt: number | null;
+}
+
+/** A move that came in over the network, for the table to show with its steps as it shows any intent. */
+export interface Move {
+  n: number;
+  seat: Seat;
+  intent: PlayerIntent;
+  steps: readonly EngineStep[];
+}
+
+export type Input =
+  /** The socket opened: the session says hello. */
+  | { type: "opened" }
+  /** The socket closed, or was lost. */
+  | { type: "closed" }
+  /** A message of the room, parsed by `ServerMessageSchema`. */
+  | { type: "message"; message: ServerMessage }
+  /** The player's moves. */
+  | { type: "intent"; intent: PlayerIntent }
+  | { type: "undo" }
+  | { type: "resign" }
+  | { type: "reply"; ok: boolean }
+  | { type: "option"; option: "openHands" | "spectators"; value: boolean }
+  /** The player chose Continue on a table whose replay did not match (the update's mismatch). */
+  | { type: "continue" }
+  /** A slice of the replay: the session reduces entries until `shouldYield` says the frame is spent. */
+  | { type: "work"; shouldYield: () => boolean }
+  /** The time passes: a message or a step that waits too long closes the socket. */
+  | { type: "tick" };
+
+export type Effect =
+  | { type: "send"; message: ClientMessage }
+  /** Close the socket so the link connects again. */
+  | { type: "close" }
+  /** The table to show now. `moves` are the moves of the last slice that came from the room, in order, with their engine steps. */
+  | { type: "show"; state: ScenarioState; moves: readonly Move[] }
+  /** The copy to keep on the device (`copy.ts`). The entries are the same array as before with entries added, so a writer appends the ones after what it has. */
+  | { type: "save"; copy: StoredCopy }
+  /** Call `work` with the next frame. */
+  | { type: "work" }
+  /** The player's move did not go: why, for the dock. */
+  | { type: "notice"; text: string };
+
+export interface Result {
+  session: Session;
+  effects: Effect[];
+}
+
+/** A step in progress: the session so far, the effects so far and the moves from the room the table has not shown yet. */
+export interface Draft extends Result {
+  moves: Move[];
+}
+
+/** How long a message or a repair step may wait before the session closes the socket and connects again. */
+export const STALL_MS = 15_000;

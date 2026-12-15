@@ -210,6 +210,19 @@ Steps only the owner can do, once for each target (the test target and productio
 
 The limits are constants in `accounts/limits.ts`. A provider whose secret or id is unset answers 503 at its sign-in, so a server with one provider set up works with that one.
 
+## The room server on Cloudflare
+
+`rooms/` is the Worker that orders the intents of an online game (`docs/architecture.md`, Room server), at `rooms.ringsplayer.app` in production and a `workers.dev` name for the test target. It is built and tested; no workflow deploys it and the app does not connect to it yet. `pnpm vitest run rooms` tests the room's rules in Node, with no Cloudflare runtime. `pnpm rooms test` runs the shell's tests in workerd through `@cloudflare/vitest-plugin` (`rooms/workerd/`): sleep between two intents, the alarm, two joins at once and the routes, with a stand-in for the account server's `RoomDesk`; CI runs it in the checks job. `wrangler` and the plugin are dev dependencies, so `pnpm install` brings the Workers runtime. `pnpm rooms deploy --target test --dry-run` builds the Worker and checks `rooms/wrangler.toml`; without `--dry-run` it runs `wrangler deploy` for the target and needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The room has no database to migrate: the Durable Object's migration is part of the deploy.
+
+Steps only the owner can do:
+
+1. **Analytics Engine.** Turn on Workers Analytics Engine for the account (the dashboard, Workers, Analytics Engine), or the deploy of the `ANALYTICS` binding fails. The datasets (`middle_earth_rooms_test`, `middle_earth_rooms`) are made by the first write.
+2. **Order.** Deploy the account server first: the room binds its `RoomDesk` class by the name in `rooms/wrangler.toml` (`service`), and a binding to a Worker that does not exist fails the deploy. In production, `rooms.ringsplayer.app` must be a name in the zone that `ringsplayer.app` is in.
+3. **Origins.** `ALLOWED_ORIGINS` in `rooms/wrangler.toml` holds each target's web origin (the account server's `WEB_ORIGIN`) and the desktop app's `app://middle-earth-player`. Change it with the web origin.
+4. **The reverse binding.** The account server will call `RoomHost.closeAccount` (`rooms/rpc.ts`) when an account signs out or is banned. That is a `[[services]]` binding in `accounts/wrangler.toml` to the room Worker, added once the room Worker is deployed to the target, and it needs the account server to look up a player's rooms by public id.
+
+The limits are constants in `src/campaign/online/protocol/limits.ts`. The web app's `connect-src` already names `wss://rooms.ringsplayer.app` (`scripts/webapp/site.ts`).
+
 ## The stats server on Cloudflare
 
 `stats/` is the Worker behind the anonymous statistics (`docs/architecture.md`, Statistics), at `stats.ringsplayer.app` in production and a `workers.dev` name for the test target. `pnpm vitest run stats` tests it with D1 over `node:sqlite` (the real migration runs on it); no test reaches the network. `pnpm stats deploy --target test --dry-run` builds the Worker and checks `stats/wrangler.toml`; without `--dry-run` it first applies `stats/migrations/` to the target's database, then runs `wrangler deploy`, and it refuses a target whose `wrangler.toml` still holds a placeholder (`--skip-unfilled` skips with a notice). `pnpm stats counts --target production` prints the devices that sent the count signal, by day, week, month and kind of app, read from the database with the owner's Wrangler login.

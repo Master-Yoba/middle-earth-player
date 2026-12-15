@@ -1,4 +1,4 @@
-// The room's Durable Object in workerd (docs/architecture.md, Room server, Tests): what only the real runtime shows. Sleep between two intents with the sockets held, storage that survives it, the alarm, two
+// The room's Durable Object in workerd (docs/architecture.md, Room server, Testing the room): what only the real runtime shows. Sleep between two intents with the sockets held, storage that survives it, the alarm, two
 // joins at once while the account server thinks, the ping that is answered, and the Worker's routes. The room's rules are tested in Node (rooms/*.test.ts); these tests play a short game through real sockets.
 import { env, evictDurableObject, runDurableObjectAlarm, runInDurableObject, SELF } from "cloudflare:test";
 import { describe, expect, it } from "vitest";

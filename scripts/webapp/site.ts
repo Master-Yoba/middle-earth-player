@@ -6,11 +6,14 @@ import { palette } from "../../src/screens/kit/palette.js";
 import { OFFLINE_LIST_FILE, WORKER_FILE } from "../../src/ui/web/offline-cache.ts";
 import { PAGE_CACHE } from "../../webapp/routes.ts";
 
+/** The room server (rooms/, docs/architecture.md, Room server): the web app's WebSocket to an online table. The app does not open one yet; the host is named here so the web build's policy allows it when it does, as it names the account server. */
+export const ROOMS_SITE = "wss://rooms.ringsplayer.app";
+
 /**
  * The web app's CSP: the desktop's directives (one definition, desktop/serve.ts) with the web app's `connect-src`, which names the app's own origin and the RingsDB deck
- * import the account server (the Saves page's online save) and the stats server (the count signal, game reports and totals), and no release address (the update check does not run here: src/ui/update/offer.ts, releaseChecksOffered), and `manifest-src` for the manifest.
+ * import the account server (the Saves page's online save), the stats server (the count signal, game reports and totals) and the room server (an online table's WebSocket), and no release address (the update check does not run here: src/ui/update/offer.ts, releaseChecksOffered), and `manifest-src` for the manifest.
  */
-export const WEBAPP_CSP = contentSecurityPolicy({ connectSrc: `'self' https://ringsdb.com ${ACCOUNT_SITE} ${STATS_SITE}`, extra: ["manifest-src 'self'"] });
+export const WEBAPP_CSP = contentSecurityPolicy({ connectSrc: `'self' https://ringsdb.com ${ACCOUNT_SITE} ${STATS_SITE} ${ROOMS_SITE}`, extra: ["manifest-src 'self'"] });
 
 /** Cloudflare's limit for one static asset. A larger file is not uploaded; the plan serves it from R2. */
 export const ASSET_FILE_LIMIT = 25 * 1024 * 1024;

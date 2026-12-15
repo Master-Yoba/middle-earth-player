@@ -208,7 +208,7 @@ Built (`docs/architecture.md`, Accounts, Online tables); the test target is not 
 
 ## 7. Room server
 
-Not built. A new Worker, `rooms/`, with one Durable Object class for a room.
+Built (`docs/architecture.md`, Room server); the Node and workerd tests are green, the Worker is not deployed, and the app does not use it yet. Left: the deploy, the account server's binding to `RoomHost.closeAccount` (it needs a lookup of a player's rooms by public id) and the desktop app's `connect-src` and policy (`desktop/`). A new Worker, `rooms/`, with one Durable Object class for a room.
 
 - **A pure room.** The room's logic is one function in the engine's style: a room state and a message in, a new room state and a list of effects out (store, send, close a socket, set the alarm, ask the account server). The Durable Object class is a shell that applies the effects, and stores before it sends. An answer from the account server comes back as a message.
 - **Protocol folder.** One leaf folder holds the Zod schema of every message and the protocol version. The app and the Worker both import it, under a lint zone as `discord/` has. It holds no engine code, and an intent is opaque JSON to it. The wire format is JSON.

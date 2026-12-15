@@ -2,7 +2,7 @@
 // that body, each returning a value or a refusal that words.ts turns into a sentence. A call that needs the session sends the token as `Authorization: Bearer`; a 401 to one ends the session here (the token is cleared and the page says so), so no caller forgets to.
 // Every answer is read through answers.ts and facts.ts.
 import type { PostOutcome, PostRequest } from "../../campaign/feats/share/post.ts";
-import { parseFileHeaders, parseGrant, parseJoined, parseLink, parsePostAnswer, parsePosts, parseWho, type Grant } from "./answers";
+import { parseFileHeaders, parseGrant, parseJoined, parseLink, parsePostAnswer, parsePosts, parseProfile, parseTables, parseTicket, parseWho, type Grant, type Profile, type TableRow, type Ticket } from "./answers";
 import type { FeatRow, PrintedTick } from "../data/feat-merge";
 import { asRecord, parseFeatRows, parseSaveField, type SaveFacts } from "./facts";
 import { ACCOUNT_HOST } from "./host";
@@ -24,11 +24,19 @@ export type Reason =
   | "unavailable"
   | "bad_request"
   | "forbidden"
+  | "no_name"
+  | "name_taken"
+  | "name_too_soon"
+  | "room_limit"
   | "failed"
   | "bad_answer";
 
-/** A refusal. `online` is the server's current facts for a conflict (null when it holds no save); `retryAfter` the seconds a rate limit asks to wait. */
-export type Refusal = { reason: Reason; online?: SaveFacts | null; retryAfter?: number };
+/** Why the server refused a display name (accounts/name-rules.ts). */
+export type NameFault = "too_short" | "too_long" | "characters" | "spaces";
+const NAME_FAULTS: ReadonlySet<string> = new Set<NameFault>(["too_short", "too_long", "characters", "spaces"]);
+
+/** A refusal. `online` is the server's current facts for a conflict (null when it holds no save); `retryAfter` the seconds a rate limit asks to wait; `fault` the rule a refused name broke (`bad_request` of `PUT /profile/name`); `nextChangeAt` the time a name may change again (`name_too_soon`). */
+export type Refusal = { reason: Reason; online?: SaveFacts | null; retryAfter?: number; fault?: NameFault; nextChangeAt?: number };
 export type ApiResult<T> = { ok: true; value: T } | { ok: false; refusal: Refusal };
 
 /** A call that carries JSON, and the longest a call that carries a whole file may take. A request that has not answered, body included, by then is dropped. */
@@ -39,7 +47,7 @@ export const FILE_TIMEOUT_MS = 120_000;
 export const JSON_MAX_BYTES = 64 * 1024;
 export const FILE_MAX_BYTES = 33 * 1024 * 1024;
 
-const KNOWN: ReadonlySet<string> = new Set<Reason>(["unauthorized", "not_ready", "rate_limited", "too_large", "not_a_backup", "conflict", "not_found", "unavailable", "bad_request", "forbidden"]);
+const KNOWN: ReadonlySet<string> = new Set<Reason>(["unauthorized", "not_ready", "rate_limited", "too_large", "not_a_backup", "conflict", "not_found", "unavailable", "bad_request", "forbidden", "no_name", "name_taken", "name_too_soon", "room_limit"]);
 
 const refused = (reason: Reason, more: Omit<Refusal, "reason"> = {}): { ok: false; refusal: Refusal } => ({ ok: false, refusal: { reason, ...more } });
 const done = <T>(value: T): { ok: true; value: T } => ({ ok: true, value });
@@ -125,6 +133,10 @@ async function refusalOf(response: AccountResponse): Promise<Refusal> {
   const refusal: Refusal = { reason };
   if (reason === "conflict") refusal.online = parseSaveField(body) ?? null;
   if (reason === "rate_limited" && Number.isFinite(retry) && retry > 0) refusal.retryAfter = retry;
+  const fault = row?.["reason"];
+  if (reason === "bad_request" && typeof fault === "string" && NAME_FAULTS.has(fault)) refusal.fault = fault as NameFault;
+  const next = row?.["nextChangeAt"];
+  if (reason === "name_too_soon" && typeof next === "number" && Number.isFinite(next)) refusal.nextChangeAt = next;
   return refusal;
 }
 
@@ -241,3 +253,24 @@ export const downloadOnline = (io: AccountIo, which: "file" | "previous" = "file
     const head = parseFileHeaders(response.headers);
     return head ? { bytes: new Uint8Array(await response.arrayBuffer()), ...head } : null;
   });
+
+/** `GET /profile`: the public id and the display name of the signed-in account. */
+export const readProfile = (io: AccountIo): Promise<ApiResult<Profile>> => run(io, { method: "GET", route: "/profile", signedIn: true }, readJson(parseProfile));
+
+/**
+ * `PUT /profile/name`: picks or changes the display name. Refused with `bad_request` and a `fault` for a name the rules refuse (`too_short`, `too_long`, `characters`, `spaces`), `name_taken` for a name another player has or one
+ * that looks like it, and `name_too_soon` with `nextChangeAt` inside the days a change waits.
+ */
+export const putName = (io: AccountIo, name: string): Promise<ApiResult<Profile>> => run(io, { method: "PUT", route: "/profile/name", signedIn: true, json: { name } }, readJson(parseProfile));
+
+/** What a ticket is for: a socket that opens a room, or one that joins the room with this code. */
+export type TicketFor = { purpose: "open" } | { purpose: "join"; room: string };
+
+/**
+ * `POST /rooms/ticket`: the ticket for one socket of the room server (60 seconds, one use). Refused with `no_name` before a display name is set, `room_limit` at five open tables, `rate_limited` (with `retryAfter`) at the
+ * daily or wrong-code limit. The ticket goes in the socket's query and the session token stays in the header of this call.
+ */
+export const askTicket = (io: AccountIo, request: TicketFor): Promise<ApiResult<Ticket>> => run(io, { method: "POST", route: "/rooms/ticket", signedIn: true, json: request }, readJson(parseTicket));
+
+/** `GET /rooms`: the tables the player sits at that are not closed, newest first. */
+export const listRooms = (io: AccountIo): Promise<ApiResult<TableRow[]>> => run(io, { method: "GET", route: "/rooms", signedIn: true }, readJson(parseTables));

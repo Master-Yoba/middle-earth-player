@@ -27,6 +27,17 @@ function withRoom(s: Session, room: RoomView): Session {
   return { ...next, stamp, ...settled, stop: room.stopped ?? next.stop };
 }
 
+/** Who is connected now: the room's `presence` message changes only the seats' `connected` marks and the spectator count of the room view the dock reads. */
+function withPresence(s: Session, message: Extract<ServerMessage, { type: "presence" }>): Session {
+  if (!s.room) return s;
+  const seats = s.room.seats.map((seat) => {
+    const connected = message.seats.find((item) => item.seat === seat.seat)?.connected ?? seat.connected;
+    return connected === seat.connected ? seat : { ...seat, connected };
+  });
+  const same = seats.every((seat, index) => seat === s.room?.seats[index]) && message.spectators === s.room.spectators;
+  return same ? s : { ...s, room: { ...s.room, seats, spectators: message.spectators } };
+}
+
 /** The resume: the last number held and its `tableDigest`, so the room can tell whether this table holds what it does not. */
 export function resumeFor(s: Session, now: number): Draft {
   const last = heldOf(s);
@@ -178,6 +189,7 @@ export function onServerMessage(s: Session, message: ServerMessage, now: number)
     case "refused":
       return onRefused(s, message, now);
     case "presence":
+      return draft(withPresence(s, message));
     case "signal":
       return draft(s);
   }

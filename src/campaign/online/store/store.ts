@@ -1,0 +1,180 @@
+// The online store (docs/architecture.md, Online session, The store): one online game as an external store the screens read with `useSyncExternalStore`. It holds the link (`createLink`), runs the effects
+// of `onlineStep` that are not the link's own (`show`, `save`, `notice`; the link applies `send`, `close` and `work`), and exposes the pieces a screen reads as fields of a snapshot that keeps its identity while
+// nothing it holds changed. No React here, and every outside thing (the socket, the copy's table, the clocks, the app's foreground) is given. Pure TypeScript: `src/screens/online/` wires it.
+import type { ScenarioState } from "../../../rules/engine/reduce.ts";
+import type { RoomView, Seat } from "../protocol/index.ts";
+import { canAct, canUndo, createLink, faultReport, statusOf, whyNot, type FaultReport, type Input, type Link, type OpenSocket, type Session, type Status, type StoredCopy } from "../session/index.ts";
+
+import { createScheduler, type Scheduler } from "./scheduler.ts";
+
+/** One seat as the dock shows who is at the table. */
+export interface Presence {
+  seat: Seat;
+  publicId: string;
+  displayName: string;
+  connected: boolean;
+}
+
+/** What a screen reads. Each field is a primitive or a value kept by reference, so a selector that returns one is stable. */
+export interface OnlineSnapshot {
+  status: Status;
+  /** The table to show: the confirmed table, or it with the player's move the room has not answered. Null before a game is dealt. */
+  shown: ScenarioState | null;
+  /** The player's seat, or null for a spectator or before `joined`. */
+  seat: Seat | null;
+  canAct: boolean;
+  canUndo: boolean;
+  /** Why a move is refused now (the words the dock shows), or null when one can go. */
+  whyNot: string | null;
+  room: RoomView | null;
+  presence: readonly Presence[];
+  /** The last refused move's words, until the player's next move; null when there is none. */
+  notice: string | null;
+  /** The table has a difference, a void number or a stop a player can report (`faultReport`). */
+  reportable: boolean;
+}
+
+export interface StoreDeps {
+  /** The session to play: `openSession(config, copy).session` (the screens' work). */
+  session: Session;
+  /** Fetches a new ticket and opens the socket with it, at each connect (`src/screens/online/socket.ts`). */
+  openSocket: OpenSocket;
+  /** Keeps the copy on the device, as the session's `save` effect carries it. Called in the step that made it. */
+  saveCopy: (copy: StoredCopy) => void;
+  /** The clocks; the platform's by default. */
+  scheduler?: Scheduler;
+  now?: () => number;
+  random?: () => number;
+  /** The table to show and the moves to animate: for the table's own view, which reads `shown` from the snapshot and the moves here. */
+  onShow?: (state: ScenarioState, moves: ShowMoves) => void;
+}
+
+type ShowMoves = Extract<Parameters<NonNullable<Parameters<typeof createLink>[0]["onEffect"]>>[0], { type: "show" }>["moves"];
+
+export interface OnlineStore {
+  subscribe(listener: () => void): () => void;
+  getSnapshot(): OnlineSnapshot;
+  /** A selector's own external store, for `useSyncExternalStore(select(f).subscribe, select(f).getSnapshot)`; the same selector function gives the same object. */
+  select<T>(pick: (snapshot: OnlineSnapshot) => T): { subscribe: (listener: () => void) => () => void; getSnapshot: () => T };
+  /** The player's moves and answers, as the session takes them. */
+  dispatch(input: Input): void;
+  /** Connects. Safe to call again: a store that runs does nothing. */
+  start(): void;
+  /** Closes the socket and stops every timer. */
+  stop(): void;
+  /** The app left the foreground: nothing is sent and the socket is closed until `foreground`. */
+  background(): void;
+  /** The app is back: connects again at once and resumes. */
+  foreground(): void;
+  /** The fault report of the table, or null when there is none to report. It is built when asked, never held. */
+  report(): FaultReport | null;
+  readonly session: Session;
+  readonly running: boolean;
+}
+
+const presenceOf = (room: RoomView | null): readonly Presence[] => (room ? room.seats.map((seat) => ({ seat: seat.seat, publicId: seat.publicId, displayName: seat.displayName, connected: seat.connected })) : []);
+
+const sameStatus = (a: Status, b: Status): boolean => JSON.stringify(a) === JSON.stringify(b);
+const samePresence = (a: readonly Presence[], b: readonly Presence[]): boolean => a.length === b.length && a.every((item, index) => item.seat === b[index]?.seat && item.publicId === b[index]?.publicId && item.displayName === b[index]?.displayName && item.connected === b[index]?.connected);
+
+const isFault = (session: Session): boolean => session.faults.length > 0 && session.deal !== null;
+
+export function createOnlineStore(deps: StoreDeps): OnlineStore {
+  const scheduler = deps.scheduler ?? createScheduler();
+  const listeners = new Set<() => void>();
+  let notice: string | null = null;
+  let running = false;
+  let away = false;
+
+  function read(session: Session, previous: OnlineSnapshot | null): OnlineSnapshot {
+    const status = statusOf(session);
+    const next: OnlineSnapshot = {
+      status: previous && sameStatus(previous.status, status) ? previous.status : status,
+      shown: session.shown,
+      seat: session.seat,
+      canAct: canAct(session),
+      canUndo: canUndo(session),
+      whyNot: whyNot(session),
+      room: session.room,
+      presence: previous && samePresence(previous.presence, presenceOf(session.room)) ? previous.presence : presenceOf(session.room),
+      notice,
+      reportable: isFault(session),
+    };
+    const same = previous !== null && (Object.keys(next) as (keyof OnlineSnapshot)[]).every((key) => next[key] === previous[key]);
+    return same ? previous : next;
+  }
+
+  const link: Link = createLink({
+    session: deps.session,
+    openSocket: deps.openSocket,
+    setTimer: scheduler.setTimer,
+    now: deps.now ?? Date.now,
+    random: deps.random ?? Math.random,
+    requestFrame: scheduler.requestFrame,
+    frameYield: scheduler.frameYield,
+    onEffect: (effect) => {
+      if (effect.type === "save") deps.saveCopy(effect.copy);
+      else if (effect.type === "notice") notice = effect.text;
+      else deps.onShow?.(effect.state, effect.moves);
+    },
+    onSession: (session) => {
+      const next = read(session, snapshot);
+      if (next === snapshot) return;
+      snapshot = next;
+      for (const listener of [...listeners]) listener();
+    },
+  });
+
+  let snapshot: OnlineSnapshot = read(link.session, null);
+  const selectors = new WeakMap<(snapshot: OnlineSnapshot) => unknown, { subscribe: (listener: () => void) => () => void; getSnapshot: () => unknown }>();
+
+  const store: OnlineStore = {
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    getSnapshot: () => snapshot,
+    select<T>(pick: (snapshot: OnlineSnapshot) => T) {
+      const held = selectors.get(pick);
+      if (held) return held as { subscribe: (listener: () => void) => () => void; getSnapshot: () => T };
+      const made = { subscribe: store.subscribe, getSnapshot: () => pick(snapshot) };
+      selectors.set(pick, made);
+      return made;
+    },
+    dispatch(input) {
+      // A move clears the last refusal's words; the session says a new one if the move is refused too.
+      if (notice !== null && (input.type === "intent" || input.type === "undo" || input.type === "resign")) notice = null;
+      link.dispatch(input);
+    },
+    start() {
+      if (running) return;
+      running = true;
+      away = false;
+      link.start();
+    },
+    stop() {
+      running = false;
+      away = false;
+      link.stop();
+    },
+    background() {
+      if (!running || away) return;
+      away = true;
+      link.stop();
+    },
+    foreground() {
+      if (!running || !away) return;
+      away = false;
+      link.start();
+      link.wake();
+    },
+    report: () => faultReport(link.session),
+    get session() {
+      return link.session;
+    },
+    get running() {
+      return running && !away;
+    },
+  };
+  return store;
+}

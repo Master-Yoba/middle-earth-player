@@ -10,3 +10,13 @@ describe("accountLive", () => {
     expect(accountLive()).toBe(ACCOUNT_SERVER_LIVE);
   });
 });
+
+describe("onlinePlayLive", () => {
+  it("takes the seam when one is given, and is off in the committed tree", async () => {
+    const { ONLINE_PLAY_LIVE, onlinePlayLive } = await import("./host");
+    expect(onlinePlayLive(true)).toBe(true);
+    expect(onlinePlayLive(false)).toBe(false);
+    expect(ONLINE_PLAY_LIVE).toBe(false);
+    expect(onlinePlayLive()).toBe(false);
+  });
+});

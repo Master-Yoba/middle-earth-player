@@ -72,13 +72,20 @@ async function makePkce(io: AccountIo): Promise<{ verifier: string; challenge: s
   }
 }
 
-async function begin(io: AccountIo, provider: Provider, adding: boolean, link: string | null): Promise<Say | null> {
+/**
+ * Where the browser comes back to (accounts/return-place.ts): `saves` (the Saves page, the default), `briefing:<scenario id>` or `room:<room code>`. The desktop's sign-in has no address to return to (the player types the code its page shows),
+ * so it sends no place.
+ */
+export type ReturnPlace = "saves" | `briefing:${string}` | `room:${string}`;
+
+async function begin(io: AccountIo, provider: Provider, adding: boolean, link: string | null, place: ReturnPlace = "saves"): Promise<Say | null> {
   const pkce = await makePkce(io);
   if (!pkce) return failed("This device cannot start a sign-in: it has no secure random source.");
   await io.pending.keep({ verifier: pkce.verifier, provider, returnKind: io.returnKind, adding, startedAt: io.now() });
   setState(io, { kind: "signing-in", provider, returnKind: io.returnKind, adding });
   const query = new URLSearchParams({ challenge: pkce.challenge, return: io.returnKind });
   if (link !== null) query.set("link", link);
+  if (place !== "saves" && io.returnKind !== "poll") query.set("place", place);
   try {
     await io.open(`${ACCOUNT_HOST}/sign-in/${provider}?${query}`);
     return null;
@@ -90,7 +97,7 @@ async function begin(io: AccountIo, provider: Provider, adding: boolean, link: s
 }
 
 /** Opens the provider's sign-in. Nothing is said while the browser is open; the page reads the session store. */
-export const signIn = (io: AccountIo, provider: Provider): Promise<Say | null> => begin(io, provider, false, null);
+export const signIn = (io: AccountIo, provider: Provider, place: ReturnPlace = "saves"): Promise<Say | null> => begin(io, provider, false, null, place);
 
 /** Adds the other provider to the account that is signed in: the server's one-use link code, then the same sign-in with it. */
 export async function addProvider(io: AccountIo, provider: Provider): Promise<Say | null> {

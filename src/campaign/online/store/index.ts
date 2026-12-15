@@ -1,0 +1,4 @@
+// The online store's public face (docs/architecture.md, Online session, The store).
+export { createOnlineStore, type OnlineSnapshot, type OnlineStore, type Presence, type StoreDeps } from "./store.ts";
+export { closeAllStores, closeStore, holdStore, openStores, storeOf } from "./registry.ts";
+export { createScheduler, FRAME_BUDGET_MS, platformClocks, type Clocks, type Scheduler } from "./scheduler.ts";

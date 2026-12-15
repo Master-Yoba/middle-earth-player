@@ -631,6 +631,9 @@ jobs:
       # The one export is what the smoke checks and what is deployed. --stand-in-audio bundles a tone for each sound and music file the assets lack (a run without the asset mirror's secrets), so the
       # smoke plays the audio paths; `pnpm webapp deploy` refuses an export that holds one, so the public site never plays a stand-in.
       - name: Export the web app
+        env:
+          # The release certificate's fingerprint becomes /.well-known/assetlinks.json, which makes Android open an invite link in the app (docs/releasing.md, Web app). A variable, not a secret: none set, no file.
+          ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
         run: |
           pnpm --silent assets canvaskit pdfjs
           pnpm --silent webapp build --skip-assets --stand-in-audio

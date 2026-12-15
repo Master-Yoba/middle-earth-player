@@ -5,6 +5,12 @@ import { RoomCodeSchema } from "./protocol/index.ts";
 /** The address a guest opens: the web app's origin (no trailing slash) and the room's code. */
 export const inviteLink = (origin: string, code: string): string => `${origin.replace(/\/+$/, "")}/online/${code}`;
 
+/** The app's own scheme (`app.json`, `scheme`). The sign-in's return uses it too (`accounts/env.ts`). */
+export const APP_SCHEME = "middleearthplayer://";
+
+/** The address that opens the app on a table: the scheme and the same `online/<code>` route the web link has. iOS has no app link (the build is unsigned), so the invite page's Open in the app button uses this. */
+export const inviteAppLink = (code: string): string => `${APP_SCHEME}online/${code}`;
+
 /** The room code in a pasted text: an invite link of any origin (or the app's own scheme), or the bare code. Anything else is null. A code is checked for its shape only; the room says whether it exists. */
 export function codeOfInvite(text: string): string | null {
   const trimmed = text.trim();

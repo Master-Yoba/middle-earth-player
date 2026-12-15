@@ -231,3 +231,14 @@ export const RESULT_CLOSED = "This game's result was closed.";
 export const RESULT_NOT_OVER = "The game is not over yet.";
 export const againOffered = (name: string): string => `${name} opened a new table.`;
 export const JOIN_AGAIN = "Join the new table";
+
+// --- The invite page (a phone's browser, before the waiting room) ---
+export const INVITE_PAGE_EYEBROW = "Invite · Private table";
+export const INVITE_PAGE_TITLE = "Join a table";
+export const INVITE_PAGE_LINE = "You are invited to this table.";
+export const INVITE_PAGE_ROW = "Private table";
+export const INVITE_PAGE_ROW_NOTE = "The scenario and the host show when you join.";
+export const INVITE_PAGE_NOTE = "Have the app on this phone? Open the table there. Your saved decks are in the app.";
+export const OPEN_IN_APP = "Open in the app";
+export const PLAY_IN_BROWSER = "Play in the browser";
+export const APP_NOT_OPENED = "Nothing opened? The app is not on this phone. Play in the browser, or install the app first.";

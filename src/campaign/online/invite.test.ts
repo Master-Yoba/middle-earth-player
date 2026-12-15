@@ -1,7 +1,7 @@
 // The invite link and the code a pasted text holds (docs/brief.md, Screens).
 import { describe, expect, it } from "vitest";
 
-import { codeOfInvite, inviteLink } from "./invite.ts";
+import { APP_SCHEME, codeOfInvite, inviteAppLink, inviteLink } from "./invite.ts";
 
 const CODE = "aB3_-aB3_-aB3_-aB3_-aB";
 
@@ -17,5 +17,12 @@ describe("the invite link", () => {
 
   it("is not read from a text that is no link or code", () => {
     for (const text of ["", "hello", `https://ringsplayer.app/other/${CODE}`, `https://ringsplayer.app/online/${CODE}x`, "https://ringsplayer.app/online/short", `${CODE} and more`, "a".repeat(400)]) expect(codeOfInvite(text)).toBeNull();
+  });
+
+  it("has an app address with the same route as the web link, which the parser reads back", () => {
+    expect(APP_SCHEME).toBe("middleearthplayer://");
+    expect(inviteAppLink(CODE)).toBe(`middleearthplayer://online/${CODE}`);
+    expect(codeOfInvite(inviteAppLink(CODE))).toBe(CODE);
+    expect(inviteAppLink(CODE).replace(APP_SCHEME, "https://ringsplayer.app/")).toBe(inviteLink("https://ringsplayer.app", CODE));
   });
 });

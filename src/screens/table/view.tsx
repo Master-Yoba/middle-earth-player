@@ -4,7 +4,7 @@
 // the only writer of the game; how a tap becomes an intent is src/play/choice/use-table-choice.ts.
 import { useRouter, type Href } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Alert, useWindowDimensions, View, type LayoutChangeEvent } from "react-native";
+import { useWindowDimensions, View, type LayoutChangeEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useStore } from "zustand";
 
@@ -23,13 +23,15 @@ import { effectById, type ReduceContext, type TableStore } from "../../play/stor
 import { createHandoff } from "../../play/spotlight/handoff";
 import { PicturedCanvas, PicturedSpotlight } from "./pictured";
 import { TableDock } from "../../play/choice/dock/table-dock";
+import type { Dock } from "../../play/choice/table-choice";
 import { TableLayers } from "../../play/chrome/table-layers";
 import { openReading, type Reading } from "../../play/chrome/reading";
 import { stopAheadOf } from "../../play/phases/carousel";
 import { useLook } from "../../ui/display-prefs";
 import { tableSettings } from "../../ui/table-settings";
 import { useKeepAwake } from "../../play/chrome/use-keep-awake";
-import { UpdateTableMenu, type TableMenuRow } from "./update-menu";
+import { UpdateTableMenu } from "./update-menu";
+import { LOCAL_RESIGN, useMenuRow, type ResignWords } from "./use-menu-row";
 import type { GameStateSource } from "./copy-state";
 import type { MenuItemId } from "../../play/chrome/table-menu-items";
 import { earlierStageSides, previewCards, readCode } from "../../play/cards/table-preview";
@@ -92,7 +94,13 @@ function setupCodes(game: { cards: Readonly<Record<string, { zone: string; code:
   return Object.values(game.cards).filter((card) => card.zone === "nightmare").map((card) => card.code);
 }
 
-export function TableView({ session, store, clock, nav, intents }: { session: OpenedTable; store: TableStore; clock: PlayClock; nav: TableNav; intents: GameStateSource["intents"] }) {
+/** What an online table adds (src/screens/online/table-view.tsx): the dock's one line while the player cannot decide (the other player's decision, or why no move can go) and the Resign question. */
+export type OnlineBits = { line: string | null; resign: ResignWords };
+
+// The dock with nothing to press: the line stands in its title.
+const NO_DOCK: Dock = { primary: null, why: null, secondary: [], single: false };
+
+export function TableView({ session, store, clock, nav, intents, online }: { session: OpenedTable; store: TableStore; clock: PlayClock; nav: TableNav; intents: GameStateSource["intents"]; online?: OnlineBits }) {
   usePlayClock(clock);
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -170,45 +178,8 @@ export function TableView({ session, store, clock, nav, intents }: { session: Op
     [names, nameOf, ctx, session, game],
   );
 
-  // A menu row closes the menu and then acts (src/play/chrome/table-menu-items.ts).
-  const onMenuRow = useCallback(
-    (id: TableMenuRow) => {
-      setMenuOpen(false);
-      switch (id) {
-        case "leave":
-          goBack(router, nav.back);
-          return;
-        case "log":
-        case "setAside":
-        case "settings":
-          // The reading panel of the row's own name (src/play/chrome/reading.ts).
-          setReading({ kind: id });
-          return;
-        case "rules":
-          router.push("/glossary");
-          return;
-        case "booklet":
-          if (nav.booklet) router.push({ pathname: "/booklet/[id]", params: nav.booklet });
-          return;
-        case "setup":
-          setPreview(null);
-          setListed("setup");
-          return;
-        case "resign":
-          // Asked first: a resigned scenario is lost and its outcome opens.
-          Alert.alert("Resign this scenario?", "The game ends as a loss.", [
-            { text: "Keep playing", style: "cancel" },
-            { text: "Resign", style: "destructive", onPress: () => store.getState().dispatch({ type: "Resign" }) },
-          ]);
-          return;
-        default: {
-          const unreachable: never = id;
-          throw new Error(`Unknown menu row ${String(unreachable)}`);
-        }
-      }
-    },
-    [router, nav, store],
-  );
+  // A menu row closes the menu and then acts (use-menu-row.ts).
+  const onMenuRow = useMenuRow(store, nav, { closeMenu: () => setMenuOpen(false), setReading, clearPreview: () => setPreview(null), showSetup: () => setListed("setup") }, online?.resign ?? LOCAL_RESIGN);
   const onOutcome = useCallback(() => router.replace(nav.outcome), [router, nav]);
   // The printed facts, the preview opener, the pile taps, the Heading dial and the Island Map chip (use-table-wiring.ts).
   const { facts, success, onPreview, onPile, headingDial, island } = useTableWiring({ store, ctx, game, setReading, setPreview });
@@ -220,6 +191,7 @@ export function TableView({ session, store, clock, nav, intents }: { session: Op
   // The quiet pills: Undo and up to two others, or Undo and More, or every one behind More at a larger text size when the room is short (dock/extras.ts); More opens a popover (dock/more.tsx).
   const aidsFolded = foldAids({ height: screen.height, s, text: screen.fontScale, insets, width: dockTextWidth(commandWidthOf(screen.width, s), s), trayOpen: choice.panelOpen, dock: choice.dock, readout: choice.readout, refusal, extras: choice.extras });
   const pills = dockPills(choice.extras, aidsFolded);
+  const line = online?.line ?? null;
   const scale = useMemo(() => questScaleOf(game, ctx, choice.readout), [game, ctx, choice.readout]);
   const more = useMorePopover(pills.more.length, choice.resetKey);
   const { open: moreOpen, lines: linesOpen, close: closeMore } = more;
@@ -388,25 +360,25 @@ export function TableView({ session, store, clock, nav, intents }: { session: Op
           <View testID="command" pointerEvents="box-none" className="justify-between px-2" onLayout={(event) => setColumnHeight(Math.round(event.nativeEvent.layout.height))} style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: commandWidth, paddingBottom: footPad }}>
             <TableDock
               step={choice.header.step}
-              lead={choice.header.lead}
-              title={choice.header.title}
-              onTitle={titleRead(choice.extras)}
-              note={choice.header.note}
+              lead={line ? "" : choice.header.lead}
+              title={line ?? choice.header.title}
+              onTitle={line ? undefined : titleRead(choice.extras)}
+              note={line ? null : choice.header.note}
               lineCap={choice.sheet.kind === "outcome" ? 3 : undefined}
               picked={choice.picked} unavailable={choice.unavailable}
-              readout={dockReadout(choice.readout, meterShown)}
+              readout={line ? null : dockReadout(choice.readout, meterShown)}
               refusal={refusal}
-              dock={choice.dock}
+              dock={line ? NO_DOCK : choice.dock}
               onButton={choice.onButton}
               extras={pills.pills}
               more={pills.more} aidsFolded={aidsFolded} onMore={more.show} onLines={more.showLines}
               resetKey={choice.resetKey} momentKey={choice.sheet.key} stay={choice.stayFocus}
-              guide={choice.guide} hidden={advance.shown != null && advance.asks}
+              guide={line ? null : choice.guide} hidden={advance.shown != null && advance.asks}
               trayOpen={choice.panelOpen}
               count={trayCount(choice.sheet, choice.choice)}
               // The head, laid out by the dock (table-dock.tsx, `head`).
               head={<CommandHead scale={scale} mode={headMode} room={room} bare={bare} move={choice.move} moveKey={choice.moveKey} onMeter={() => setReading({ kind: "stagingThreat" })} onMove={() => setReading({ kind: "log", latest: true })} />}
-              tray={<ChoiceTray open={choice.panelOpen} sheet={choice.sheet} choice={choice.choice} refusedRows={choice.refusedRows} limitLine={choice.limitLine} picture={pictureOf} dense={isDense(screen.height, s)} onTile={choice.onTile} onRead={onPreview} onStep={choice.onStep} />}
+              tray={line ? null : <ChoiceTray open={choice.panelOpen} sheet={choice.sheet} choice={choice.choice} refusedRows={choice.refusedRows} limitLine={choice.limitLine} picture={pictureOf} dense={isDense(screen.height, s)} onTile={choice.onTile} onRead={onPreview} onStep={choice.onStep} />}
               onTop={setAnchor}
               onHeight={(height, hasNumbers) => {
                 setDockHeight(height);

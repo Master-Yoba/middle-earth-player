@@ -91,9 +91,9 @@ function Table({ assets, store, width, height, column, reach, onRowFeet, avatars
   const t = useTableTokens();
   // The seat drawn is the seat peeked at, if any (phase 26); the seat acting is the engine's. While peeking nothing glows, nothing can be
   // lifted or dropped, and the hand carries a veil: a tap only opens a preview (use-table-choice.ts).
-  const seat = useStore(store, (state) => shownSeat(state.game, state.viewedSeat));
+  const seat = useStore(store, (state) => shownSeat(state.game, state.viewedSeat, state.mySeat));
   const acting = useStore(store, (state) => actingSeat(state.game));
-  const peeking = useStore(store, (state) => state.viewedSeat != null);
+  const peeking = useStore(store, (state) => state.viewedSeat != null || state.watching);
   const highlight = peeking ? NO_HIGHLIGHT : marked;
   // The cards the last move's line names are ringed; this canvas alone reads them, so a beat draws it and not the screen (beat-store.ts).
   const beatKey = useStore(beats, (state) => state.key);
@@ -112,8 +112,8 @@ function Table({ assets, store, width, height, column, reach, onRowFeet, avatars
   // A sea game, or one with the Harad deck (the enemies under The Black Gate), stacks the cards under a staging card into one counted peek (layout.ts); every other game peeks each as it always did.
   const stacks = useStore(store, stacksUnder);
   const selected = useStore(store, (state) => state.selected);
-  const targets = useStore(store, (state) => (state.viewedSeat != null ? NO_TARGETS : state.targets));
-  const draggable = useStore(store, (state) => (state.viewedSeat != null ? NO_DRAG : state.draggable));
+  const targets = useStore(store, (state) => (state.viewedSeat != null || state.watching ? NO_TARGETS : state.targets));
+  const draggable = useStore(store, (state) => (state.viewedSeat != null || state.watching ? NO_DRAG : state.draggable));
   // The state the numbers on cards are read from (info): the effects in play, the shown seat's threat (which enemies in staging engage
   // it), the delayed effects and the attack in progress. The compiler sees this as the dependency, so they are never read stale.
   const attacker = useStore(store, (state) => state.game.pendingAttack?.enemyId ?? null);
@@ -324,7 +324,7 @@ function RowFeetProbe({ store, width, height, column, onRowFeet, facts, bottomIn
   const s = useUiScale();
   const avatarOf = useAvatarOf(store, avatars);
   const portraitFactor = usePortraitFactor();
-  const seat = useStore(store, (state) => shownSeat(state.game, state.viewedSeat));
+  const seat = useStore(store, (state) => shownSeat(state.game, state.viewedSeat, state.mySeat));
   const { views, piles } = useViews(store, seat, facts);
   const stacks = useStore(store, stacksUnder);
   const feet = rowFeet(tableLayout(width, height, views, piles, { bottomInset, scale: s, stacks, column, ...(avatarOf ? { avatars: avatarOf, portraitFactor } : {}) }));

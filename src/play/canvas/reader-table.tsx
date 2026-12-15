@@ -137,10 +137,10 @@ export function ReaderTable({ store, width, height, bottomInset, nameOf, inactiv
   useReaderRevealEnd(store);
   // A reading panel over the table is modal on iOS; Android hides the table from TalkBack while it is open (reader-panel.ts).
   const panelOpen = useReaderPanelOpen();
-  const seat = useStore(store, (state) => shownSeat(state.game, state.viewedSeat));
+  const seat = useStore(store, (state) => shownSeat(state.game, state.viewedSeat, state.mySeat));
   const game = useStore(store, (state) => state.game);
   // Peeking at the other seat: nothing is outlined, a tap only previews (use-table-choice.ts).
-  const peeking = useStore(store, (state) => state.viewedSeat != null);
+  const peeking = useStore(store, (state) => state.viewedSeat != null || state.watching);
   const highlight = peeking ? NO_HIGHLIGHT : marked;
   // The cards the last move's Discover lines lay in the look strip.
   const beatKey = useStore(beats, (state) => state.key);
@@ -152,7 +152,8 @@ export function ReaderTable({ store, width, height, bottomInset, nameOf, inactiv
     store.getState().setCrowded(false);
   }, [store]);
   const deckFaceUp = useStore(store, (state) => state.faceUpDecks.includes(seat));
-  const rows = readerRows(game, seat, { facts, cards: readerSeed.cards, nameOf, playable: highlight.tappable, discover, lookWord, deckFaceUp });
+  const hideHand = useStore(store, (state) => state.mySeat != null && state.mySeat !== seat);
+  const rows = readerRows(game, seat, { facts, cards: readerSeed.cards, nameOf, playable: highlight.tappable, discover, lookWord, deckFaceUp, hideHand });
   const deps: CardSpeechDeps = { nameOf, inactive, facts, info, highlight, cards: readerSeed.cards, sheet: readerSeed.sheet, peeking };
   return (
     <ScrollView testID="reader-table" importantForAccessibility={tableVisibility(Platform.OS, panelOpen)} style={{ width, height }} contentContainerStyle={{ padding: 12 * s, paddingBottom: 12 * s + bottomInset }}>

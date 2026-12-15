@@ -29,7 +29,10 @@ export function useViews(store: TableCanvasProps["store"], seat: number, facts: 
   const secondActiveLocation = useStore(store, (state) => zones.secondActiveLocation(state.game));
   const engaged = useStore(store, (state) => zones.engaged(state.game));
   const play = useStore(store, (state) => zones.play(state.game));
-  const hand = useStore(store, (state) => zones.hand(state.game));
+  const dealtHand = useStore(store, (state) => zones.hand(state.game));
+  // At an online table the other player's hand is never drawn: a peek at their dial shows their area and not their cards.
+  const hideHand = useStore(store, (state) => state.mySeat != null && state.mySeat !== seat);
+  const hand = useMemo(() => (hideHand ? { ...dealtHand, entries: [] } : dealtHand), [hideHand, dealtHand]);
   const deck = useStore(store, (state) => pileOf.deck(state.game));
   const discard = useStore(store, (state) => pileOf.discard(state.game));
   const encounterDeck = useStore(store, (state) => pileOf.encounterDeck(state.game));

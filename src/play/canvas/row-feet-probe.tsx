@@ -17,7 +17,7 @@ export function RowFeetProbe({ store, width, height, column, onRowFeet, facts, b
   const s = useUiScale();
   const avatarOf = useAvatarOf(store, avatars);
   const portraitFactor = usePortraitFactor();
-  const seat = useStore(store, (state) => shownSeat(state.game, state.viewedSeat));
+  const seat = useStore(store, (state) => shownSeat(state.game, state.viewedSeat, state.mySeat));
   const { views, piles } = useViews(store, seat, facts);
   const stacks = useStore(store, stacksUnder);
   const feet = rowFeet(tableLayout(width, height, views, piles, { bottomInset, scale: s, stacks, column, ...(avatarOf ? { avatars: avatarOf, portraitFactor } : {}) }));

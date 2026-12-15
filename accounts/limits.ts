@@ -50,6 +50,8 @@ export const RATES = {
   lobby: { max: 1500, windowMs: HOUR },
   /** Blocks and unblocks, and the list of blocks. */
   block: { max: 120, windowMs: HOUR },
+  /** Taps of Remind on Discord that reach the server (accounts/routes-remind.ts), refused ones too: ten an hour for an account, so a refused or failed send cannot be repeated without end. */
+  remind: { max: 10, windowMs: HOUR },
   /** Fault reports the room server hands on for an account (`RoomDesk.reportFault`): five a day. */
   report: { max: 5, windowMs: DAY },
   /** Wrong room codes the room server reports for an account (`RoomDesk.recordWrongCode`): ten in ten minutes, then a join ticket is refused. */
@@ -91,5 +93,7 @@ export const ROOM_ROW_MS = 31 * DAY;
 export const MAX_PUBLIC_TABLES = 100;
 /** How long a table that filled stays in the public list, marked Just filled, so the rows do not jump while a player reads. */
 export const JUST_FILLED_MS = 2 * MINUTE;
+/** The time between two reminders from one player to one other player (the pair, not the table): one a day. */
+export const REMIND_GAP_MS = DAY;
 /** The most players one account blocks. */
 export const MAX_BLOCKS = 200;

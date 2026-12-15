@@ -7,7 +7,7 @@ import path from "node:path";
 import { vi } from "vitest";
 
 import { base64url, sha256url } from "./encode.ts";
-import type { BotMessage, BotPostOutcome, BotRemoveOutcome, BotReportOutcome, BotService, BotShare, BotTable, BotTableOutcome, D1Db, D1Statement, Env, R2Bucket, StatsOutcome, StatsService } from "./env.ts";
+import type { BotMessage, BotPostOutcome, BotRemind, BotRemindOutcome, BotRemoveOutcome, BotReportOutcome, BotService, BotShare, BotTable, BotTableOutcome, D1Db, D1Statement, Env, R2Bucket, StatsOutcome, StatsService } from "./env.ts";
 import worker from "./worker.ts";
 
 const MIGRATIONS = readdirSync(path.join(import.meta.dirname, "migrations")).sort().map((name) => readFileSync(path.join(import.meta.dirname, "migrations", name), "utf8"));
@@ -152,6 +152,16 @@ export class FakeBot implements BotService {
     if (this.down) throw new Error("the bot is down");
     this.reports.push(input);
     return this.reportAnswer;
+  }
+
+  /** Each reminder handed to the bot, and the next outcome: sent by default. */
+  reminders: BotRemind[] = [];
+  remindAnswer: BotRemindOutcome = { ok: true };
+
+  async remind(input: BotRemind): Promise<BotRemindOutcome> {
+    if (this.down) throw new Error("the bot is down");
+    this.reminders.push(input);
+    return this.remindAnswer;
   }
 
   async removeMany(posts: BotMessage[]): Promise<{ failed: number }> {

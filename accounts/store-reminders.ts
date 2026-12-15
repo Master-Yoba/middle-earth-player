@@ -1,0 +1,80 @@
+// The limit of Remind on Discord (migrations/0011_reminders.sql): one reminder from one player to one other player in `REMIND_GAP_MS`. The time is claimed before the bot is asked, in one statement, so two taps at once send
+// one message; a send that failed gives the time back, so a Discord failure does not use the limit up.
+import type { D1Db } from "./env.ts";
+import { REMIND_GAP_MS } from "./limits.ts";
+
+export type Claim = { ok: true; previous: number | null } | { ok: false; nextAt: number };
+
+/** Claims the pair's next reminder at `now`: ok with the time of the one before it (null for the first), or the time the next is allowed. */
+export async function claimReminder(db: D1Db, senderId: string, targetId: string, now: number): Promise<Claim> {
+  const before = await db.prepare("SELECT sent_at FROM reminders WHERE sender_id = ? AND target_id = ?").bind(senderId, targetId).first<{ sent_at: number }>();
+  const done = await db
+    .prepare("INSERT INTO reminders (sender_id, target_id, sent_at) VALUES (?, ?, ?) ON CONFLICT (sender_id, target_id) DO UPDATE SET sent_at = excluded.sent_at WHERE reminders.sent_at <= ?")
+    .bind(senderId, targetId, now, now - REMIND_GAP_MS)
+    .run();
+  if (done.meta.changes > 0) return { ok: true, previous: before?.sent_at ?? null };
+  const held = await db.prepare("SELECT sent_at FROM reminders WHERE sender_id = ? AND target_id = ?").bind(senderId, targetId).first<{ sent_at: number }>();
+  return { ok: false, nextAt: (held?.sent_at ?? now) + REMIND_GAP_MS };
+}
+
+/** Gives a claim back after a failed send: the time before it returns, or the row goes when there was none. Only the claim made at `claimed` is undone. */
+export async function releaseReminder(db: D1Db, senderId: string, targetId: string, claimed: number, previous: number | null): Promise<void> {
+  if (previous === null) await db.prepare("DELETE FROM reminders WHERE sender_id = ? AND target_id = ? AND sent_at = ?").bind(senderId, targetId, claimed).run();
+  else await db.prepare("UPDATE reminders SET sent_at = ? WHERE sender_id = ? AND target_id = ? AND sent_at = ?").bind(previous, senderId, targetId, claimed).run();
+}
+
+/** The daily run: deletes the rows whose gap is over, so a row never outlives the limit it holds. */
+export async function purgeReminders(db: D1Db, now: number): Promise<void> {
+  await db.prepare("DELETE FROM reminders WHERE sent_at <= ?").bind(now - REMIND_GAP_MS).run();
+}
+
+export interface RemindSetting {
+  /** The player's switch "Let players remind me on Discord". On until the player turns it off. */
+  on: boolean;
+  /** Whether the account has a Discord sign-in: only such an account can get a reminder, whatever the switch says. */
+  discord: boolean;
+}
+
+/** The Discord id of the account's Discord sign-in, or null. */
+export async function discordIdOf(db: D1Db, accountId: string): Promise<string | null> {
+  const row = await db.prepare("SELECT provider_id FROM identities WHERE account_id = ? AND provider = 'discord'").bind(accountId).first<{ provider_id: string }>();
+  return row?.provider_id ?? null;
+}
+
+/** The switch and whether it can matter. An account with no profile row yet has the default (on). */
+export async function readSetting(db: D1Db, accountId: string): Promise<RemindSetting> {
+  const row = await db.prepare("SELECT remind_me FROM profiles WHERE account_id = ?").bind(accountId).first<{ remind_me: number }>();
+  return { on: (row?.remind_me ?? 1) === 1, discord: (await discordIdOf(db, accountId)) !== null };
+}
+
+/** Sets the switch of an account whose profile exists (the route reads the profile first). */
+export async function writeSetting(db: D1Db, accountId: string, on: boolean): Promise<void> {
+  await db.prepare("UPDATE profiles SET remind_me = ? WHERE account_id = ?").bind(on ? 1 : 0, accountId).run();
+}
+
+export interface Pair {
+  scenarioId: string;
+  state: string;
+  /** The account that holds the other seat, or null when the caller holds no seat or the other seat is empty. */
+  target: string | null;
+  /** Whether either player blocked the other. */
+  blocked: boolean;
+}
+
+/** What a reminder from `senderId` at the room needs: the scenario, the room's state and the other seat's account. Null for a room with no row. */
+export async function pairAt(db: D1Db, code: string, senderId: string): Promise<Pair | null> {
+  const room = await db.prepare("SELECT state, scenario_id FROM rooms WHERE code = ?").bind(code).first<{ state: string; scenario_id: string }>();
+  if (!room) return null;
+  const seats = await db.prepare("SELECT account_id FROM room_seats WHERE room_code = ?").bind(code).all<{ account_id: string }>();
+  const ids = seats.results.map((seat) => seat.account_id);
+  const target = ids.includes(senderId) ? (ids.find((id) => id !== senderId) ?? null) : null;
+  let blocked = false;
+  if (target !== null) {
+    const row = await db
+      .prepare("SELECT 1 AS found FROM blocks WHERE (blocker_id = ?1 AND blocked_id = ?2) OR (blocker_id = ?2 AND blocked_id = ?1)")
+      .bind(senderId, target)
+      .first<{ found: number }>();
+    blocked = row !== null;
+  }
+  return { scenarioId: room.scenario_id, state: room.state, target, blocked };
+}

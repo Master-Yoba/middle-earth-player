@@ -4,9 +4,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import type { BotMessage, BotPostOutcome, BotTable, BotTableOutcome, BotRemoveOutcome, BotService, BotShare } from "../../accounts/env.ts";
+import type { BotRemind, BotRemindOutcome, BotMessage, BotPostOutcome, BotTable, BotTableOutcome, BotRemoveOutcome, BotService, BotShare } from "../../accounts/env.ts";
 import type { PostRequest } from "../../discord/feat-card.ts";
 import type { Existing, PostInput, PostOutcome, RemoveOutcome } from "../../discord/feat-post.ts";
+import type { RemindInput, RemindOutcome } from "../../discord/remind.ts";
 import type { TableInput, TableOutcome } from "../../discord/table-post.ts";
 import type { FeatPoster } from "../../discord/rpc.ts";
 import { targetPart } from "./config.ts";
@@ -22,6 +23,9 @@ describe("the bot's RPC", () => {
     expectTypeOf<Parameters<BotService["post"]>[0]>().toEqualTypeOf<PostInput>();
     expectTypeOf<BotTable>().toEqualTypeOf<TableInput>();
     expectTypeOf<BotTableOutcome>().toEqualTypeOf<TableOutcome>();
+    expectTypeOf<BotRemind>().toEqualTypeOf<RemindInput>();
+    expectTypeOf<BotRemindOutcome>().toEqualTypeOf<RemindOutcome>();
+    expectTypeOf<FeatPoster["remind"]>().toEqualTypeOf<BotService["remind"]>();
     expectTypeOf<FeatPoster["postTable"]>().toEqualTypeOf<BotService["postTable"]>();
     expectTypeOf<FeatPoster["post"]>().toEqualTypeOf<BotService["post"]>();
     expectTypeOf<FeatPoster["remove"]>().toEqualTypeOf<BotService["remove"]>();

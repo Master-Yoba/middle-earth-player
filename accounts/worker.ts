@@ -16,11 +16,13 @@ import { livePosts, postToDiscord, removeFromDiscord } from "./routes-post.ts";
 import { deleteBlock, getBlocks, postBlock } from "./routes-blocks.ts";
 import { getPreview, getPublic } from "./routes-lobby.ts";
 import { getProfile, putName } from "./routes-profile.ts";
+import { getRemind, postRemind, putRemind } from "./routes-remind.ts";
 import { askTicket, getRooms } from "./routes-rooms.ts";
 import { getFacts, getFile, getPrevious, putFile } from "./routes-save.ts";
 import { createFromGrant, makeLink, signOut, whoAmI } from "./routes-session.ts";
 import { callback, proceed, signIn } from "./routes-signin.ts";
 import { purgePending } from "./store-pending.ts";
+import { purgeReminders } from "./store-reminders.ts";
 import { purgeRooms } from "./store-rooms.ts";
 import { purgeSafetyCopies } from "./store-saves.ts";
 
@@ -43,6 +45,8 @@ const API: Record<string, Partial<Record<string, Handler>>> = {
   "/save/previous": { GET: getPrevious },
   "/profile": { GET: getProfile },
   "/profile/name": { PUT: putName },
+  "/profile/remind": { GET: getRemind, PUT: putRemind },
+  "/rooms/remind": { POST: postRemind },
   "/rooms": { GET: getRooms },
   "/rooms/public": { GET: getPublic },
   "/rooms/preview": { GET: getPreview },
@@ -103,6 +107,6 @@ export default {
   /** The daily run (wrangler.toml, `triggers`): deletes what expired, so no row or file outlives its time. */
   async scheduled(_event: unknown, env: Env, context: Context): Promise<void> {
     const now = Date.now();
-    context.waitUntil(Promise.all([purgePending(env.DB, now), purgeRates(env.DB, now), purgeRooms(env.DB, now), purgeSafetyCopies(env, now)]));
+    context.waitUntil(Promise.all([purgePending(env.DB, now), purgeRates(env.DB, now), purgeRooms(env.DB, now), purgeReminders(env.DB, now), purgeSafetyCopies(env, now)]));
   },
 };

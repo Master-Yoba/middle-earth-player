@@ -48,6 +48,14 @@ export interface BotTable {
   link: string;
 }
 export type BotTableOutcome = { ok: true; channelId: string; messageId: string } | { ok: false; reason: "not-configured" | "unknown-id" | "unavailable"; message: string };
+/** What the bot needs to send one reminder as a direct message: the Discord id of the player who gets it, the table's scenario, the name of the player who waits and the invite link (discord/remind.ts, `RemindInput`: scripts/accounts/bot-contract.test.ts holds them equal). */
+export interface BotRemind {
+  discordId: string;
+  scenarioId: string;
+  senderName: string;
+  link: string;
+}
+export type BotRemindOutcome = { ok: true } | { ok: false; reason: "unknown-id" | "dms-closed" | "unavailable"; message: string };
 export type BotReportOutcome = { ok: true } | { ok: false; reason: "not-configured" | "unavailable"; message: string };
 export type BotRemoveOutcome = { ok: true } | { ok: false; message: string };
 
@@ -59,6 +67,8 @@ export interface BotService {
   removeMany(posts: BotMessage[]): Promise<{ failed: number }>;
   /** Posts an open public table to the tables channel; `remove` takes the post back. */
   postTable(input: BotTable): Promise<BotTableOutcome>;
+  /** Sends one direct message to a player: who waits at which table, and the link. */
+  remind(input: BotRemind): Promise<BotRemindOutcome>;
   /** Posts a fault report (text and the JSON file) to the reports channel. */
   postReport(input: { summary: string; json: string }): Promise<BotReportOutcome>;
 }

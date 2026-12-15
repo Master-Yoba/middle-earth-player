@@ -510,7 +510,7 @@ The room counts rooms opened, differences, void numbers, refused intents and rep
 
 ### Testing the room
 
-The room's rules run in Node with no Cloudflare runtime (`rooms/*.test.ts`, in `pnpm test`): a harness feeds `step` inputs, freezes each state, models the storage and checks it against the state after each step, plus a seeded random-play test of the invariants and a test of the SQL on `node:sqlite`. The shell runs in workerd (`rooms/workerd/shell.spec.ts`, `pnpm rooms test`, run by the checks job of CI) through `@cloudflare/vitest-plugin`, with a stand-in for `RoomDesk`: sleep between two intents, the alarm, two joins at once and the routes. `wrangler` and the plugin are dev dependencies; the web app's deploy still runs its own pinned Wrangler through `pnpm dlx` (`scripts/webapp/wrangler.ts`).
+The room's rules run in Node with no Cloudflare runtime (`rooms/*.test.ts`, in `pnpm test`): a harness feeds `step` inputs, freezes each state, models the storage and checks it against the state after each step, plus a seeded random-play test of the invariants and a test of the SQL on `node:sqlite`. The shell runs in workerd (`rooms/workerd/shell.spec.ts`, `pnpm rooms test`, run by the checks job of CI) through `@cloudflare/vitest-plugin`, with a stand-in for `RoomDesk`: sleep between two intents, the alarm, two joins at once and the routes. `wrangler` and the plugin are exact dev dependencies, and every deploy script runs that one Wrangler through `pnpm exec` (`scripts/webapp/wrangler.ts`).
 
 ## Online session
 

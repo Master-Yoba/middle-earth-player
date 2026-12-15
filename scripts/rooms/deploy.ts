@@ -8,7 +8,7 @@ import path from "node:path";
 import { flagValue } from "../args.ts";
 import { pnpmCommand } from "../desktop/shell.ts";
 import { runScript, type Log } from "../log.ts";
-import { deployArgs } from "../webapp/wrangler.ts";
+import { deployArgs, wranglerCommand } from "../webapp/wrangler.ts";
 
 const ROOMS = path.resolve(import.meta.dirname, "..", "..", "rooms");
 
@@ -19,7 +19,7 @@ async function main(log: Log): Promise<void> {
   const dryRun = args.includes("--dry-run");
   const env: NodeJS.ProcessEnv = { ...process.env, WRANGLER_SEND_METRICS: "false", CI: "1" };
   if (!dryRun && (!env["CLOUDFLARE_API_TOKEN"] || !env["CLOUDFLARE_ACCOUNT_ID"])) throw new Error("CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not set");
-  const wrangler = ["exec", "wrangler", ...deployArgs(target, dryRun)];
+  const wrangler = wranglerCommand(deployArgs(target, dryRun));
   log.notice(`wrangler ${wrangler.slice(2).join(" ")}`);
   const pnpm = pnpmCommand(wrangler);
   const status = spawnSync(pnpm.command, pnpm.args, { cwd: ROOMS, shell: pnpm.shell, stdio: ["ignore", "inherit", "inherit"], env }).status;

@@ -2,21 +2,22 @@
 // the profile and the list when it shows, and draws only while a player is signed in; a signed-out player is told where to sign in. Nothing is sent before the page shows.
 import { useEffect, useState } from "react";
 import { View } from "react-native";
+import { useRouter } from "expo-router";
 import { useStore } from "zustand";
 
 import type { BlockedPlayer } from "../../account/answers-lobby";
 import { listBlocks, putRemind, readProfile, readRemind, unblockPlayer, type RemindSetting } from "../../account/api";
-import { BodyText, Label, SettingSwitch, Section, TextButton } from "../../kit/chrome";
+import { BodyText, Label, Panel, PrimaryButton, SecondaryButton, SettingSwitch, Section, TextButton } from "../../kit/chrome";
 import { tableSettings } from "../../../ui/table-settings";
 import { useUiScale } from "../../../ui/ui-scale";
 import { SETTINGS_CHAT, SETTINGS_CHAT_DETAIL } from "../chat/words";
 import { NameSheet } from "../sheets";
 import { useOnlineAccount } from "../use-account";
 import { dayLabel } from "../when";
-import { BLOCKED_TITLE, BLOCKS_FAILED, DISPLAY_NAME_ROW, NAME_CHANGE, NO_BLOCKS, NO_NAME_YET, SETTINGS_SIGN_IN, UNBLOCK, blockedOn, unblockHint } from "./words";
+import { BLOCKED_TITLE, BLOCKS_FAILED, DISPLAY_NAME_ROW, NAME_CHANGE, NAME_NOT_LOADED, NO_BLOCKS, NO_NAME_YET, REMIND_NOT_LOADED, SETTINGS_RETRY, SETTINGS_SIGN_IN, SETTINGS_SIGN_IN_BUTTON, UNBLOCK, UNBLOCK_FAILED, blockedOn, unblockHint } from "./words";
 import { REMIND_SETTING, REMIND_SETTING_DETAIL, REMIND_SETTING_FAILED, REMIND_SETTING_NO_DISCORD } from "../remind/words";
 
-type Asked = "asking" | "failed" | "done";
+type Asked = "asking" | "done";
 
 export function OnlineSettingsPage() {
   const s = useUiScale();
@@ -27,6 +28,10 @@ export function OnlineSettingsPage() {
   const [remind, setRemind] = useState<RemindSetting | null>(null);
   const [remindFailed, setRemindFailed] = useState(false);
   const [asked, setAsked] = useState<Asked>("asking");
+  // What did not load, each on its own: the profile, the blocked list and the reminder setting.
+  const [lost, setLost] = useState({ name: false, blocks: false, remind: false });
+  const [unblockFailed, setUnblockFailed] = useState(false);
+  const router = useRouter();
   const [sheet, setSheet] = useState(false);
   const [round, setRound] = useState(0);
   const [today] = useState(() => Date.now());
@@ -40,7 +45,8 @@ export function OnlineSettingsPage() {
       if (profile.ok) setName(profile.value.displayName);
       if (list.ok) setBlocks(list.value);
       if (setting.ok) setRemind(setting.value);
-      setAsked(profile.ok && list.ok && setting.ok ? "done" : "failed");
+      setLost({ name: !profile.ok, blocks: !list.ok, remind: !setting.ok });
+      setAsked("done");
     });
     return () => {
       current = false;
@@ -49,8 +55,8 @@ export function OnlineSettingsPage() {
 
   async function unblock(player: BlockedPlayer): Promise<void> {
     const done = await unblockPlayer(io, player.publicId);
+    setUnblockFailed(!done.ok);
     if (done.ok) setBlocks((now) => now.filter((each) => each.publicId !== player.publicId));
-    else setAsked("failed");
   }
 
   // The switch is kept on the account server: it shows the new value at once and goes back when the server does not take it.
@@ -72,16 +78,26 @@ export function OnlineSettingsPage() {
         <BodyText tone="muted" testID="app-settings-online-signed-out">
           {SETTINGS_SIGN_IN}
         </BodyText>
+        <View className="mt-2 items-start">
+          <PrimaryButton testID="app-settings-online-sign-in" label={SETTINGS_SIGN_IN_BUTTON} onPress={() => router.push({ pathname: "/settings/[category]", params: { category: "saves" } })} />
+        </View>
       </View>
     );
   }
   return (
     <View testID="app-settings-page-online" style={{ gap: 4 * s }}>
       <Section title={DISPLAY_NAME_ROW} />
-      <View className="flex-row items-center justify-between gap-3">
-        <BodyText testID="app-settings-online-name">{name ?? NO_NAME_YET}</BodyText>
-        <TextButton testID="app-settings-online-change" label={NAME_CHANGE} tone="accent" onPress={() => setSheet(true)} />
-      </View>
+      <Panel className="flex-row items-center justify-between gap-3">
+        <BodyText testID="app-settings-online-name" tone={lost.name ? "muted" : undefined}>
+          {lost.name ? NAME_NOT_LOADED : (name ?? NO_NAME_YET)}
+        </BodyText>
+        <SecondaryButton tight testID="app-settings-online-change" label={NAME_CHANGE} onPress={() => setSheet(true)} />
+      </Panel>
+      {lost.remind ? (
+        <Label tone="danger" testID="app-settings-online-remind-lost">
+          {REMIND_NOT_LOADED}
+        </Label>
+      ) : null}
       {remind !== null ? (
         <>
           <SettingSwitch
@@ -102,20 +118,26 @@ export function OnlineSettingsPage() {
       ) : null}
       <SettingSwitch roomy testID="app-settings-online-chat" label={SETTINGS_CHAT} detail={SETTINGS_CHAT_DETAIL} value={!chatOff} onChange={(on) => tableSettings.getState().update({ chatOff: !on })} />
       <Section title={BLOCKED_TITLE} />
-      {asked === "failed" ? (
+      {lost.blocks ? (
         <Label tone="danger" testID="app-settings-online-failed">
           {BLOCKS_FAILED}
         </Label>
       ) : null}
-      {asked === "done" && blocks.length === 0 ? <Label testID="app-settings-online-none">{NO_BLOCKS}</Label> : null}
+      {unblockFailed ? (
+        <Label tone="danger" testID="app-settings-online-unblock-failed">
+          {UNBLOCK_FAILED}
+        </Label>
+      ) : null}
+      {lost.name || lost.blocks || lost.remind ? <TextButton testID="app-settings-online-retry" label={SETTINGS_RETRY} tone="accent" onPress={() => setRound((now) => now + 1)} /> : null}
+      {asked === "done" && !lost.blocks && blocks.length === 0 ? <Label testID="app-settings-online-none">{NO_BLOCKS}</Label> : null}
       {blocks.map((player) => (
-        <View key={player.publicId} testID={`app-settings-online-block-${player.publicId}`} className="min-h-touch flex-row items-center justify-between gap-3">
+        <Panel key={player.publicId} testID={`app-settings-online-block-${player.publicId}`} className="min-h-touch flex-row items-center justify-between gap-3">
           <View className="min-w-0 flex-1">
             <BodyText>{player.displayName ?? NO_NAME_YET}</BodyText>
             <Label>{blockedOn(dayLabel(player.blockedAt, today))}</Label>
           </View>
-          <TextButton testID={`app-settings-online-unblock-${player.publicId}`} label={UNBLOCK} tone="accent" accessibilityHint={unblockHint(player.displayName ?? NO_NAME_YET)} onPress={() => void unblock(player)} />
-        </View>
+          <SecondaryButton tight testID={`app-settings-online-unblock-${player.publicId}`} label={UNBLOCK} accessibilityHint={unblockHint(player.displayName ?? NO_NAME_YET)} onPress={() => void unblock(player)} />
+        </Panel>
       ))}
       <NameSheet
         visible={sheet}

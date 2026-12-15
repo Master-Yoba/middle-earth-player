@@ -32,6 +32,8 @@ export interface OnlineSnapshot {
   notice: string | null;
   /** The table has a difference, a void number or a stop a player can report (`faultReport`). */
   reportable: boolean;
+  /** Why the account server refused the ticket for good (signed out, no display name, too many tables), as `block` was told; null while the table can connect. */
+  blocked: string | null;
 }
 
 export interface StoreDeps {
@@ -66,6 +68,8 @@ export interface OnlineStore {
   background(): void;
   /** The app is back: connects again at once and resumes. */
   foreground(): void;
+  /** A ticket was refused for a reason a new try will not change: the store stops connecting and says `reason`. A later `start` clears it. */
+  block(reason: string): void;
   /** The fault report of the table, or null when there is none to report. It is built when asked, never held. */
   report(): FaultReport | null;
   readonly session: Session;
@@ -85,6 +89,7 @@ export function createOnlineStore(deps: StoreDeps): OnlineStore {
   let notice: string | null = null;
   let running = false;
   let away = false;
+  let blocked: string | null = null;
 
   function read(session: Session, previous: OnlineSnapshot | null): OnlineSnapshot {
     const status = statusOf(session);
@@ -99,6 +104,7 @@ export function createOnlineStore(deps: StoreDeps): OnlineStore {
       presence: previous && samePresence(previous.presence, presenceOf(session.room)) ? previous.presence : presenceOf(session.room),
       notice,
       reportable: isFault(session),
+      blocked,
     };
     const same = previous !== null && (Object.keys(next) as (keyof OnlineSnapshot)[]).every((key) => next[key] === previous[key]);
     return same ? previous : next;
@@ -117,13 +123,15 @@ export function createOnlineStore(deps: StoreDeps): OnlineStore {
       else if (effect.type === "notice") notice = effect.text;
       else deps.onShow?.(effect.state, effect.moves);
     },
-    onSession: (session) => {
-      const next = read(session, snapshot);
-      if (next === snapshot) return;
-      snapshot = next;
-      for (const listener of [...listeners]) listener();
-    },
+    onSession: (session) => publish(session),
   });
+
+  function publish(session: Session): void {
+    const next = read(session, snapshot);
+    if (next === snapshot) return;
+    snapshot = next;
+    for (const listener of [...listeners]) listener();
+  }
 
   let snapshot: OnlineSnapshot = read(link.session, null);
   const selectors = new WeakMap<(snapshot: OnlineSnapshot) => unknown, { subscribe: (listener: () => void) => () => void; getSnapshot: () => unknown }>();
@@ -150,7 +158,18 @@ export function createOnlineStore(deps: StoreDeps): OnlineStore {
       if (running) return;
       running = true;
       away = false;
+      if (blocked !== null) {
+        blocked = null;
+        publish(link.session);
+      }
       link.start();
+    },
+    block(reason) {
+      blocked = reason;
+      running = false;
+      away = false;
+      link.stop();
+      publish(link.session);
     },
     stop() {
       running = false;

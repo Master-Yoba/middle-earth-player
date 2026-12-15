@@ -64,5 +64,5 @@ export function deleteOnlineGame<TRun>(user: UserDb<TRun>, roomCode: string): vo
 /** Deletes the games whose room the account server no longer lists (`GET /rooms`): their rooms are gone. */
 export function deleteOnlineGamesNotIn<TRun>(user: UserDb<TRun>, liveCodes: readonly string[]): void {
   if (liveCodes.length === 0) user.delete(onlineGames).run();
-  else user.delete(onlineGames).where(notInArray(onlineGames.roomCode, liveCodes)).run();
+  else user.delete(onlineGames).where(notInArray(onlineGames.roomCode, [...liveCodes])).run();
 }

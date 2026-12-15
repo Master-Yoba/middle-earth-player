@@ -1,0 +1,101 @@
+// An online table's wiring (docs/architecture.md, Online session, The store): the store of `src/campaign/online/store`, given the account server's ticket for each connect, the table of `user.db` for the copy and
+// the app's foreground. The screens ask for a table here and subscribe to the store it returns; nothing here is drawn. While online play is not live no store is made, no copy is read and nothing is written.
+import type { BaseSQLiteDatabase } from "drizzle-orm/sqlite-core";
+
+import { closeStore, createOnlineStore, holdStore, openSession, statusOf, type OnlineStore, type Session, type SessionConfig } from "../../campaign/online";
+import type { Refusal, TicketFor } from "../account/api";
+import { onlinePlayLive } from "../account/host";
+import type { AccountIo } from "../account/io";
+import { deleteOnlineGame, readOnlineGame, setOnlineState, writeOnlineGame, type OnlineState, type OtherPlayer } from "../data/online-games";
+import { followAppState } from "./lifecycle";
+import { webSocketOpener, type SocketConstructor } from "./socket";
+
+type UserDb = BaseSQLiteDatabase<"sync", unknown>;
+
+/** The refusals a new ticket will not change: a signed-out player, a player with no display name, the limit of open tables, or a client the server does not allow. */
+const FOR_GOOD: ReadonlySet<string> = new Set(["unauthorized", "no_name", "room_limit", "forbidden", "bad_request"]);
+
+export type TableArgs = {
+  user: UserDb;
+  io: AccountIo;
+  /** What the session is built with (the briefing's code, section 9): the engine's context, the opening, the stamp. A host's carries `openSpec`. */
+  config: SessionConfig;
+  /** The room's code: the table of a game already open on this device, or of an invite. Null for a host who opens a room: the room gives the code with its first answer. */
+  code: string | null;
+  /** The key the store is held by; the room code when there is one. A host's first table is held by `key` until the room answers. */
+  key?: string;
+  /** Seams for the tests. */
+  live?: boolean;
+  socket?: SocketConstructor;
+  host?: string;
+};
+
+const stateOf = (session: Session): OnlineState => {
+  const status = statusOf(session);
+  if (status.kind === "stopped") return "stopped";
+  if (status.kind === "over") return "over";
+  return session.deal === null ? "lobby" : "playing";
+};
+
+function otherOf(session: Session): OtherPlayer {
+  const other = session.room?.seats.find((seat) => seat.seat !== session.seat);
+  return other ? { publicId: other.publicId, displayName: other.displayName } : null;
+}
+
+/** The ticket each connect needs: a host's first socket opens the room, every other joins it by its code. */
+const requestOf = (code: string | null, session: () => Session): TicketFor => {
+  const room = session().room?.code ?? code;
+  return room === null ? { purpose: "open" } : { purpose: "join", room };
+};
+
+/**
+ * The store of an online table, made once for its key and handed back on every later ask (a screen shown again by React Activity gets the same one). It opens from the copy this device holds for `code` when there
+ * is one. The store is not started: the screen starts it, once. Null while online play is not live.
+ */
+export function openTable(args: TableArgs): OnlineStore | null {
+  if (!onlinePlayLive(args.live)) return null;
+  const key = args.code ?? args.key ?? "new";
+  return holdStore(key, () => makeStore(args));
+}
+
+function makeStore(args: TableArgs): OnlineStore {
+  const held = args.code === null ? null : readOnlineGame(args.user, args.code);
+  const opened = openSession(args.config, held?.copy);
+  const ref: { store: OnlineStore | null } = { store: null };
+  const session = (): Session => ref.store?.session ?? opened.session;
+  const store = createOnlineStore({
+    session: opened.session,
+    openSocket: webSocketOpener({
+      io: args.io,
+      request: () => requestOf(args.code, session),
+      onRefusal: (refusal: Refusal) => {
+        if (FOR_GOOD.has(refusal.reason)) ref.store?.block(refusal.reason);
+      },
+      live: true,
+      ...(args.socket ? { socket: args.socket } : {}),
+      ...(args.host ? { host: args.host } : {}),
+    }),
+    saveCopy: (copy) => {
+      const now = session();
+      writeOnlineGame(args.user, copy, { scenarioId: now.room?.scenarioId ?? "", other: otherOf(now), state: stateOf(now) });
+    },
+  });
+  ref.store = store;
+  // The row's state follows the table: over and stopped are written when they come, though no entry came with them.
+  let last: OnlineState = stateOf(opened.session);
+  store.subscribe(() => {
+    const now = stateOf(store.session);
+    if (now === last) return;
+    last = now;
+    const code = store.session.room?.code;
+    if (code && (now === "over" || now === "stopped")) setOnlineState(args.user, code, now, otherOf(store.session));
+  });
+  followAppState();
+  return store;
+}
+
+/** The game is done on this device: its run was written, or the room is gone. The store stops and the copy is deleted. */
+export function finishTable(user: UserDb, code: string): void {
+  closeStore(code);
+  deleteOnlineGame(user, code);
+}

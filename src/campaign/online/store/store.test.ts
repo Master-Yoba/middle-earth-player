@@ -190,6 +190,26 @@ describe("the snapshot", () => {
   });
 });
 
+describe("a ticket that is refused for good", () => {
+  it("stops connecting, says why in the snapshot, and connects again when started again", async () => {
+    const r = rig();
+    r.store.start();
+    await r.advance(0);
+    const calls: number[] = [];
+    r.store.subscribe(() => calls.push(1));
+    r.store.block("no_name");
+    expect(r.store.getSnapshot().blocked).toBe("no_name");
+    expect(r.store.running).toBe(false);
+    expect(calls.length).toBeGreaterThan(0);
+    await r.advance(120_000);
+    expect(r.sockets).toHaveLength(1);
+    r.store.start();
+    expect(r.store.getSnapshot().blocked).toBeNull();
+    await r.advance(0);
+    expect(r.sockets).toHaveLength(2);
+  });
+});
+
 describe("the copy and the replay", () => {
   async function played() {
     const net = kit.net();

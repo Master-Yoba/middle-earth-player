@@ -367,6 +367,7 @@ export function TableView({ session, store, clock, nav, intents, online }: { ses
                 onEmptyTap={choice.onEmptyTap}
                 fan={choice.fan}
                 onPreview={online?.hold ? (id) => (online.hold?.(id) ? undefined : onPreview(id)) : onPreview}
+                onShow={onPreview}
                 onDrop={choice.onDrop}
               />
             ) : null}

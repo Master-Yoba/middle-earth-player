@@ -13,7 +13,7 @@ import { cardSpeech } from "../words/card-speech.ts";
 import { lookIdsOf, lookWordOf } from "../words/look-strip.ts";
 import { beatIds } from "../store/beat-store.ts";
 import { handHidden, NO_HIGHLIGHT } from "../store/peek.ts";
-import { readerActionsOf, subscribeReaderActions, type ReaderActions } from "../store/reader-actions.ts";
+import { readerActionsOf, runReaderAction, subscribeReaderActions, type ReaderActions } from "../store/reader-actions.ts";
 import { useReaderGateEnd } from "../spotlight/reader-gate.ts";
 import { useReaderRevealEnd } from "../motion/reveal-hold.ts";
 import { tableVisibility } from "../choice/panel-visibility.ts";
@@ -26,7 +26,7 @@ import { useUiScale } from "../../ui/ui-scale.ts";
 import { useTableTokens } from "../../ui/use-table-tokens.ts";
 import { Text } from "../../ui/text.tsx";
 
-type ReaderProps = Pick<TableCanvasProps, "store" | "width" | "height" | "bottomInset" | "nameOf" | "inactive" | "facts" | "info" | "beats" | "onTap" | "onPreview" | "highlight"> & { readerSeed: ReaderSeed };
+type ReaderProps = Pick<TableCanvasProps, "store" | "width" | "height" | "bottomInset" | "nameOf" | "inactive" | "facts" | "info" | "beats" | "onTap" | "onPreview" | "onShow" | "highlight"> & { readerSeed: ReaderSeed };
 
 const SHOW_CARD: readonly { name: string; label: string }[] = [{ name: "show", label: "Show card" }];
 // The hint of a card the open pick does not ask about.
@@ -84,7 +84,7 @@ function ReaderButton({ id, testID, label, hint, picked, glows, dimmed, muted, f
   );
 }
 
-function Item({ item, place, game, seat, deps, onTap, onPreview, extra }: { item: ReaderItem; place: number; game: ScenarioState; seat: number; deps: CardSpeechDeps; extra: ReaderActions } & Pick<ReaderProps, "onTap" | "onPreview">) {
+function Item({ item, place, game, seat, deps, onTap, onPreview, onShow, extra }: { item: ReaderItem; place: number; game: ScenarioState; seat: number; deps: CardSpeechDeps; extra: ReaderActions } & Pick<ReaderProps, "onTap" | "onPreview" | "onShow">) {
   const highlight = deps.highlight;
   if (item.kind === "text") return <Text className="text-label text-bone">{item.text}</Text>;
   if (item.kind === "pile") {
@@ -124,16 +124,13 @@ function Item({ item, place, game, seat, deps, onTap, onPreview, extra }: { item
       muted={highlight.muted.has(item.id)}
       faint={faceDown}
       actions={faceDown && more.length === 0 ? null : [...(faceDown ? [] : SHOW_CARD), ...more]}
-      onAction={(name) => {
-        if (name === "show") onPreview(item.id);
-        else extra.run(item.id, name);
-      }}
+      onAction={(name) => runReaderAction(name, item.id, onShow ?? onPreview, extra)}
       onTap={onTap}
     />
   );
 }
 
-export function ReaderTable({ store, width, height, bottomInset, nameOf, inactive, facts, info, beats, onTap, onPreview, highlight: marked, readerSeed }: ReaderProps) {
+export function ReaderTable({ store, width, height, bottomInset, nameOf, inactive, facts, info, beats, onTap, onPreview, onShow, highlight: marked, readerSeed }: ReaderProps) {
   const s = useUiScale();
   // No canvas plays the spotlight here, so the gate of an attack ends at once.
   useReaderGateEnd(store);
@@ -170,7 +167,7 @@ export function ReaderTable({ store, width, height, bottomInset, nameOf, inactiv
             </Text>
           ) : null}
           {section.items.map((item, index) => (
-            <Item key={item.kind === "text" ? `text:${index}` : item.id} item={item} place={section.items.slice(0, index).filter((before) => before.kind === "card").length} game={game} seat={seat} deps={deps} onTap={onTap} onPreview={onPreview} extra={extra} />
+            <Item key={item.kind === "text" ? `text:${index}` : item.id} item={item} place={section.items.slice(0, index).filter((before) => before.kind === "card").length} game={game} seat={seat} deps={deps} onTap={onTap} onPreview={onPreview} onShow={onShow} extra={extra} />
           ))}
         </View>
       ))}

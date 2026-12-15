@@ -94,6 +94,8 @@ export type TableCanvasProps = {
   onEmptyTap?: () => void;
   // A long press on a face-up card: the screen shows it large over the table.
   onPreview: (cardId: string) => void;
+  // The screen reader's "Show card" (an online table's long press opens the card menu, so it passes the plain preview here; unset, it is onPreview).
+  onShow?: (cardId: string) => void;
   // A drag ended on one of the selected card's drop targets (a key from targetKey). The screen picks; it does not send.
   onDrop: (cardId: string, target: string) => void;
 };

@@ -36,3 +36,9 @@ export function subscribeReaderActions(store: TableStore, listener: () => void):
   now.listeners.add(listener);
   return () => void now.listeners.delete(listener);
 }
+
+/** What a reader's action on a card does: "show" opens the card large through `show` (never an online table's card menu, which a long press opens), any other name is one the layer registered. */
+export function runReaderAction(name: string, cardId: string, show: (cardId: string) => void, extra: ReaderActions): void {
+  if (name === "show") show(cardId);
+  else extra.run(cardId, name);
+}

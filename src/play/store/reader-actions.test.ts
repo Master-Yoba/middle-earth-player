@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { publishReaderActions, readerActionsOf, subscribeReaderActions } from "./reader-actions";
+import { publishReaderActions, readerActionsOf, runReaderAction, subscribeReaderActions } from "./reader-actions";
 import { twoHanded } from "./seat-fixture";
 import { createTableStore } from "./store";
 
@@ -31,5 +31,15 @@ describe("the screen reader's actions on a card", () => {
     off();
     publishReaderActions(a, null);
     expect(calls).toBe(2);
+  });
+});
+
+describe("running a reader's action", () => {
+  it("opens the card for Show card and leaves the registered actions to the layer", () => {
+    const calls: string[] = [];
+    const extra = { of: () => [], run: (id: string, name: string) => void calls.push(`run ${id}:${name}`) };
+    runReaderAction("show", "i1", (id) => void calls.push(`show ${id}`), extra);
+    runReaderAction("point", "i1", (id) => void calls.push(`show ${id}`), extra);
+    expect(calls).toEqual(["show i1", "run i1:point"]);
   });
 });

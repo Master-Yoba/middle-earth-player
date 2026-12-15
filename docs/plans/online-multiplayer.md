@@ -57,7 +57,7 @@ On these four points the user agreed another rule on 2026-12-13, and the code or
 
 Numbers and rules the agent proposed. The user agreed the 4 KB intent, the log limit, the room's lifetime and the undo rule; the others stand until the user changes them.
 
-- **Limits of a room.** One intent 4 KB, twenty a second. One batch of automatic answers 32 KB. One deck 16 KB. One chat message 500 characters, five in ten seconds. One live signal 256 bytes, fifteen a second. One state copy 128 KB. 5,000 entries in a log (section 4 measures it). Deletion after 30 days with no move.
+- **Limits of a room.** One intent 4 KB, twenty a second. One batch of automatic answers 32 KB. One deck 16 KB. One chat message 500 characters, five in ten seconds. One live signal 256 bytes, fifteen a second. One state copy 128 KB. 5,000 entries in a log (the longest golden has 1,723; "What the plan rests on"). Deletion after 30 days with no move.
 - **Limits of an account.** Five open rooms, twenty opened in a day, ten wrong room codes in ten minutes.
 - **Undo.** A player takes back only their own last intent, only when it showed nothing hidden, and only before the other player has moved.
 - **Resign.** Online, Resign needs the other player's OK. A player who wants out alone leaves (section 15).
@@ -74,6 +74,8 @@ Numbers and rules the agent proposed. The user agreed the 4 KB intent, the log l
 Measured on a development machine with a scratch script, on golden games and the `duo` and `sea-duo` fixtures:
 
 - A golden game of 145 intents replays in about 250 ms, 1.7 ms an intent. One `reduce` call has a median of 0.4 to 5 ms and a 95th percentile of 4 to 14 ms.
+- Game length, read from the golden files (no game played): 1,148 goldens; entries are intents. Median 90, 95th percentile 411, 99th 814, longest 1,723 (`the-ruins-of-belegost`, two-handed, 41,574 bytes of intents as JSON, about 24 bytes an intent). One seat: median 60, longest 698. Two seats: median 132, 95th percentile 560, longest 1,723. 5,000 entries is 2.9 times the longest golden. The seeded random games of the encounter smoke (8 scenarios, 24 games each, step bound raised) ended at 769 intents at most for two hands, and 321 for one.
+- State copy and digest, measured on 38 tables (20 golden final states across scenario families and 18 mid-game and final states of seeded random two-handed games): `storedState` as JSON is 10.0 KB at least, 28.4 KB median, 36.8 KB at most; gzip 1.5, 2.6 and 3.3 KB. 128 KB holds with a margin of 3.5 times. `onlineDigest` takes a median of 0.31 ms and a 95th percentile of 0.40 ms in Node 22 on a 4-core 2.3 GHz Xeon. In Chromium 158 (V8) on the same machine it takes 0.4 ms at no throttle, 1.8 ms at 4x CPU throttle and 2.3 ms at 6x (95th percentile 3.3 and 3.7 ms). The throttle is a stand-in for a phone, not a phone, and Hermes is not measured.
 - One intent is 30 to 200 bytes of JSON. A table state without its undo history is 25 to 40 KB, 2 to 3 KB compressed.
 
 Read in the code:
@@ -86,14 +88,23 @@ Read in the code:
 - `src/rules` sorts with `localeCompare` in many places, some of them on card titles. Its result can differ between JavaScript engines.
 - An Undo cuts the last intent and its check from the saved log (`dropLastIntent`, `src/campaign/replay.ts`).
 - The account server reads the session token only from the `Authorization` header (`accounts/auth.ts`), which a browser cannot set on a WebSocket. Its sign-in returns to one fixed address. Deleting an account deletes its rows.
-- The app registers a URL scheme and no web link (`app.json`). The repository has no tool that runs a Durable Object, and it is one package on Vitest 5; `@cloudflare/vitest-pool-workers` asks for Vitest 4.
+- The app registers a URL scheme and no web link (`app.json`). The repository has no tool that runs a Durable Object, and it is one package on Vitest 5; `@cloudflare/vitest-pool-workers` asks for Vitest 4; its successor `@cloudflare/vitest-plugin` 1.11.3 takes `^4.1.0 || ^5.0.0` (https://www.npmjs.com/package/@cloudflare/vitest-plugin).
 - The account server calls the bot through an RPC entrypoint on a service binding (`discord/rpc.ts`), with no shared secret, and counts requests in its `rates` table (`accounts/rates.ts`). `discord/` shares one leaf folder of `src/` under a lint zone.
+
+Tried in `wrangler dev` 4.173.1 (local workerd, no account, loopback; a local result, not a deployed one), a throwaway Worker with a SQLite Durable Object, a second Worker as an RPC entrypoint on a service binding and an Analytics Engine binding:
+
+- The Hibernation API works: `ctx.acceptWebSocket`, `webSocketMessage`, and `serializeAttachment` with `{seat, publicId}` read back with `deserializeAttachment` after the object hibernated. The object hibernated after about 10 s idle (its in-memory field reset, the sockets stayed open). The largest attachment accepted is 16,384 bytes in all; larger throws.
+- `setWebSocketAutoResponse("ping", "pong")` answered 6 of 6 pings. An object that received only pings for 21 s still hibernated, so a ping neither wakes it nor keeps it awake.
+- An RPC call from the object to a `WorkerEntrypoint` of a second Worker over a service binding works. While the object awaited a 400 ms RPC call, another socket's message ran and its RPC call started and ended before the first returned: a second join is not held back by the first. The room's code must treat each message as interleaved at every `await`.
+- SQLite in the object survived the hibernation and a restart of the dev process with `--persist-to`. Analytics Engine `writeDataPoint` ran without error in local dev; local dev stores no data point to read back.
+- Loopback round trip, one socket to the object to a second socket, 200 bytes, 500 messages: median 0.73 ms, 95th percentile 0.99 ms. The first message after hibernation took 4.9 ms against 1.8 ms warm. These are not network measures.
 
 Read online, 2026-12-12 and 2026-12-13:
 
 - DragnCards holds a room's state in one server process and sends all of it to every client; it protects no hidden card and enforces no rule (https://github.com/seastan/dragncards).
 - The tables that enforce rules for a competitive game (Jinteki.net, XMage, the Throneteki family) run the engine on the server and send each player a view. A cooperative game does not need that.
 - A Durable Object can hibernate with its WebSockets open and costs nothing while it sleeps; an incoming message counts as a twentieth of a request (https://developers.cloudflare.com/durable-objects/platform/pricing/). For about 100 players at once the estimate is 0 to 5 dollars a month.
+- A socket attachment holds at most 16,384 bytes serialized (https://developers.cloudflare.com/durable-objects/best-practices/websockets/). Workers Analytics Engine is on the Workers Free plan with 100,000 data points written and 10,000 queries a day (https://developers.cloudflare.com/analytics/analytics-engine/pricing/); a call takes up to 20 blobs, 20 doubles and one index of 96 bytes, and the blobs of a data point total at most 16 KB (https://developers.cloudflare.com/analytics/analytics-engine/limits/). Data is kept three months. A forced code update disconnects the WebSockets of an active object; those accepted with the Hibernation API stay connected after the object hibernates and adopts new code (same websockets page). The Durable Objects free plan has SQLite storage only and 100,000 requests a day (https://developers.cloudflare.com/durable-objects/platform/pricing/). The documents give no limit for the sockets of one object ("thousands of clients per instance").
 - A hibernated object loses what it held in memory. An automatic answer to a ping does not wake it (https://developers.cloudflare.com/durable-objects/api/websockets). A code update resets an active object after a delay (https://developers.cloudflare.com/durable-objects/deployments/durable-objects-code-updates/).
 - A Durable Object lives in one place, and a request from far away is forwarded to it (https://developers.cloudflare.com/durable-objects/reference/data-location/).
 - The UK Online Safety Act puts duties on a user-to-user service of any size, an illegal content risk assessment among them; Ofcom names "the smallest community forum" (https://www.ofcom.org.uk/online-safety/illegal-and-harmful-content/helping-small-services-navigate-the-online-safety-act).
@@ -107,14 +118,14 @@ Read online, 2026-12-12 and 2026-12-13:
 
 ## Not verified
 
-- The time from a tap on one device to the move on the other, through a Durable Object. Section 4 measures it.
+- The time from a tap on one device to the move on the other, through a Durable Object. Section 4 measures it; only the local loopback is measured.
 - The most WebSockets one Durable Object holds. It bounds the spectators and a lobby chat.
-- Whether an active object's WebSockets close when a code update resets it. The clients connect again either way (section 7, Presence).
-- The size a socket's attachment can have, and whether Workers Analytics Engine is in the project's Cloudflare plan. Section 4 confirms both.
-- How the shell's tests run in workerd while the pool asks for an older Vitest (section 7, Tests).
+- Whether an active object's WebSockets close when a code update resets it: the documents say they do; not tried. The clients connect again either way (section 7, Presence).
+- Workers Analytics Engine on the project's own account: the documents list it on the free plan; the deployed Worker confirms it.
+- How the shell's tests run in workerd through `@cloudflare/vitest-plugin`, which takes Vitest 5 (section 7, Tests). Not run.
 - How CI runs Hermes outside a phone.
 - Which duties of the two laws bind this service, read against their texts. Section 11 does it.
-- Whether `expo-updates` works in the unsigned iOS build. Section 4 checks it before section 5 is built. An iOS web link that opens the app needs an entitlement a free Apple ID may not have, so section 9 plans without it.
+- Whether `expo-updates` works in the unsigned iOS build. No document or forum thread names it; section 4 checks it on a device before section 5 is built. An iOS web link that opens the app needs an entitlement a free Apple ID may not have, so section 9 plans without it.
 - When Discord lets a bot send a member a direct message.
 - The cost of the live signals of section 12. They keep a room awake; the estimate is 0.006 dollars for each room-hour past about 870 room-hours a month.
 
@@ -157,13 +168,13 @@ Exit: the new tests pass, and every golden and fixture is unchanged.
 
 Not built. A throwaway relay on a Durable Object and a scratch page that sends a message and shows it on a second device.
 
-- The time from a tap on one device to the message on the other: phone to browser, both in one region, and across two regions. It is also how long a move that shows a hidden card waits.
-- The time to wake a hibernated object.
-- If two players in one region wait more than about 200 ms, the same messages through a Node WebSocket server on a small VM.
-- The cost of the online digest for each intent on a phone, and the size of a state copy.
-- The length of long games: the longest golden and a long two-handed game, in log entries. The log limit is set from it.
-- The platform parts the room leans on, each read in the current documents and tried in the prototype: the WebSocket Hibernation API with a socket attachment, the automatic ping answer, an RPC entrypoint called from a Durable Object, and Workers Analytics Engine.
-- Whether `expo-updates` applies an update in the unsigned iOS build that SideStore signs. If it does not, the user decides how iOS plays before section 5 is built.
+- The time from a tap on one device to the message on the other: phone to browser, both in one region, and across two regions. It is also how long a move that shows a hidden card waits. Not measured: needs a deployed Worker and real devices. Local loopback only ("What the plan rests on").
+- The time to wake a hibernated object. Not measured: needs a deployed Worker. Local: 4.9 ms against 1.8 ms warm.
+- If two players in one region wait more than about 200 ms, the same messages through a Node WebSocket server on a small VM. Not measured: needs the deployed numbers first, then a VM.
+- The cost of the online digest for each intent on a phone, and the size of a state copy. Measured in Node and in throttled Chromium, and the state copy; not measured: needs a phone (Hermes).
+- The length of long games: the longest golden and a long two-handed game, in log entries. The log limit is set from it. Measured; the 5,000 limit stands.
+- The platform parts the room leans on, each read in the current documents and tried in the prototype: the WebSocket Hibernation API with a socket attachment, the automatic ping answer, an RPC entrypoint called from a Durable Object, and Workers Analytics Engine. All four tried in local dev and read in the documents; not tried on a deployed Worker (the free-plan Analytics Engine and an account's own settings need the account).
+- Whether `expo-updates` applies an update in the unsigned iOS build that SideStore signs. If it does not, the user decides how iOS plays before section 5 is built. Not measured: needs an iOS build signed by SideStore.
 
 Exit: the numbers are in the commit body (`Measure:`), and the host, the digest, the limits and the iOS update are confirmed or changed here. The prototype is not committed.
 

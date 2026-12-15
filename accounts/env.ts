@@ -39,6 +39,15 @@ export interface BotShare {
 export type BotPostOutcome =
   | { ok: true; replaced: boolean; guildId: string; channelId: string; messageId: string }
   | { ok: false; reason: "not-member" | "channel-unset" | "unknown-id" | "unavailable"; message: string };
+/** What the bot needs to post an open public table: ids, the host's display name and the invite link (discord/table-post.ts, `TableInput`: scripts/accounts/bot-contract.test.ts holds them equal). */
+export interface BotTable {
+  scenarioId: string;
+  difficulty: string | null;
+  hostName: string;
+  spectators: boolean;
+  link: string;
+}
+export type BotTableOutcome = { ok: true; channelId: string; messageId: string } | { ok: false; reason: "not-configured" | "unknown-id" | "unavailable"; message: string };
 export type BotReportOutcome = { ok: true } | { ok: false; reason: "not-configured" | "unavailable"; message: string };
 export type BotRemoveOutcome = { ok: true } | { ok: false; message: string };
 
@@ -48,6 +57,8 @@ export interface BotService {
   remove(post: BotMessage): Promise<BotRemoveOutcome>;
   /** Deletes each message and says how many it could not. */
   removeMany(posts: BotMessage[]): Promise<{ failed: number }>;
+  /** Posts an open public table to the tables channel; `remove` takes the post back. */
+  postTable(input: BotTable): Promise<BotTableOutcome>;
   /** Posts a fault report (text and the JSON file) to the reports channel. */
   postReport(input: { summary: string; json: string }): Promise<BotReportOutcome>;
 }

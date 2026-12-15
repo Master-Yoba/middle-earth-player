@@ -22,6 +22,8 @@ export interface Env {
   GUILD_ID?: string;
   /** The channel (`#feats`) the bot posts the players' feat cards in; unset, it refuses a post (docs/discord-issues.md, Feats). */
   FEATS_CHANNEL_ID?: string;
+  /** The channel (`#tables`) the bot posts open public tables in; unset, a table is not posted. */
+  TABLES_CHANNEL_ID?: string;
   /** The channel that gets the fault reports of online tables; unset, a report is not posted. */
   FAULT_REPORTS_CHANNEL_ID?: string;
   /** The account server's address (a variable in wrangler.toml), where `/feats` reads a member's feats; unset, `/feats` says it is not set up. */

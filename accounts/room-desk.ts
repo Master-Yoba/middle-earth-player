@@ -9,6 +9,7 @@ import { countRequest, readCount } from "./rates.ts";
 import { accountOfPublicId, readProfile } from "./store-profiles.ts";
 import { deleteRoom, readRoomWrite, writeRoom, type WriteOutcome } from "./store-rooms.ts";
 import { reportText } from "./report-text.ts";
+import { dropPost, syncPost } from "./table-post.ts";
 import { spendTicket, type TicketPurpose } from "./store-tickets.ts";
 
 export type Redeemed = { ok: true; publicId: string; displayName: string; purpose: TicketPurpose; room: string | null } | { ok: false; reason: "invalid" };
@@ -60,17 +61,23 @@ export class RoomDesk extends WorkerEntrypoint<Env> {
 
   /**
    * Writes the whole row of a room: its code, state (`open`, `full`, `playing` or `closed`), seats (public ids, the host's first; one or two), whether it is public, scenario id, difficulty (or null) and whether
-   * the host is connected. It creates the row or replaces it and its seats. Refused with `bad_row`, `unknown_player` (a public id no account holds), `too_many_rooms` (the host hosts five tables that are not closed;
+   * the host is connected, the host's heroes and starting threat, the table options, the engine version and whether the bot announces the table. It creates the row or replaces it and its seats. Refused with `bad_row`, `unknown_player` (a public id no account holds), `too_many_rooms` (the host hosts five tables that are not closed;
    * only a first write is counted) or `host_changed` (the first seat of a room is not another player's later).
    */
   async writeRoom(row: unknown): Promise<WriteOutcome> {
     const checked = readRoomWrite(row);
-    return checked ? writeRoom(this.env.DB, checked, Date.now()) : { ok: false, reason: "bad_row" };
+    if (!checked) return { ok: false, reason: "bad_row" };
+    const outcome = await writeRoom(this.env.DB, checked, Date.now());
+    // The post is made after the answer, so a slow Discord call never holds a table's opening.
+    if (outcome.ok && checked.isPublic && checked.announce) this.ctx.waitUntil(syncPost(this.env, checked).catch(() => undefined));
+    return outcome;
   }
 
   /** Deletes a room's row and its seats (the room is closed for good, or its 30 days ran out). `deleted` is false when there was none. */
   async deleteRoom(code: string): Promise<{ deleted: boolean }> {
-    return { deleted: typeof code === "string" && (await deleteRoom(this.env.DB, code)) };
+    if (typeof code !== "string") return { deleted: false };
+    await dropPost(this.env, code).catch(() => undefined);
+    return { deleted: await deleteRoom(this.env.DB, code) };
   }
 
   /** Counts a wrong room code for the player (the room server found no room for the code they sent). */

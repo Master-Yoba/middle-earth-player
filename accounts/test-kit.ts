@@ -7,7 +7,7 @@ import path from "node:path";
 import { vi } from "vitest";
 
 import { base64url, sha256url } from "./encode.ts";
-import type { BotMessage, BotPostOutcome, BotRemoveOutcome, BotReportOutcome, BotService, BotShare, D1Db, D1Statement, Env, R2Bucket, StatsOutcome, StatsService } from "./env.ts";
+import type { BotMessage, BotPostOutcome, BotRemoveOutcome, BotReportOutcome, BotService, BotShare, BotTable, BotTableOutcome, D1Db, D1Statement, Env, R2Bucket, StatsOutcome, StatsService } from "./env.ts";
 import worker from "./worker.ts";
 
 const MIGRATIONS = readdirSync(path.join(import.meta.dirname, "migrations")).sort().map((name) => readFileSync(path.join(import.meta.dirname, "migrations", name), "utf8"));
@@ -132,6 +132,16 @@ export class FakeBot implements BotService {
     if (this.failRemove) return { ok: false, message: "Discord refused" };
     this.removed.push(post);
     return { ok: true };
+  }
+
+  /** Each table handed to the bot, and the next outcome: a post in `tables` by default. */
+  tables: BotTable[] = [];
+  tableAnswer: BotTableOutcome | null = null;
+
+  async postTable(input: BotTable): Promise<BotTableOutcome> {
+    if (this.down) throw new Error("the bot is down");
+    this.tables.push(input);
+    return this.tableAnswer ?? { ok: true, channelId: "tables", messageId: `table-${this.tables.length}` };
   }
 
   /** Each report handed to the bot; `reportAnswer` decides the outcome. */

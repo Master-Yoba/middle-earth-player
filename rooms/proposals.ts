@@ -1,5 +1,5 @@
-// Proposals (docs/architecture.md, Room server, The pure room): a table option that shows more and a Resign need the other seat's OK. The proposal and the answer are entries of the log, so both clients check
-// them the same way. A table option that shows less applies at once, as an entry. One proposal is open at a time.
+// Proposals (docs/architecture.md, Room server, The pure room): a table option that shows more (and any change of Spectators) and a Resign need the other seat's OK. The proposal and the answer are entries of the log, so both clients check
+// them the same way. Open hands turned off applies at once, as an entry. One proposal is open at a time.
 import type { ClientMessage, Entry, OptionName, ProposalWhat } from "../src/campaign/online/protocol/index.ts";
 import { admit, append } from "./entries.ts";
 import { dropSocket } from "./join.ts";
@@ -23,11 +23,11 @@ function propose(ctx: Ctx, id: string, base: number, what: ProposalWhat): Result
   return result(step.room, step.effects, send(allSockets(step.room), roomMessage(step.room, step.room.head ?? head)));
 }
 
-/** A change to an option: on shows more and asks the other seat, off shows less and applies. */
+/** A change to an option. Open hands: on shows more and asks the other seat, off shows less and applies. Spectators: either way asks the other seat (docs/plans/online-multiplayer.md, Decisions, Approved on 2026-12-15). */
 export function onOption(ctx: Ctx, message: OptionMessage): Result {
   const { room, head, socket, conn, now } = ctx;
   if (head.options[message.option] === message.value) return admit(ctx, message.id, message.base) ?? refuse(room, socket, "no_change", { id: message.id });
-  if (message.value) return propose(ctx, message.id, message.base, { kind: "option", option: message.option, value: true });
+  if (message.value || message.option === "spectators") return propose(ctx, message.id, message.base, { kind: "option", option: message.option, value: message.value });
   const early = admit(ctx, message.id, message.base);
   if (early) return early;
   const entry: Entry = { kind: "option", n: room.log.length + 1, seat: conn.seat ?? 0, id: message.id, option: message.option, value: false };

@@ -1,5 +1,5 @@
 // What the room reads from its own state: who is connected, the picture of the room sent to clients, and the row the account server keeps (docs/architecture.md, Room server, The pure room).
-import type { Json, RoomView, Seat, ServerMessage } from "../src/campaign/online/protocol/index.ts";
+import type { Json, RoomView, Seat, ServerMessage, Watcher } from "../src/campaign/online/protocol/index.ts";
 import type { Connection, Effect, Head, LiveConnection, RoomRow, RoomState } from "./types.ts";
 
 const encoder = new TextEncoder();
@@ -22,6 +22,8 @@ export const allSockets = (room: RoomState, except?: string): string[] => socket
 /** The sockets that follow the log: they have resumed. */
 export const syncedSockets = (room: RoomState): string[] => socketsWhere(room, (connection) => connection.synced);
 export const spectatorCount = (room: RoomState): number => liveSockets(room).filter(([, connection]) => connection.seat === null).length;
+/** The spectators by name, in the order they connected. */
+export const watchersOf = (room: RoomState): Watcher[] => liveSockets(room).flatMap(([, connection]) => (connection.seat === null ? [{ publicId: connection.publicId, displayName: connection.name ?? "" }] : []));
 export const seatConnected = (room: RoomState, seat: Seat): boolean => liveSockets(room).some(([, connection]) => connection.seat === seat);
 
 export const send = (to: string[], message: ServerMessage): Effect[] => (to.length === 0 ? [] : [{ type: "send", to, message }]);
@@ -38,6 +40,7 @@ export function viewOf(room: RoomState, head: Head): RoomView {
     options: head.options,
     seats: head.seats.map((record, at) => ({ seat: at as Seat, publicId: record.publicId, displayName: record.displayName, ready: record.ready, hasDeck: room.decks[at] !== null, face: record.face, connected: seatConnected(room, at as Seat), ...(record.awaySince != null ? { awaySince: record.awaySince } : {}) })),
     spectators: spectatorCount(room),
+    watchers: watchersOf(room),
     stamp: head.stamp,
     last: room.log.length,
     stopped: head.stopped,

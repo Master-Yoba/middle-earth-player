@@ -40,6 +40,8 @@ export const MAX_DIGEST_ITEMS = 60;
 export const MAX_LOG_ENTRIES = 5000;
 /** The most spectators of one room. */
 export const MAX_SPECTATORS = 8;
+/** The most removed spectators a room remembers, so none comes back: the oldest is forgotten past it. */
+export const MAX_UNWATCHED = 32;
 /** The entries in one page of a resume. */
 export const PAGE_ENTRIES = 500;
 
@@ -95,5 +97,6 @@ export const CLOSE_CODES = {
   gave: 4017,
   taken: 4018,
   ended: 4019,
+  unwatched: 4020,
 } as const;
 export type CloseReason = keyof typeof CLOSE_CODES;

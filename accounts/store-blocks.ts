@@ -49,3 +49,17 @@ export async function blockedFrom(db: D1Db, roomCode: string, accountId: string)
     .first<{ found: number }>();
   return row !== null;
 }
+
+/**
+ * Whether a player who is no seat of a room is blocked from watching it: a block in either direction between the account and either seat's account (docs/plans/online-multiplayer.md, 13). A watcher blocked by a player, or who
+ * blocked one, gets no ticket, and nothing tells which of the two it was.
+ */
+export async function blockedAround(db: D1Db, roomCode: string, accountId: string): Promise<boolean> {
+  const row = await db
+    .prepare(
+      "SELECT 1 AS found FROM room_seats JOIN blocks ON (blocks.blocker_id = room_seats.account_id AND blocks.blocked_id = ?1) OR (blocks.blocked_id = room_seats.account_id AND blocks.blocker_id = ?1) WHERE room_seats.room_code = ?2 LIMIT 1",
+    )
+    .bind(accountId, roomCode)
+    .first<{ found: number }>();
+  return row !== null;
+}

@@ -167,3 +167,17 @@ export async function purgeRooms(db: D1Db, now: number): Promise<void> {
   await db.prepare("DELETE FROM room_seats WHERE room_code IN (SELECT code FROM rooms WHERE updated_at <= ?)").bind(cutoff).run();
   await db.prepare("DELETE FROM rooms WHERE updated_at <= ?").bind(cutoff).run();
 }
+
+/** What a ticket to watch a table needs of its row: whether it is not closed and takes spectators, and whether the account holds one of its seats. Null for a room with no row. */
+export async function watchFacts(db: D1Db, code: string, accountId: string): Promise<{ open: boolean; seated: boolean } | null> {
+  const row = await db.prepare("SELECT state, spectators FROM rooms WHERE code = ?").bind(code).first<{ state: string; spectators: number }>();
+  if (!row) return null;
+  const seat = await db.prepare("SELECT 1 AS found FROM room_seats WHERE room_code = ? AND account_id = ?").bind(code, accountId).first<{ found: number }>();
+  return { open: row.state !== "closed" && row.spectators === 1, seated: seat !== null };
+}
+
+/** Whether both seats of the room are held. */
+export async function heldBoth(db: D1Db, code: string): Promise<boolean> {
+  const row = await db.prepare("SELECT COUNT(*) AS total FROM room_seats WHERE room_code = ?").bind(code).first<{ total: number }>();
+  return (row?.total ?? 0) >= 2;
+}

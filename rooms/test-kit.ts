@@ -166,20 +166,20 @@ export class Harness {
     }
   }
 
-  ticketFor(client: Client, purpose: "open" | "join", room: string | null = CODE): string {
+  ticketFor(client: Client, purpose: "open" | "join" | "watch", room: string | null = CODE): string {
     this.ticketCount += 1;
     const ticket = `ticket-${this.ticketCount}`;
-    this.tickets.set(ticket, { ok: true, publicId: client.publicId, displayName: client.name, purpose, room: purpose === "join" ? room : null });
+    this.tickets.set(ticket, { ok: true, publicId: client.publicId, displayName: client.name, purpose, room: purpose === "open" ? null : room });
     return ticket;
   }
 
   /** A new socket of `client` is accepted and its first message sent. `open` makes it an open request. */
-  connect(client: Client, options: { open?: OpenSpec; ticket?: string; code?: string; protocol?: number } = {}): string {
+  connect(client: Client, options: { open?: OpenSpec; ticket?: string; code?: string; protocol?: number; watch?: boolean } = {}): string {
     this.socketCount += 1;
     const socket = `s${this.socketCount}`;
     client.socket = socket;
     client.closed = null;
-    const ticket = options.ticket ?? this.ticketFor(client, options.open ? "open" : "join", options.code ?? CODE);
+    const ticket = options.ticket ?? this.ticketFor(client, options.open ? "open" : options.watch ? "watch" : "join", options.code ?? CODE);
     this.feed({ type: "connect", socket, ticket, code: options.code ?? CODE, seed: options.open ? SEED : null });
     this.say(client, { type: "hello", protocol: options.protocol ?? PROTOCOL_VERSION, ...(options.open ? { open: options.open } : {}) });
     return socket;

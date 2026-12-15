@@ -1,5 +1,6 @@
 // The room's logic as one pure function (docs/architecture.md, Room server, The pure room): a state and an input in, a new state and a list of effects out. It reads no clock, draws no random number and does no
 // I/O: the shell passes the time, and a seed and a code for a request that opens a room. The effects come back in the order the shell applies them: every store first, then the rest as the handlers made them.
+import { forAudience } from "./audience.ts";
 import { onMessage } from "./messages.ts";
 import { onAccount, onClosed, onRowAnswer, onTicket, connect } from "./join.ts";
 import { markHostAway, markSeatsAway, nextDeadline, onAlarm } from "./lifetime.ts";
@@ -32,7 +33,7 @@ function route(room: RoomState, input: RoomInput, now: number): Result {
 function finish(before: RoomState, out: Result, now: number): Result {
   const next = markSeatsAway(markHostAway(out.room, now), now);
   const ops: StoreOp[] = out.effects.flatMap((effect) => (effect.type === "store" ? effect.ops : []));
-  const rest: Effect[] = out.effects.filter((effect) => effect.type !== "store");
+  const rest: Effect[] = forAudience(out.effects.filter((effect) => effect.type !== "store"), next);
   const wiped = ops.some((op) => op.op === "wipe");
   if (!wiped && next.head && next.head.phase !== "opening" && next.head !== before.head) ops.push({ op: "head", head: next.head });
   const row = rowOf(next);

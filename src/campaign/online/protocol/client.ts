@@ -2,7 +2,7 @@
 // names `base` was made on that log number: the room accepts it only while that is the log's last number.
 import { z } from "zod";
 
-import { DigestItemsSchema, FaceSchema, FaultReportSchema, JsonSchema, MessageIdSchema, OpenSpecSchema, OptionNameSchema, RoomCodeSchema, StampSchema } from "./common.ts";
+import { DigestItemsSchema, FaceSchema, FaultReportSchema, JsonSchema, MessageIdSchema, OpenSpecSchema, OptionNameSchema, PublicIdSchema, RoomCodeSchema, StampSchema } from "./common.ts";
 import { MAX_BATCH_ITEMS } from "./limits.ts";
 
 const Base = z.int().min(0);
@@ -26,6 +26,8 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("closeTable") }),
   /** A seat of a game in play gives itself to the other player: the sender's sockets close with `gave`, the room takes no entry until the other seat answers, and the other player may go on alone with both seats (`takeSeat`) or end the game (`endTable`). */
   z.strictObject({ type: z.literal("giveSeat") }),
+  /** A seat removes a spectator by public id: the spectator's sockets close with `unwatched` and its account cannot watch this room again. */
+  z.strictObject({ type: z.literal("removeSpectator"), publicId: PublicIdSchema }),
   /** The other player takes the seat that was given, or one with no connection for `ABSENT_SEAT_MS`, and goes on with both seats on its own device: the room closes (every socket with `taken`) and is deleted. */
   z.strictObject({ type: z.literal("takeSeat") }),
   /** The player who was given a seat ends the game instead of going on: the room closes (every socket with `ended`) and is deleted. */

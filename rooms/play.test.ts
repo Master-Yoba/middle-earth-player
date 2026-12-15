@@ -229,7 +229,7 @@ describe("proposals and options", () => {
     expect(h.last(bob, "room")?.room.options.openHands).toBe(true);
   });
 
-  it("applies an option that shows less at once, and closes the spectators when Spectators goes off", () => {
+  it("applies Open hands turned off at once", () => {
     const { h, alice } = startedGame({ spec: { ...SPEC, options: { openHands: true, spectators: true } } });
     const watcher = h.client("watcher");
     h.connect(watcher);
@@ -238,9 +238,7 @@ describe("proposals and options", () => {
     expect(h.room.log[0]).toEqual({ kind: "option", n: 1, seat: 0, id: "o1", option: "openHands", value: false });
     h.say(alice, { type: "option", base: 1, id: "o2", option: "openHands", value: false });
     expect(h.last(alice, "refused")?.reason).toBe("no_change");
-    h.say(alice, { type: "option", base: 1, id: "o3", option: "spectators", value: false });
-    expect(watcher.closed).toBe("spectators_off");
-    expect(h.last(alice, "room")?.room.spectators).toBe(0);
+    expect(watcher.closed).toBeNull();
   });
 });
 

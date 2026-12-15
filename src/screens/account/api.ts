@@ -30,6 +30,7 @@ export type Reason =
   | "name_too_soon"
   | "room_limit"
   | "table_full"
+  | "no_spectators"
   | "failed"
   | "bad_answer";
 
@@ -49,7 +50,7 @@ export const FILE_TIMEOUT_MS = 120_000;
 export const JSON_MAX_BYTES = 64 * 1024;
 export const FILE_MAX_BYTES = 33 * 1024 * 1024;
 
-const KNOWN: ReadonlySet<string> = new Set<Reason>(["unauthorized", "not_ready", "rate_limited", "too_large", "not_a_backup", "conflict", "not_found", "unavailable", "bad_request", "forbidden", "no_name", "name_taken", "name_too_soon", "room_limit", "table_full"]);
+const KNOWN: ReadonlySet<string> = new Set<Reason>(["unauthorized", "not_ready", "rate_limited", "too_large", "not_a_backup", "conflict", "not_found", "unavailable", "bad_request", "forbidden", "no_name", "name_taken", "name_too_soon", "room_limit", "table_full", "no_spectators"]);
 
 const refused = (reason: Reason, more: Omit<Refusal, "reason"> = {}): { ok: false; refusal: Refusal } => ({ ok: false, refusal: { reason, ...more } });
 const done = <T>(value: T): { ok: true; value: T } => ({ ok: true, value });
@@ -265,8 +266,8 @@ export const readProfile = (io: AccountIo): Promise<ApiResult<Profile>> => run(i
  */
 export const putName = (io: AccountIo, name: string): Promise<ApiResult<Profile>> => run(io, { method: "PUT", route: "/profile/name", signedIn: true, json: { name } }, readJson(parseProfile));
 
-/** What a ticket is for: a socket that opens a room, or one that joins the room with this code. */
-export type TicketFor = { purpose: "open" } | { purpose: "join"; room: string };
+/** What a ticket is for: a socket that opens a room, one that joins the room with this code, or one that only watches it. */
+export type TicketFor = { purpose: "open" } | { purpose: "join"; room: string } | { purpose: "watch"; room: string };
 
 /**
  * `POST /rooms/ticket`: the ticket for one socket of the room server (60 seconds, one use). Refused with `no_name` before a display name is set, `room_limit` at five open tables, `rate_limited` (with `retryAfter`) at the

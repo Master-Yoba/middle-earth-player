@@ -68,13 +68,15 @@ export interface Head {
   given?: Seat;
   /** The seats that went on alone from a stopped table, each from its own device (rooms/seats.ts). When both did, the room closes. */
   alone?: readonly Seat[];
+  /** The public ids of spectators a seat removed: they cannot watch this room again (rooms/spectators.ts). At most `MAX_UNWATCHED`. */
+  unwatched?: readonly string[];
 }
 
 /** A connection (a socket). It is also the socket's attachment: it survives a sleep, and holds no more than a seat and a public id once the ticket was answered. */
 export type Connection =
   | { stage: "new"; ticket: string; code: string; seed: number | null; since: number }
   | { stage: "asked"; code: string; seed: number | null; open: OpenSpec | null; since: number }
-  | { stage: "live"; publicId: string; seat: Seat | null; synced: boolean };
+  | { stage: "live"; publicId: string; seat: Seat | null; synced: boolean; /** A spectator's display name, for the list the seats read; a seat's is in the seat list. */ name?: string };
 export type LiveConnection = Extract<Connection, { stage: "live" }>;
 
 /** The messages of one kind that one socket sent in the current window. */
@@ -103,7 +105,7 @@ export interface RoomState {
 }
 
 /** The account server's answer to a ticket (accounts/room-desk.ts, `Redeemed`; scripts/rooms/contract.test.ts holds them equal). */
-export type Redeemed = { ok: true; publicId: string; displayName: string; purpose: "open" | "join"; room: string | null } | { ok: false; reason: "invalid" };
+export type Redeemed = { ok: true; publicId: string; displayName: string; purpose: "open" | "join" | "watch"; room: string | null } | { ok: false; reason: "invalid" };
 /** The account server's answer to a row write (accounts/store-rooms.ts, `WriteOutcome`). */
 export type WriteOutcome = { ok: true } | { ok: false; reason: "bad_row" | "unknown_player" | "too_many_rooms" | "host_changed" };
 

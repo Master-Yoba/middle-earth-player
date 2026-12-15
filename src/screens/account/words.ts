@@ -235,6 +235,8 @@ export function refusalText(reason: Reason, retryAfter?: number): string {
       return "Pick a display name first.";
     case "table_full":
       return "This table is full.";
+    case "no_spectators":
+      return "This table does not take spectators.";
     case "name_taken":
       return "Another player has that name, or one that looks like it. Pick another.";
     case "name_too_soon":

@@ -13,6 +13,7 @@ import { onRepairDigest, onStampReport, onStateCheck, onStateCopy } from "./repa
 import { onReport } from "./reports.ts";
 import { onContinueAlone, onEndTable, onGiveSeat, onTakeSeat } from "./seats.ts";
 import { onResume, onSignal } from "./resume.ts";
+import { onRemoveSpectator } from "./spectators.ts";
 import type { Connection, Result, RoomState } from "./types.ts";
 import { byteLength, isLive, sendTo, withConnection } from "./view.ts";
 
@@ -37,6 +38,8 @@ function handle(ctx: Ctx, message: ClientMessage): Result {
       return onCloseTable(ctx);
     case "again":
       return onAgain(ctx, message);
+    case "removeSpectator":
+      return onRemoveSpectator(ctx, message);
     case "giveSeat":
       return onGiveSeat(ctx);
     case "takeSeat":

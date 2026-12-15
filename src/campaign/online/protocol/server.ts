@@ -2,7 +2,7 @@
 import { z } from "zod";
 
 import { DifficultySchema, EntrySchema, FaceSchema, JsonSchema, MessageIdSchema, OptionsSchema, ProposalWhatSchema, PublicIdSchema, RoomCodeSchema, ScenarioIdSchema, SeatSchema, StampSchema } from "./common.ts";
-import { CLOSE_CODES } from "./limits.ts";
+import { CLOSE_CODES, MAX_SPECTATORS } from "./limits.ts";
 
 /** Why a message was refused or a socket closed: the words of `CLOSE_CODES` and the reasons of a refused message. */
 const CLOSE_REASONS = Object.keys(CLOSE_CODES) as [keyof typeof CLOSE_CODES, ...(keyof typeof CLOSE_CODES)[]];
@@ -41,6 +41,10 @@ export type StopReason = z.infer<typeof StopReasonSchema>;
 export const SeatViewSchema = z.strictObject({ seat: SeatSchema, publicId: PublicIdSchema, displayName: z.string(), ready: z.boolean(), hasDeck: z.boolean(), face: FaceSchema.nullable(), connected: z.boolean(), awaySince: z.int().nullable().optional() });
 export type SeatView = z.infer<typeof SeatViewSchema>;
 
+/** A spectator as the players see it: the name and the public id the Remove button names. The room sends the list to the seats only. */
+export const WatcherSchema = z.strictObject({ publicId: PublicIdSchema, displayName: z.string() });
+export type Watcher = z.infer<typeof WatcherSchema>;
+
 export const RepairStageSchema = z.enum(["replay", "state", "check"]);
 export type RepairStage = z.infer<typeof RepairStageSchema>;
 
@@ -54,6 +58,8 @@ export const RoomViewSchema = z.strictObject({
   options: OptionsSchema,
   seats: z.array(SeatViewSchema).min(1).max(2),
   spectators: z.int().min(0),
+  /** The spectators by name, for the seats; a spectator's own view holds none. Absent in a picture of a room that sends none. */
+  watchers: z.array(WatcherSchema).max(MAX_SPECTATORS).optional(),
   stamp: StampSchema,
   /** The last log number. */
   last: z.int().min(0),

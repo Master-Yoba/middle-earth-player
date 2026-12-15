@@ -39,7 +39,7 @@ export function onTicket(room: RoomState, socket: string, answer: Redeemed, now:
     return result(dropped.room, dropped.effects, head ? [] : [{ type: "wrongCode", publicId: answer.publicId }]);
   }
   if (answer.room !== head.code) return refuseTicket(room, socket);
-  return place(room, head, socket, answer);
+  return place(room, head, socket, answer, answer.purpose === "watch");
 }
 
 function openRoom(room: RoomState, socket: string, asked: Extract<Connection, { stage: "asked" }>, answer: Extract<Redeemed, { ok: true }>, now: number): Result {
@@ -91,7 +91,7 @@ function joinedFor(room: RoomState, socket: string, connection: LiveConnection):
 }
 
 /** Gives a joining account its place by the seat list as it is now. A second connection of one account takes over the first. */
-function place(room: RoomState, head: Head, socket: string, answer: Extract<Redeemed, { ok: true }>): Result {
+function place(room: RoomState, head: Head, socket: string, answer: Extract<Redeemed, { ok: true }>, watchOnly: boolean): Result {
   const known = head.seats.findIndex((record) => record.publicId === answer.publicId);
   // A player who gave the seat away does not sit down again: the seat is the other player's to take.
   if (known >= 0 && head.given === known) return dropSocket(room, socket, "gave");
@@ -108,19 +108,24 @@ function place(room: RoomState, head: Head, socket: string, answer: Extract<Rede
   if (known >= 0) {
     seat = known as Seat;
     if (seats[known]?.displayName !== answer.displayName) seats = seats.map((record, at) => (at === known ? { ...record, displayName: answer.displayName } : record));
-  } else if (head.phase === "lobby" && head.seats.length < 2) {
+  } else if (!watchOnly && head.phase === "lobby" && head.seats.length < 2) {
     seat = 1;
     seats = [...seats, { publicId: answer.publicId, displayName: answer.displayName, ready: false, face: null, world: null, report: null }];
+  } else if (head.unwatched?.includes(answer.publicId)) {
+    // A spectator a seat removed does not come back.
+    const refused = dropSocket(state, socket, "unwatched");
+    return { room: refused.room, effects: [...effects, ...refused.effects] };
   } else if (!head.options.spectators || spectatorCount(state) >= MAX_SPECTATORS) {
     const refused = dropSocket(state, socket, "full");
     return { room: refused.room, effects: [...effects, ...refused.effects] };
   }
-  const live: Connection = { stage: "live", publicId: answer.publicId, seat, synced: false };
+  const live: Connection = { stage: "live", publicId: answer.publicId, seat, synced: false, ...(seat === null ? { name: answer.displayName } : {}) };
   const awayCleared = seat === 0 && head.hostAwaySince !== null ? { hostAwaySince: null } : {};
   state = { ...withConnection(state, socket, live), head: { ...head, seats, ...awayCleared } };
   const placed = state.head;
   if (!placed) return result(state, effects);
-  const structural = known < 0 && seat !== null;
+  // A seat that sat down and a spectator who came change the picture the seats read (the seat list, the list of spectators); a seat that came back changes only who is connected.
+  const structural = known < 0;
   return result(
     state,
     effects,
@@ -138,7 +143,7 @@ export function onClosed(room: RoomState, socket: string): Result {
   const head = state.head;
   if (!head || !isLive(connection)) return unchanged(state);
   if (head.phase === "opening" && connection.seat === 0) return unchanged({ ...state, head: null });
-  return result(state, send(allSockets(state), presenceMessage(state, head)));
+  return result(state, send(allSockets(state), connection.seat === null ? roomMessage(state, head) : presenceMessage(state, head)));
 }
 
 /** An account signed out or is banned: its sockets close. */
@@ -152,5 +157,6 @@ export function onAccount(room: RoomState, publicId: string, reason: "signed_out
     effects.push(...closed.effects);
   }
   const head = state.head;
-  return result(state, effects, head && effects.length > 0 ? send(allSockets(state), presenceMessage(state, head)) : []);
+  const watched = Object.values(room.connections).some((connection) => isLive(connection) && connection.publicId === publicId && connection.seat === null);
+  return result(state, effects, head && effects.length > 0 ? send(allSockets(state), watched ? roomMessage(state, head) : presenceMessage(state, head)) : []);
 }

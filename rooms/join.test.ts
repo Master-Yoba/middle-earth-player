@@ -132,7 +132,7 @@ describe("a third connection", () => {
     const late = h.client("late");
     h.connect(late);
     expect(late.closed).toBe("full");
-    expect(h.last(alice, "presence")?.spectators).toBe(MAX_SPECTATORS);
+    expect(h.last(alice, "room")?.room.spectators).toBe(MAX_SPECTATORS);
     expect(h.room.head?.seats).toHaveLength(2);
   });
 

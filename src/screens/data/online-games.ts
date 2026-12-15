@@ -1,0 +1,68 @@
+// user.db `online_games` (docs/architecture.md, Online session, The stored copy): the copy of an online game's log, written when the room accepted an entry and read when the table opens. The room is the truth, so a row is a cache:
+// one that does not read is deleted and the table opens from the room. Written synchronously, as `writeStandaloneActive` is (`.claude/rules/code-standards.md`, Saving). The rules stay in `src/campaign/online/`.
+import { desc, eq, notInArray } from "drizzle-orm";
+import type { BaseSQLiteDatabase } from "drizzle-orm/sqlite-core";
+
+import { copyJson, parseStoredCopy } from "../../campaign/online/session/copy-json";
+import type { StoredCopy } from "../../campaign/online/session/copy";
+import { stored } from "./campaign-store";
+import { onlineGames } from "./user-schema";
+
+type UserDb<TRun> = BaseSQLiteDatabase<"sync", TRun>;
+
+export type OnlineState = "lobby" | "playing" | "over" | "stopped";
+const STATES: readonly string[] = ["lobby", "playing", "over", "stopped"];
+
+/** The other player as the row remembers them; both null while no one else sits. */
+export type OtherPlayer = { publicId: string; displayName: string } | null;
+
+export type OnlineGameRow = { roomCode: string; scenarioId: string; seat: 0 | 1; other: OtherPlayer; state: OnlineState; updatedAt: number };
+export type StoredOnlineGame = OnlineGameRow & { copy: StoredCopy };
+
+const stateOf = (value: string): OnlineState => (STATES.includes(value) ? (value as OnlineState) : "stopped");
+
+function rowOf(row: typeof onlineGames.$inferSelect | Omit<typeof onlineGames.$inferSelect, "copy">): OnlineGameRow {
+  const other = row.otherPublicId !== null && row.otherName !== null ? { publicId: row.otherPublicId, displayName: row.otherName } : null;
+  return { roomCode: row.roomCode, scenarioId: row.scenarioId, seat: row.mySeat === 1 ? 1 : 0, other, state: stateOf(row.state), updatedAt: row.updatedAt };
+}
+
+/** Writes the copy of the game of `copy.room`: one statement, a new row or the row's columns replaced. */
+export function writeOnlineGame<TRun>(user: UserDb<TRun>, copy: StoredCopy, info: { scenarioId: string; other: OtherPlayer; state: OnlineState }, now: number = Date.now()): void {
+  const values = { scenarioId: info.scenarioId, mySeat: copy.seat, otherPublicId: info.other?.publicId ?? null, otherName: info.other?.displayName ?? null, copy: stored(copyJson(copy)), state: info.state, updatedAt: now };
+  user.insert(onlineGames).values({ roomCode: copy.room, ...values }).onConflictDoUpdate({ target: onlineGames.roomCode, set: values }).run();
+}
+
+/** The state of a game's row, and the other player when it is known; the copy stays as it was. Nothing is written for a room with no row. */
+export function setOnlineState<TRun>(user: UserDb<TRun>, roomCode: string, state: OnlineState, other?: OtherPlayer, now: number = Date.now()): void {
+  const set = other === undefined ? { state, updatedAt: now } : { state, otherPublicId: other?.publicId ?? null, otherName: other?.displayName ?? null, updatedAt: now };
+  user.update(onlineGames).set(set).where(eq(onlineGames.roomCode, roomCode)).run();
+}
+
+/** The game of a room with its copy, or null when there is none or the copy does not read (the row is then deleted: the room is the truth). */
+export function readOnlineGame<TRun>(user: UserDb<TRun>, roomCode: string): StoredOnlineGame | null {
+  const row = user.select().from(onlineGames).where(eq(onlineGames.roomCode, roomCode)).get();
+  if (!row) return null;
+  const copy = parseStoredCopy(row.copy);
+  if (!copy || copy.room !== row.roomCode) {
+    deleteOnlineGame(user, roomCode);
+    return null;
+  }
+  return { ...rowOf(row), copy };
+}
+
+/** The games, the newest first, without their copies (a list reads columns, never the log). */
+export function listOnlineGames<TRun>(user: UserDb<TRun>): OnlineGameRow[] {
+  const columns = { roomCode: onlineGames.roomCode, scenarioId: onlineGames.scenarioId, mySeat: onlineGames.mySeat, otherPublicId: onlineGames.otherPublicId, otherName: onlineGames.otherName, state: onlineGames.state, updatedAt: onlineGames.updatedAt };
+  return user.select(columns).from(onlineGames).orderBy(desc(onlineGames.updatedAt)).all().map(rowOf);
+}
+
+/** Deletes the game of a room: its run was written, or the room is gone. */
+export function deleteOnlineGame<TRun>(user: UserDb<TRun>, roomCode: string): void {
+  user.delete(onlineGames).where(eq(onlineGames.roomCode, roomCode)).run();
+}
+
+/** Deletes the games whose room the account server no longer lists (`GET /rooms`): their rooms are gone. */
+export function deleteOnlineGamesNotIn<TRun>(user: UserDb<TRun>, liveCodes: readonly string[]): void {
+  if (liveCodes.length === 0) user.delete(onlineGames).run();
+  else user.delete(onlineGames).where(notInArray(onlineGames.roomCode, liveCodes)).run();
+}

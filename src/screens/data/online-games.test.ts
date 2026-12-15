@@ -1,0 +1,115 @@
+// The table of online games (online-games.ts) over an in-memory user.db made by the real migrations: the copy a session wrote reads back as it was, a row that does not read is dropped, and the list holds no copy.
+import Database from "better-sqlite3";
+import { drizzle } from "drizzle-orm/better-sqlite3";
+import { beforeAll, describe, expect, it } from "vitest";
+
+import migrations from "../../../drizzle/migrations";
+import { onlineKit, type Kit } from "../../../test/harness/online/kit";
+import type { StoredCopy } from "../../campaign/online/session/copy";
+import { copyJson, parseStoredCopy } from "../../campaign/online/session/copy-json";
+import { deleteOnlineGame, deleteOnlineGamesNotIn, listOnlineGames, readOnlineGame, setOnlineState, writeOnlineGame } from "./online-games";
+import { onlineGames } from "./user-schema";
+
+function openUser() {
+  const sqlite = new Database(":memory:");
+  for (const entry of migrations.journal.entries) {
+    const key = `m${entry.idx.toString().padStart(4, "0")}` as keyof typeof migrations.migrations;
+    for (const statement of migrations.migrations[key].split("--> statement-breakpoint")) if (statement.trim()) sqlite.exec(statement.trim());
+  }
+  return { sqlite, db: drizzle(sqlite) };
+}
+
+let copy: StoredCopy;
+let kit: Kit;
+beforeAll(async () => {
+  kit = await onlineKit();
+  const net = kit.net();
+  const [a, b] = net.peers;
+  for (const [at, intent] of [{ type: "Keep" as const }, { type: "Keep" as const }].entries()) net.act(at % 2 === 0 ? a : b, { type: "intent", intent });
+  copy = b.copy!;
+}, 60_000);
+
+const info = { scenarioId: "a-shadow-of-the-past", other: { publicId: "A".repeat(22), displayName: "Frodo" }, state: "playing" as const };
+
+describe("the stored copy's JSON", () => {
+  it("reads back what it wrote, for a game that starts at the deal and for a repaired one", () => {
+    expect(parseStoredCopy(JSON.parse(JSON.stringify(copyJson(copy))))).toEqual(copy);
+    const from = { stateVersion: 1, state: {} as never };
+    const repaired = { ...copy, base: { n: 2, state: {} }, active: { ...copy.active, from } } satisfies StoredCopy;
+    const json = JSON.parse(JSON.stringify(copyJson(repaired))) as Record<string, unknown>;
+    expect(json["from"]).not.toBeNull();
+    expect((json["active"] as Record<string, unknown>)["from"]).toBeUndefined();
+  });
+
+  it("refuses what is not a copy", () => {
+    for (const bad of [null, 3, {}, { ...copy, version: 2 }, { ...copy, room: "short" }, { ...copy, seat: 2 }, { ...copy, extra: 1 }, { ...copyJson(copy) as object, entries: [{ n: 1 }] }]) expect(parseStoredCopy(JSON.parse(JSON.stringify(bad)))).toBeNull();
+  });
+});
+
+describe("online_games", () => {
+  it("writes a row and reads it back with the other player and the copy", () => {
+    const { db } = openUser();
+    writeOnlineGame(db, copy, info, 100);
+    const read = readOnlineGame(db, copy.room);
+    expect(read).toEqual({ roomCode: copy.room, scenarioId: "a-shadow-of-the-past", seat: copy.seat, other: info.other, state: "playing", updatedAt: 100, copy });
+    expect(readOnlineGame(db, "nothing")).toBeNull();
+  });
+
+  it("replaces the row of the same room, whole, and keeps one row", () => {
+    const { db } = openUser();
+    writeOnlineGame(db, copy, info, 100);
+    writeOnlineGame(db, { ...copy, entries: copy.entries.slice(0, 1) }, { ...info, other: null }, 200);
+    expect(listOnlineGames(db)).toHaveLength(1);
+    const read = readOnlineGame(db, copy.room);
+    expect(read?.copy.entries).toHaveLength(1);
+    expect(read?.other).toBeNull();
+    expect(read?.updatedAt).toBe(200);
+  });
+
+  it("changes the state and the other player and leaves the copy", () => {
+    const { db } = openUser();
+    writeOnlineGame(db, copy, info, 100);
+    setOnlineState(db, copy.room, "over", undefined, 300);
+    expect(readOnlineGame(db, copy.room)).toMatchObject({ state: "over", updatedAt: 300, other: info.other });
+    setOnlineState(db, copy.room, "stopped", null, 400);
+    expect(readOnlineGame(db, copy.room)).toMatchObject({ state: "stopped", other: null });
+    setOnlineState(db, "no-row", "over");
+    expect(listOnlineGames(db)).toHaveLength(1);
+  });
+
+  it("lists the newest first, with no copy", () => {
+    const { db } = openUser();
+    writeOnlineGame(db, copy, info, 100);
+    writeOnlineGame(db, { ...copy, room: "N".repeat(22) }, info, 500);
+    const rows = listOnlineGames(db);
+    expect(rows.map((row) => row.updatedAt)).toEqual([500, 100]);
+    expect(Object.keys(rows[0] ?? {})).not.toContain("copy");
+  });
+
+  it("deletes a row that does not read, and a row whose room is not the key's", () => {
+    const { db, sqlite } = openUser();
+    writeOnlineGame(db, copy, info, 100);
+    sqlite.prepare("UPDATE online_games SET copy = ?").run('{"version":1}');
+    expect(readOnlineGame(db, copy.room)).toBeNull();
+    expect(listOnlineGames(db)).toEqual([]);
+    writeOnlineGame(db, copy, info, 100);
+    sqlite.prepare("UPDATE online_games SET room_code = ?").run("X".repeat(22));
+    expect(readOnlineGame(db, "X".repeat(22))).toBeNull();
+    expect(db.select().from(onlineGames).all()).toEqual([]);
+  });
+
+  it("reads an unknown state as stopped, and deletes a game or the games of rooms that are gone", () => {
+    const { db, sqlite } = openUser();
+    writeOnlineGame(db, copy, info, 100);
+    writeOnlineGame(db, { ...copy, room: "N".repeat(22) }, info, 200);
+    sqlite.prepare("UPDATE online_games SET state = 'weird'").run();
+    expect(listOnlineGames(db).map((row) => row.state)).toEqual(["stopped", "stopped"]);
+    deleteOnlineGamesNotIn(db, [copy.room]);
+    expect(listOnlineGames(db).map((row) => row.roomCode)).toEqual([copy.room]);
+    deleteOnlineGame(db, copy.room);
+    expect(listOnlineGames(db)).toEqual([]);
+    writeOnlineGame(db, copy, info, 100);
+    deleteOnlineGamesNotIn(db, []);
+    expect(listOnlineGames(db)).toEqual([]);
+  });
+});

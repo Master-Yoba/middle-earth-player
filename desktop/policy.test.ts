@@ -11,7 +11,7 @@ import { PICTURES_PATH as APP_PICTURES_PATH } from "../src/screens/images/offici
 import { isPictureName as appIsPictureName, OFFICIAL_PATH as APP_OFFICIAL_PATH, OFFICIAL_SITE as APP_OFFICIAL_SITE, officialUrl as appOfficialUrl } from "../src/screens/images/official/files.ts";
 import { postLink } from "../src/campaign/feats/share/post.ts";
 import { INVITE_URL } from "../src/screens/feats/share/discord-words.ts";
-import { ACCOUNT_API_PATHS, ACCOUNT_SITE, allowExternal, allowNavigation, allowPermission, allowRequest, DEV_ORIGIN, DISCORD_INVITE, fanMadeUrl, FAN_MADE_PATH, FAN_MADE_SITE, isPictureName, LATEST_RELEASE_URL, OFFICIAL_PATH, officialUrl, PICTURES_PATH, PUBLISHER_PAGES, RINGSDB_PATHS, ROOMS_SITE, STATS_API_PATHS, STATS_SITE } from "./policy.ts";
+import { UPDATE_MANIFEST_URL, UPDATE_SIGNATURE_URL, UPDATES_SITE, updateFileUrl, ACCOUNT_API_PATHS, ACCOUNT_SITE, allowExternal, allowNavigation, allowPermission, allowRequest, DEV_ORIGIN, DISCORD_INVITE, fanMadeUrl, FAN_MADE_PATH, FAN_MADE_SITE, isPictureName, LATEST_RELEASE_URL, OFFICIAL_PATH, officialUrl, PICTURES_PATH, PUBLISHER_PAGES, RINGSDB_PATHS, ROOMS_SITE, STATS_API_PATHS, STATS_SITE } from "./policy.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const APP = "app://middle-earth-player";
@@ -33,6 +33,24 @@ describe("allowRequest", () => {
   });
 
   // The fan-made pictures' one address (docs/architecture.md, Desktop, Policy): the site's origin, /fan-made/ and a SHA-256, equal to the one the phone asks (src/screens/images/fan-made/files.ts).
+  it("lets the update server's manifest, signature and one file by hash through, and nothing wider", () => {
+    const hash = "b".repeat(64);
+    for (const url of [UPDATE_MANIFEST_URL, UPDATE_SIGNATURE_URL, updateFileUrl(hash)]) expect(allowRequest(url, false)).toBe(true);
+    for (const url of [
+      `${UPDATES_SITE}/desktop/latest.json?x=1`,
+      `${UPDATES_SITE}/desktop/latest.json#a`,
+      `${UPDATES_SITE}/desktop/files/${hash.slice(1)}`,
+      `${UPDATES_SITE}/desktop/files/${hash}/x`,
+      `${UPDATES_SITE}/desktop/files/${hash.toUpperCase()}`,
+      `${UPDATES_SITE}/manifest`,
+      `${UPDATES_SITE}:8443/desktop/latest.json`,
+      "http://updates.ringsplayer.app/desktop/latest.json",
+      "https://user@updates.ringsplayer.app/desktop/latest.json",
+      "https://updates.ringsplayer.app.evil.example/desktop/latest.json",
+    ])
+      expect(allowRequest(url, false), url).toBe(false);
+  });
+
   it("lets one fan-made picture's address through and nothing wider on the site", () => {
     expect([FAN_MADE_SITE, FAN_MADE_PATH]).toEqual([APP_FAN_MADE_SITE, APP_FAN_MADE_PATH]);
     const sha = "a".repeat(64);

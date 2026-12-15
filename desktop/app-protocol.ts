@@ -28,8 +28,8 @@ async function keptPicture(request: Request, store: FanMadeStore, sha256: string
   return new Response(request.method === "HEAD" ? null : (Readable.toWeb(createReadStream(picture.file)) as ReadableStream), { status: 200, headers });
 }
 
-/** Answers every app:// request from the export in `root`, and a fan-made or a downloaded official picture from its folder in the profile; any other host of the scheme is refused. */
-export function serveApp(root: string, fanMade: FanMadeStore, official: FanMadeStore): void {
+/** Answers every app:// request from the export `root()` names (the installer's, or the downloaded update's, desktop/updates.ts), and a fan-made or a downloaded official picture from its folder in the profile; any other host of the scheme is refused. */
+export function serveApp(root: () => string, fanMade: FanMadeStore, official: FanMadeStore): void {
   protocol.handle(APP_SCHEME, async (request) => {
     const url = new URL(request.url);
     if (url.hostname !== APP_HOST) return plain(404, "Not found");
@@ -43,7 +43,7 @@ export function serveApp(root: string, fanMade: FanMadeStore, official: FanMadeS
     if (picture !== null) return keptPicture(request, fanMade, picture);
     const own = officialHash(pathname);
     if (own !== null) return keptPicture(request, official, own);
-    const { file, status } = answerFor(root, pathname);
+    const { file, status } = answerFor(root(), pathname);
     const size = statSync(file).size;
     const range = parseRange(request.headers.get("range"), size);
     const headers = responseHeaders(file, range ? range.end - range.start + 1 : size);

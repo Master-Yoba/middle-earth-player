@@ -10,6 +10,24 @@ export const RINGSDB_PATHS: readonly string[] = ["https://ringsdb.com/api/public
 export const LATEST_RELEASE_URL = "https://api.github.com/repos/j-jmnz/middle-earth-player/releases/latest";
 
 /**
+ * The update server (docs/architecture.md, Updates for installed apps): the shell, never the page, asks it for the newest desktop export. Exactly three kinds of address: the manifest, its signature and one
+ * file by its SHA-256, over https on its host with no port, credentials, query or fragment. The phone's address (app.config.js, UPDATES_URL) is the same host, at another path.
+ */
+export const UPDATES_SITE = "https://updates.ringsplayer.app";
+export const UPDATE_MANIFEST_URL = `${UPDATES_SITE}/desktop/latest.json`;
+export const UPDATE_SIGNATURE_URL = `${UPDATES_SITE}/desktop/latest.sig`;
+const UPDATE_FILES = "/desktop/files/";
+
+/** The address of one file of the update, by its SHA-256. */
+export const updateFileUrl = (sha256: string): string => `${UPDATES_SITE}${UPDATE_FILES}${sha256}`;
+
+/** Whether `url` is one of the update server's three addresses. */
+export function isUpdateUrl(url: URL): boolean {
+  if (url.protocol !== "https:" || url.hostname !== new URL(UPDATES_SITE).hostname || url.port !== "" || url.username !== "" || url.password !== "" || url.search !== "" || url.hash !== "") return false;
+  return url.pathname === new URL(UPDATE_MANIFEST_URL).pathname || url.pathname === new URL(UPDATE_SIGNATURE_URL).pathname || (url.pathname.startsWith(UPDATE_FILES) && isSha256(url.pathname.slice(UPDATE_FILES.length)));
+}
+
+/**
  * The fan-made pictures' one address (src/screens/images/fan-made/files.ts, `FAN_MADE_SITE` and `FAN_MADE_PATH`, which policy.test.ts holds equal): the site's permanent origin, `/fan-made/` and a SHA-256 in lowercase hex. The main
  * process asks it when the player starts a fan-made download (desktop/fan-made.ts); no other path of the site, no other host and no query or fragment is permitted.
  */
@@ -140,7 +158,7 @@ export function allowRequest(url: string, dev: boolean): boolean {
   if (dev && (parsed.origin === DEV_ORIGIN || parsed.origin === DEV_ORIGIN.replace("http:", "ws:"))) return true;
   if (isRoomSocketUrl(parsed)) return true;
   if (parsed.protocol !== "https:" || parsed.username !== "" || parsed.password !== "") return false;
-  return parsed.href === LATEST_RELEASE_URL || RINGSDB_PATHS.some((prefix) => parsed.href.startsWith(prefix)) || isFanMadeUrl(parsed) || isOfficialUrl(parsed) || isAccountApiUrl(parsed) || isStatsApiUrl(parsed);
+  return parsed.href === LATEST_RELEASE_URL || RINGSDB_PATHS.some((prefix) => parsed.href.startsWith(prefix)) || isFanMadeUrl(parsed) || isOfficialUrl(parsed) || isUpdateUrl(parsed) || isAccountApiUrl(parsed) || isStatsApiUrl(parsed);
 }
 
 /** Whether the window may navigate to a URL: only within the app's origin (and the dev server in development). */

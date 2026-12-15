@@ -26,6 +26,7 @@ export function fromDesktop(state: DesktopUpdateState): Partial<typeof START_INS
     version: state.version,
     asked: state.checkedAt !== null || state.phase !== "idle",
     answeredAt: state.checkedAt,
+    progress: state.phase === "downloading" ? state.progress : null,
   };
 }
 

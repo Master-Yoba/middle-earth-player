@@ -12,6 +12,8 @@ export type DesktopUpdateState = {
   engine: number | null;
   protocol: number | null;
   checkedAt: number | null;
+  /** The share of the download that is in, 0 to 1, or null. */
+  progress: number | null;
 };
 
 export type DesktopUpdates = {
@@ -36,6 +38,7 @@ export function parseDesktopUpdate(raw: unknown): DesktopUpdateState | null {
     engine: whole(value.engine),
     protocol: whole(value.protocol),
     checkedAt: whole(value.checkedAt),
+    progress: typeof value.progress === "number" && value.progress >= 0 && value.progress <= 1 ? value.progress : null,
   };
 }
 

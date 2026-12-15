@@ -34,3 +34,8 @@ export const CHANNEL_PICTURES_HELD = "desktop:pictures-held";
 export const CHANNEL_PICTURES_FETCH = "desktop:pictures-fetch";
 export const CHANNEL_PICTURES_REMOVE = "desktop:pictures-remove";
 export const CHANNEL_PICTURES_FREE = "desktop:pictures-free";
+/** The channels of the desktop's own update (desktop/updates.ts): the state, a check, the player's apply, and the state pushed to the page when it changes. */
+export const CHANNEL_UPDATE_STATE = "desktop:update-state";
+export const CHANNEL_UPDATE_CHECK = "desktop:update-check";
+export const CHANNEL_UPDATE_APPLY = "desktop:update-apply";
+export const CHANNEL_UPDATE_CHANGED = "desktop:update-changed";

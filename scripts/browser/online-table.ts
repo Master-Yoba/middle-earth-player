@@ -1,5 +1,5 @@
 // `pnpm browser run scripts/browser/online-table.ts --base http://127.0.0.1:8099 --net --out <dir>`: plays an online table between two browsers against the local servers
-// (docs/development.md, Playing a table live): a host opens a table from the briefing, a guest joins by the link, both pick decks and Ready, the host deals, both play rounds,
+// (docs/development.md, Playing a table live): a host opens a table from the briefing, a guest joins by the link, both pick decks and Ready, the room deals, both play rounds,
 // one page reloads into the table, the Scenarios tab lists the table, one player goes away, the host asks to resign and the guest agrees, and both result screens open.
 import type { App } from "./app.ts";
 import { barOf, dockOf, has, passGate, SHORT, startTable, step } from "./online-live.ts";
@@ -29,7 +29,8 @@ async function askAndKeepPlaying(hostPage: Page, guestPage: Page, app: App, say:
   const context = guestPage.context();
   await context.setOffline(true);
   await guestPage.waitForTimeout(6000);
-  say(`guest status offline: ${(await guestPage.locator('[data-testid="online-status"]').innerText(SHORT).catch(() => "none")).trim()}`);
+  // The banner above the top bar says the connection is lost (the status line stays empty for a dropped connection).
+  say(`guest status offline: ${(await guestPage.locator('[data-testid="online-connection-line"]').innerText(SHORT).catch(() => "none")).trim()}`);
   await app.shot(guestPage, "16-guest-connection-dropped");
   // The host's table says the guest is away, and the peek banner shares the band: the small phone is the tight case.
   await hostPage.setViewportSize({ width: 667, height: 375 });
@@ -116,12 +117,16 @@ export default async function (app: App, log?: { notice: (line: string) => void 
     throw error;
   });
 
-  // The Scenarios tab lists the table with whose turn it is.
+  // The Scenarios tab's Play online card names the table that waits and counts the tables; All tables lists them with whose turn it is.
   await hostPage.goto(new URL("/scenarios", app.base).toString());
   await hostPage.waitForSelector('[data-testid="online-tables"]', { timeout: 40000 });
   await hostPage.waitForTimeout(2500);
-  say(`online tables: ${(await hostPage.locator('[data-testid="online-tables"]').innerText(SHORT).catch(() => "")).replace(/\s+/g, " ")}`);
+  say(`play online card: ${(await hostPage.locator('[data-testid="play-online"]').innerText(SHORT).catch(() => "")).replace(/\s+/g, " ")}`);
   await hostPage.setViewportSize({ width: 390, height: 844 });
+  await app.shot(hostPage, "09-host-scenarios-card");
+  await hostPage.locator('[data-testid="online-tables"]').click({ timeout: 4000 });
+  await hostPage.waitForSelector('[data-testid="online-list-rows"]', { timeout: 10000 });
+  say(`online tables: ${(await hostPage.locator('[data-testid="online-list-rows"]').innerText(SHORT).catch(() => "")).replace(/\s+/g, " ")}`);
   await app.shot(hostPage, "09-host-scenarios-list");
   await hostPage.setViewportSize({ width: 844, height: 390 });
   await hostPage.goto(new URL(new URL(link).pathname.replace("/online/", over ? "/online/result/" : "/online/table/"), app.base).toString());
@@ -168,7 +173,12 @@ export default async function (app: App, log?: { notice: (line: string) => void 
   }
 
   // Play again opens a new waiting room for the host and offers the guest a Join.
+  // Both results hold the Thank row; the host thanks the guest, and Play again opens its sheet of choices before the table opens.
+  await app.tap(hostPage, "online-thanks-goodPartner");
   await app.tap(hostPage, "online-result-again");
+  await hostPage.waitForSelector('[data-testid="online-again-sheet"]', { timeout: 10000 });
+  await app.shot(hostPage, "13a-host-again-sheet");
+  await app.tap(hostPage, "online-again-play");
   await hostPage.waitForSelector('[data-testid="online-invite-link"]', { timeout: 30000 });
   await back.waitForSelector('[data-testid="online-again-join"]', { timeout: 30000 });
   await app.shot(back, "14-guest-again-offered");

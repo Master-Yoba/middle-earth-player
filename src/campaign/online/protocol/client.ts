@@ -3,7 +3,9 @@
 import { z } from "zod";
 
 import { DigestItemsSchema, FaceSchema, FaultReportSchema, JsonSchema, MessageIdSchema, OpenSpecSchema, OptionNameSchema, PublicIdSchema, RoomCodeSchema, StampSchema } from "./common.ts";
+import { NextPickSchema, ThanksSchema } from "./after.ts";
 import { ChatReportSchema, ChatTextSchema } from "./chat.ts";
+import { ChatPhraseSchema } from "./phrases.ts";
 import { MAX_BATCH_ITEMS } from "./limits.ts";
 import { SignalDataSchema } from "./signals.ts";
 
@@ -18,7 +20,7 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
   /** A seat's deck (up to `MAX_DECK_BYTES` as JSON) and what it shows of it before the deal. A changed deck clears both Ready marks. */
   z.strictObject({ type: z.literal("deck"), deck: JsonSchema, face: FaceSchema.optional() }),
   z.strictObject({ type: z.literal("ready"), ready: z.boolean() }),
-  /** The host deals when both seats have a deck and are ready. */
+  /** The host deals when both seats have a deck and are ready. A client built before the count sends it; the room still takes it (rooms/lobby.ts). */
   z.strictObject({ type: z.literal("deal") }),
   /** The guest leaves the waiting room: the seat is free and the socket is closed with `left`. */
   z.strictObject({ type: z.literal("leave") }),
@@ -37,7 +39,9 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
   /** On a stopped table a seat says it went on alone from its own device's state. When both seats did, the room closes. */
   z.strictObject({ type: z.literal("continueAlone") }),
   /** A table that was dealt names the code of the new waiting room its player opened for the same two players. The room tells both seats; the first code stands. */
-  z.strictObject({ type: z.literal("again"), code: RoomCodeSchema }),
+  z.strictObject({ type: z.literal("again"), code: RoomCodeSchema, /** What the seat chose for the new table; sent only to a room that sent `RoomView.after` (an older room's strict schema refuses it). */ pick: NextPickSchema.optional() }),
+  /** The seat thanks the other seat for the game (`after.ts`): an id, never text; one a game for a seat. Only a room that sent `RoomView.after` reads it. */
+  z.strictObject({ type: z.literal("thank"), say: ThanksSchema }),
   /** The client's last number and `tableDigest` there (null at 0 or when it holds none): the room answers with the entries after it, in pages, or `rewind`. */
   z.strictObject({ type: z.literal("resume"), last: z.int().min(0), digest: z.int().min(0).max(0xffffffff).nullable() }),
   z.strictObject({ type: z.literal("intent"), base: Base, id: MessageIdSchema, intent: JsonSchema }),
@@ -57,6 +61,10 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("signal"), n: z.int().min(0), data: SignalDataSchema }),
   /** A line of table chat (`chat.ts`): the room cleans, rates and stores it, and passes it to the other seat. A seat with no accepted rules or a chat ban is refused. */
   z.strictObject({ type: z.literal("chat"), text: ChatTextSchema }),
+  /** A fixed phrase in the chat (`phrases.ts`): an id, never text. It needs no accepted rules and is not stopped by a chat ban; it has the chat's rate. Only a room that sent `RoomView.talk` reads it. */
+  z.strictObject({ type: z.literal("phrase"), say: ChatPhraseSchema }),
+  /** The seat turns Free text at this table on or off (a public table's field opens when both seats are on). Only a room that sent `RoomView.talk` reads it. */
+  z.strictObject({ type: z.literal("freeText"), on: z.boolean() }),
   /** The seat accepts the chat rules (the account server keeps the time). */
   z.strictObject({ type: z.literal("chatAccept") }),
   /** The seat does not want the chat of `publicId`: the room stops passing it. Sent when the player blocks the other seat at the table. */

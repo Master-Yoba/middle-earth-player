@@ -4,9 +4,10 @@
 import type { PostOutcome, PostRequest } from "../../campaign/feats/share/post.ts";
 import { BanNoticeSchema, type BanNotice } from "../../campaign/online/protocol";
 import { parseBlocks, parsePreview, parsePublicList, type BlockedPlayer, type PublicList, type TablePreview } from "./answers-lobby";
-import { parseFileHeaders, parseGrant, parseJoined, parseLink, parsePostAnswer, parsePosts, parseProfile, parseTables, parseTicket, parseWho, type Grant, type Profile, type TableRow, type Ticket } from "./answers";
+import { parseFileHeaders, parseGrant, parseJoined, parseLink, parsePostAnswer, parsePosts, parseProfile, parseResolved, parseTables, parseTicket, parseWho, type Grant, type Profile, type TableRow, type Ticket } from "./answers";
 import type { FeatRow, PrintedTick } from "../data/feat-merge";
 import { asRecord, parseFeatRows, parseSaveField, type SaveFacts } from "./facts";
+import type { RemindAt } from "../online/remind/at";
 import { accountOrigin } from "./host";
 import type { AccountIo, AccountResponse } from "./io";
 import { forgetLivePosts } from "./live-posts";
@@ -285,6 +286,12 @@ export type TicketFor = { purpose: "open" } | { purpose: "join"; room: string } 
  */
 export const askTicket = (io: AccountIo, request: TicketFor): Promise<ApiResult<Ticket>> => run(io, { method: "POST", route: "/rooms/ticket", signedIn: true, json: request }, readJson(parseTicket));
 
+/**
+ * `POST /rooms/resolve`: the long code of the open table a short code names (any letter case, with or without the separator). `not_found` is a code no open table holds and counts as a wrong code; `rate_limited` (with
+ * `retryAfter`) is the wrong-code limit. The answer is only the code: the app then asks a join ticket for it.
+ */
+export const resolveShortCode = (io: AccountIo, code: string): Promise<ApiResult<string>> => run(io, { method: "POST", route: "/rooms/resolve", signedIn: true, json: { code } }, readJson(parseResolved));
+
 /** `GET /rooms`: the tables the player sits at that are not closed, newest first. */
 export const listRooms = (io: AccountIo): Promise<ApiResult<TableRow[]>> => run(io, { method: "GET", route: "/rooms", signedIn: true }, readJson(parseTables));
 
@@ -317,12 +324,18 @@ export const readRemind = (io: AccountIo): Promise<ApiResult<RemindSetting>> => 
 /** `PUT /profile/remind`: turns the switch on or off. */
 export const putRemind = (io: AccountIo, on: boolean): Promise<ApiResult<RemindSetting>> => run(io, { method: "PUT", route: "/profile/remind", signedIn: true, json: { on } }, readRemindSetting);
 
+/** `GET /profile/tell`: the switch "Tell me on Discord when a public table opens" and whether the account has a Discord sign-in (the same answer as the reminder's setting). */
+export const readTellOpen = (io: AccountIo): Promise<ApiResult<RemindSetting>> => run(io, { method: "GET", route: "/profile/tell", signedIn: true }, readRemindSetting);
+
+/** `PUT /profile/tell`: turns the switch on or off. */
+export const putTellOpen = (io: AccountIo, on: boolean): Promise<ApiResult<RemindSetting>> => run(io, { method: "PUT", route: "/profile/tell", signedIn: true, json: { on } }, readRemindSetting);
+
 /**
  * `POST /rooms/remind`: has the bot send the other seat of the table one direct message. Only a player's tap calls it. The value is the time the next reminder to this player is allowed. Refused with `forbidden` (no seat, or no other player),
  * `cannot_remind` (the other player turned reminders off or a block stands: one answer for both), `no_discord`, `remind_too_soon` (with `nextAt`), `dms_closed` (the limit is not used), `unavailable` and `rate_limited`.
  */
-export const remindPlayer = (io: AccountIo, room: string): Promise<ApiResult<number>> =>
-  run(io, { method: "POST", route: "/rooms/remind", signedIn: true, json: { room } }, readJson((body: unknown) => {
+export const remindPlayer = (io: AccountIo, room: string, at: RemindAt | null = null): Promise<ApiResult<number>> =>
+  run(io, { method: "POST", route: "/rooms/remind", signedIn: true, json: at === null ? { room } : { room, at } }, readJson((body: unknown) => {
     const next = asRecord(body)?.["nextAt"];
     return typeof next === "number" && Number.isFinite(next) ? next : null;
   }));

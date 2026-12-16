@@ -28,6 +28,10 @@ export default {
     // Fresh headers: the object trusts the code and the seed, so nothing a client sent is passed on.
     const headers = new Headers({ upgrade: "websocket", "x-room-code": code });
     if (opening) headers.set("x-room-seed", String(newSeed()));
+    // A client that reads the count asks with `counts=1`; an older one does not, and gets a picture without `dealAt` (rooms/audience.ts).
+    if (url.searchParams.get("counts") === "1") headers.set("x-room-counts", "1");
+    // A client that reads the fixed phrases asks with `phrases=1`; an older one is sent no phrase, no `RoomView.talk` and no phrase signal (rooms/audience.ts, rooms/chat.ts).
+    if (url.searchParams.get("phrases") === "1") headers.set("x-room-phrases", "1");
     return env.ROOM.get(env.ROOM.idFromName(code)).fetch(new Request(`https://room.invalid/?ticket=${encodeURIComponent(ticket)}`, { headers }));
   },
 };

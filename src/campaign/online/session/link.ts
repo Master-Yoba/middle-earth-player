@@ -28,6 +28,9 @@ export function reconnectDelay(attempt: number, random: () => number): number {
   return Math.round(range.min + random() * (range.max - range.min));
 }
 
+/** How long the socket may stay silent: the room answers every ping at once (its Hibernation auto-response, in every released room server), so a socket that has said nothing for two ping periods is dead and is let go like a lost one. */
+export const SILENT_MS = 2 * PING_EVERY_MS;
+
 /** How often the link feeds the session the time, for the waits it watches. */
 export const TICK_MS = 1_000;
 
@@ -73,9 +76,13 @@ export interface Link {
   /** The app is back in the foreground: connect again now, whatever the wait, and resume. */
   wake(): void;
   dispatch(input: Input): void;
+  /** The network is gone (the platform said so before the socket noticed): the socket is let go at once as a lost one, and the link tries again after its delay. Nothing happens when no socket is up. */
+  drop(): void;
   /** Sends a message that is no part of the session (chat). False when the socket is not open: nothing is queued. */
   send(message: ClientMessage): boolean;
   readonly session: Session;
+  /** When the link will connect again (`now()` and the wait), or null when no try is waiting (one is under way, or the link is up or stopped). */
+  readonly retryAt: number | null;
 }
 
 export function createLink(deps: LinkDeps): Link {
@@ -86,9 +93,12 @@ export function createLink(deps: LinkDeps): Link {
   let attempt = 0;
   let connecting = false;
   let cancelRetry: (() => void) | null = null;
+  let retryAt: number | null = null;
   let cancelPing: (() => void) | null = null;
   let cancelTick: (() => void) | null = null;
   let cancelFrame: (() => void) | null = null;
+  // When the room last said anything (a pong or any frame); a silent socket is let go (`SILENT_MS`).
+  let heardAt = 0;
 
   function apply(effect: Effect): void {
     if (effect.type === "send") {
@@ -112,6 +122,13 @@ export function createLink(deps: LinkDeps): Link {
 
   function schedulePing(): void {
     cancelPing = deps.setTimer(PING_EVERY_MS, () => {
+      const silent = socket;
+      if (silent && live && deps.now() - heardAt >= SILENT_MS) {
+        // Nothing came back for two pings: the OS may not know the socket is dead for minutes. It goes into the retry path.
+        lost(silent);
+        silent.close();
+        return;
+      }
       if (socket && live) socket.send(PING_TEXT);
       schedulePing();
     });
@@ -126,10 +143,15 @@ export function createLink(deps: LinkDeps): Link {
 
   function retry(afterMs: number): void {
     cancelRetry?.();
+    retryAt = deps.now() + afterMs;
     cancelRetry = deps.setTimer(afterMs, () => {
       cancelRetry = null;
+      retryAt = null;
       connect();
+      deps.onSession(session);
     });
+    // The step that lost the socket was published before the wait was set: the screens read the wait from the next one.
+    deps.onSession(session);
   }
 
   function lost(from: LinkSocket): void {
@@ -161,11 +183,14 @@ export function createLink(deps: LinkDeps): Link {
           if (socket !== opened) return;
           live = true;
           attempt = 0;
+          heardAt = deps.now();
           schedulePing();
           feed({ type: "opened" });
         };
         opened.onmessage = (text) => {
-          if (socket !== opened || text === PONG_TEXT) return;
+          if (socket !== opened) return;
+          heardAt = deps.now();
+          if (text === PONG_TEXT) return;
           const parsed = readFrame(text);
           if (parsed.ok && parsed.message.type === "signal") return deps.onSignal?.(parsed.message, session.applied);
           if (parsed.ok && isChatOnly(parsed.message)) return deps.onChat?.(parsed.message);
@@ -200,6 +225,7 @@ export function createLink(deps: LinkDeps): Link {
       cancelTick?.();
       cancelFrame?.();
       cancelRetry = cancelPing = cancelTick = cancelFrame = null;
+      retryAt = null;
       const closing = socket;
       if (closing) lost(closing);
       closing?.close();
@@ -213,8 +239,16 @@ export function createLink(deps: LinkDeps): Link {
       }
       cancelRetry?.();
       cancelRetry = null;
+      retryAt = null;
       attempt = 0;
       connect();
+      deps.onSession(session);
+    },
+    drop() {
+      const old = socket;
+      if (stopped || !old) return;
+      lost(old);
+      old.close();
     },
     dispatch: feed,
     send(message) {
@@ -224,6 +258,9 @@ export function createLink(deps: LinkDeps): Link {
     },
     get session() {
       return session;
+    },
+    get retryAt() {
+      return retryAt;
     },
   };
 }

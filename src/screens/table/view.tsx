@@ -78,6 +78,8 @@ import { useDialSpots } from "./dial-boxes";
 import type { PlayClock } from "../session/play-clock";
 import { usePlayClock } from "../session/use-play-clock";
 import { useUiScale } from "../../ui/ui-scale";
+import { SEAT_BAND_ROOM, SeatNoticeBand } from "../online/sat-down/band";
+import { useSeatNotice } from "../online/sat-down/notice";
 
 /** Where the table's chrome leads: back to the screen the game belongs to, the outcome screen, and the booklet. */
 export type TableNav = {
@@ -235,9 +237,12 @@ export function TableView({ session, store, clock, nav, intents, online }: { ses
   // The Nightmare setup card next to the quest deck, on Nightmare: the Eye in the top bar opens it.
   const nightmareId = useMemo(() => nightmareCardId(game), [game]);
   const questNumbers = choice.readout?.kind === "quest" && choice.readout.stats.length > 0;
+  // The sat-down notice (src/screens/online/sat-down) takes a band under the connection banner, so it covers no control of the bar.
+  const seatNotice = useSeatNotice();
+  const connectionRoom = online?.banner ? (online.bannerRoom ?? 0) * s : 0;
   // The plan of the command column's room, the reach of the top rows and the spotlight's screen (use-table-layout.ts).
   const { commandWidth, footPad, peekRoom, reach, room, bare, meterShown, headMode, barTop, barBottom, stageArea, narrow, columnClear } = useTableLayout({
-    screen, insets, s, canvasX: size?.x ?? 0, columnHeight, dockHeight, numbersRow, dockHasNumbers, feet, peekWords: peek.words != null, separate: game.separate === true, questNumbers, scaleLive: scale.live,
+    screen, insets, s, bannerRoom: connectionRoom + (seatNotice ? SEAT_BAND_ROOM * s : 0), canvasX: size?.x ?? 0, columnHeight, dockHeight, numbersRow, dockHasNumbers, feet, peekWords: peek.words != null, separate: game.separate === true, questNumbers, scaleLive: scale.live,
   });
   // The seat threat dials' places (an online table's), published again when the room above the canvas or the scale moves.
   const onDialBoxes = useDialSpots(online?.dials?.publish, peekRoom, s);
@@ -292,6 +297,8 @@ export function TableView({ session, store, clock, nav, intents, online }: { ses
       {/* Never flattened: with "auto" alone this view is layout-only and the renderer drops it, so the menu or a popover turning
           it to "no-hide-descendants" would add a native view and move the canvas into it, and the canvas would flash. */}
       <View className="flex-1" collapsable={false} importantForAccessibility={menuOpen || more.open || more.lines ? "no-hide-descendants" : "auto"} style={{ paddingTop: barTop, paddingLeft: insets.left, paddingRight: insets.right }}>
+        {online?.banner?.(insets.top) ?? null}
+        {seatNotice ? <SeatNoticeBand notice={seatNotice} compact top={insets.top + connectionRoom} left={0} right={0} /> : null}
         <TableTopBar
           threats={threats}
           seatNames={seatNames}
@@ -375,7 +382,7 @@ export function TableView({ session, store, clock, nav, intents, online }: { ses
               picked={choice.picked} unavailable={choice.unavailable}
               readout={line ? null : dockReadout(choice.readout, meterShown)}
               refusal={request?.problem ?? refusal}
-              dock={request ? { primary: request.primary, why: request.why ?? null, secondary: request.secondary, single: false } : line ? NO_DOCK : choice.dock}
+              dock={request ? { primary: request.primary, why: request.why ?? null, secondary: request.secondary, single: false } : line ? NO_DOCK : online?.offline ? { ...choice.dock, why: online.offline, held: true } : choice.dock}
               onButton={request ? request.answer : choice.onButton}
               onArm={online?.arm}
               extras={pills.pills}
@@ -479,6 +486,8 @@ export function TableView({ session, store, clock, nav, intents, online }: { ses
       {online ? <ResignAsk open={resigning} words={online.resign} onClose={() => setResigning(false)} onConfirm={() => { setResigning(false); store.getState().dispatch({ type: "Resign" }); }} /> : null}
       <UpdateTableMenu open={menuOpen} nav={nav} without={menuWithout} ctx={ctx} state={{ store, nameOf, intents }} top={barBottom} right={insets.right + 8 * s} bottom={insets.bottom + 8 * s} onClose={() => setMenuOpen(false)} onSelect={onMenuRow} />
       <MorePopoverView more={more} items={pills.more} words={{ title: choice.header.lead + choice.header.title, guide: choice.guide, note: choice.header.note, unavailable: choice.unavailable, result: choice.readout?.result, refusal }} commandWidth={commandWidth} insetRight={insets.right} onClose={more.close} />
+      {/* Since your last move comes after the quest advance screen: that layer makes every other layer of the page inert while it is open (src/ui/web/modal-layers.ts), so a sheet opened over it could not be pressed. */}
+      {advance.shown ? null : (online?.since?.(line ?? choice.header.title) ?? null)}
     </Screen>
   );
 }

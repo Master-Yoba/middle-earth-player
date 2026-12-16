@@ -7,7 +7,7 @@ import migrations from "../../../drizzle/migrations";
 import { onlineKit, type Kit } from "../../../test/harness/online/kit";
 import type { StoredCopy } from "../../campaign/online/session/copy";
 import { copyJson, parseStoredCopy } from "../../campaign/online/session/copy-json";
-import { deleteOnlineGame, listOnlineGames, readOnlineGame, readOnlinePrepared, setOnlineState, writeOnlineGame, writeOnlinePrepared } from "./online-games";
+import { deleteOnlineGame, listOnlineGames, onlineGamesVersion, onlineWaitingCount, readOnlineGame, readOnlinePrepared, readOnlineShown, setOnlineState, subscribeOnlineGames, writeOnlineGame, writeOnlinePrepared, writeOnlineShown, writeOnlineThanked } from "./online-games";
 import { onlineGames } from "./user-schema";
 
 function openUser() {
@@ -51,7 +51,7 @@ describe("online_games", () => {
     const { db } = openUser();
     writeOnlineGame(db, copy, info, 100);
     const read = readOnlineGame(db, copy.room);
-    expect(read).toEqual({ roomCode: copy.room, scenarioId: "a-shadow-of-the-past", seat: copy.seat, other: info.other, state: "playing", turn: null, updatedAt: 100, copy });
+    expect(read).toEqual({ roomCode: copy.room, scenarioId: "a-shadow-of-the-past", seat: copy.seat, other: info.other, state: "playing", turn: null, recap: null, thanked: null, updatedAt: 100, copy });
     expect(readOnlineGame(db, "nothing")).toBeNull();
   });
 
@@ -156,5 +156,68 @@ describe("the prepared answer in the row", () => {
     writeOnlinePrepared(db, copy.room, "x");
     deleteOnlineGame(db, copy.room);
     expect(readOnlinePrepared(db, copy.room)).toBeNull();
+  });
+});
+
+describe("the thanks in the row", () => {
+  it("is kept through the next write of the copy, listed with no copy, and none for a row with no thanks", () => {
+    const { db } = openUser();
+    writeOnlineGame(db, copy, info, 100);
+    expect(listOnlineGames(db)[0]?.thanked).toBeNull();
+    writeOnlineThanked(db, copy.room, "goodPlans");
+    writeOnlineGame(db, copy, info, 200);
+    expect(listOnlineGames(db)[0]?.thanked).toBe("goodPlans");
+    expect(readOnlineGame(db, copy.room)?.thanked).toBe("goodPlans");
+    // A room with no row writes nothing.
+    writeOnlineThanked(db, "x".repeat(22), "goodPlans");
+    expect(listOnlineGames(db)).toHaveLength(1);
+  });
+});
+
+describe("the last number shown and the recap in the row", () => {
+  it("has no number until the table keeps one, keeps it through a new write of the copy, and only moves it forward", () => {
+    const { db } = openUser();
+    writeOnlineShown(db, copy.room, 4);
+    expect(readOnlineShown(db, copy.room)).toBeNull();
+    writeOnlineGame(db, copy, info, 100);
+    expect(readOnlineShown(db, copy.room)).toBeNull();
+    writeOnlineShown(db, copy.room, 3);
+    writeOnlineGame(db, copy, info, 200);
+    expect(readOnlineShown(db, copy.room)).toBe(3);
+    writeOnlineShown(db, copy.room, 2);
+    expect(readOnlineShown(db, copy.room)).toBe(3);
+    writeOnlineShown(db, copy.room, 7);
+    expect(readOnlineShown(db, copy.room)).toBe(7);
+  });
+
+  it("writes the recap with each copy, lists it with no copy, and reads a row from before it as none", () => {
+    const { db, sqlite } = openUser();
+    writeOnlineGame(db, copy, { ...info, recap: '{"m":"Passed"}' }, 100);
+    expect(listOnlineGames(db)[0]?.recap).toBe('{"m":"Passed"}');
+    writeOnlineGame(db, copy, info, 200);
+    expect(listOnlineGames(db)[0]?.recap).toBeNull();
+    sqlite.prepare("UPDATE online_games SET recap = NULL, shown_n = NULL").run();
+    expect(readOnlineGame(db, copy.room)?.recap).toBeNull();
+    expect(readOnlineShown(db, copy.room)).toBeNull();
+  });
+
+  it("tells the screens that read the rows after each write, a turn change and a delete, and stops after unsubscribe", () => {
+    const { db } = openUser();
+    let heard = 0;
+    const before = onlineGamesVersion();
+    const off = subscribeOnlineGames(() => (heard += 1));
+    writeOnlineGame(db, copy, { ...info, turn: "theirs" }, 100);
+    setOnlineState(db, copy.room, "playing", undefined, "mine", 200);
+    deleteOnlineGame(db, copy.room);
+    expect(heard).toBe(3);
+    expect(onlineWaitingCount(db)).toBe(0);
+    writeOnlineGame(db, copy, { ...info, turn: "mine" }, 250);
+    expect(onlineWaitingCount(db)).toBe(1);
+    setOnlineState(db, copy.room, "over", undefined, "mine", 260);
+    expect(onlineWaitingCount(db)).toBe(0);
+    expect(onlineGamesVersion()).toBe(before + 5);
+    off();
+    writeOnlineGame(db, copy, info, 300);
+    expect(heard).toBe(5);
   });
 });

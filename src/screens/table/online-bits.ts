@@ -30,8 +30,15 @@ export type OnlineBits = {
   /** What stands beside the menu button in the top bar (src/screens/online): the Watching and spectator chips and the Chat pill. `pillWidth` is its width in points at Medium, which the bar leaves room for. */
   pill?: ReactNode;
   pillWidth?: number;
+  /** The banner of a lost connection (src/screens/online/connection/banner.tsx), drawn over the band `bannerRoom` (points at Medium) that the table keeps above the top bar while it shows; it is given the top inset. */
+  banner?: (top: number) => ReactNode;
+  bannerRoom?: number;
+  /** The line over the dock's dimmed buttons while the connection is down: no answer can be sent, so the dock's buttons are dimmed with it. Null while they can send. */
+  offline?: string | null;
   /** A transient line at the head of the dock's words (the chat's preview of a new line). */
   above?: ReactNode;
+  /** Since your last move (src/screens/online/since): the sheet over the table, given what the table asks of the player now (the dock's title, or the other player's decision), which only the table's view knows. */
+  since?: (ask: string) => ReactNode;
   /** The online table's quiet lines (src/screens/online/table-overlay.tsx), drawn over the table and under the card preview and the quest advance screen, so no line covers a card shown large. */
   overlay?: ReactNode;
   /** The seat threat dials as places a Point can name (the bar's `onDialBoxes`, converted by `dialSpots`): `publish` keeps their rects, `hold` is a long press on a seat's dial (a spectator has none). */

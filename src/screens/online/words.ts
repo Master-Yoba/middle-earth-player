@@ -4,6 +4,7 @@
 import type { NameFault, Reason, Refusal } from "../account/api";
 import { refusalText } from "../account/words";
 import { bannedSentence } from "./chat/words";
+import { awayLong, awaySpan } from "./connection/words";
 import { dayLabel } from "./when";
 import type { EndReason, Status } from "../../campaign/online";
 import { LEAVE_SHEET_TITLE, LEAVE_STAY } from "./seat/words";
@@ -88,27 +89,9 @@ export const NOT_READY_MARK = "Not ready yet";
 export const NO_DECK_MARK = "No deck yet";
 export const DECK_TITLE = "Your deck";
 export const READY_BUTTON = "I'm ready";
-export const UNREADY_BUTTON = "Cancel ready";
+export const UNREADY_BUTTON = "Wait, not ready";
 export const READY_NOTE = "A new deck clears both Ready marks.";
-export const DEAL_BUTTON = "Deal";
 
-/** The one line above the waiting room's buttons: what holds the table back, said to the seat that reads it (null: nothing, or a spectator). `own` is this seat's line, `problem` the sentence that names a card the decks cannot share. */
-export function lobbyLine(lobby: { wait: "seat" | "decks" | "cards" | "ready" | null; mine: 0 | 1 | null; problem: string | null; seats: readonly [{ name: string; hasDeck: boolean; ready: boolean } | null, { name: string; hasDeck: boolean; ready: boolean } | null] }): string | null {
-  const host = lobby.seats[0];
-  const own = lobby.mine === null ? null : lobby.seats[lobby.mine];
-  if (lobby.mine === null || !own) return null;
-  if (lobby.mine === 0) {
-    // The free seat says it already.
-    if (lobby.wait === "seat") return null;
-    if (lobby.wait === "decks") return "Both players need a deck.";
-    if (lobby.wait === "cards") return lobby.problem;
-    return lobby.wait === "ready" ? "Both players need to be ready." : null;
-  }
-  if (!own.hasDeck || !own.ready) return "Pick a deck, then tap I'm ready.";
-  if (lobby.wait === "cards") return lobby.problem;
-  if (host && !host.ready) return `Waiting for ${host.name} to be ready.`;
-  return `Waiting for ${host?.name ?? "the host"} to deal.`;
-}
 export const LEAVE_BUTTON = "Leave table";
 export const CLOSE_BUTTON = "Close table";
 export const CLOSE_TITLE = "Close this table?";
@@ -118,10 +101,6 @@ export const CLOSE_CONFIRM = "Close table";
 export const removeLabel = (name: string): string => `Remove ${name}`;
 export const removeAsk = (name: string): { title: string; body: string; keep: string } => ({ title: `Remove ${name}?`, body: `${name} leaves the table and must use the link again.`, keep: `Keep ${name} at the table` });
 export const LEAVE_ASK = { title: LEAVE_SHEET_TITLE, body: "Your seat is given up. You need the link to sit again.", keep: LEAVE_STAY } as const;
-export const INVITE_TITLE = "Invite link";
-export const INVITE_NOTE = "Send this link to the other player. It opens this waiting room.";
-export const COPY_LINK = "Copy link";
-export const SHARE_LINK = "Share link";
 export const LINK_COPIED = "Link copied.";
 export const LINK_NOT_COPIED = "The app could not copy the link. Select the link and copy it.";
 export const TABLE_STARTING = "Loading the table.";
@@ -166,19 +145,6 @@ export function seatState(seat: { hasDeck: boolean; ready: boolean; connected: b
 }
 
 export const threatLine = (threat: number | null): string => (threat === null ? "" : `Threat ${threat}`);
-
-// --- Join with a link ---
-export const ONLINE_TABLES_TITLE = "Online tables";
-/** The folded Online tables header's words: how many tables, and how many wait for the player ("2 tables · Your turn at 1"). */
-export const onlineTablesSummary = (tables: number, yourTurn: number): string => {
-  const count = tables === 0 ? "No tables" : tables === 1 ? "1 table" : `${tables} tables`;
-  return yourTurn > 0 ? `${count} \u00B7 Your turn at ${yourTurn}` : count;
-};
-export const JOIN_TITLE = "Join with a link";
-export const JOIN_PLACEHOLDER = "Invite link or code";
-export const JOIN_LABEL = "Invite link or code";
-export const JOIN_BUTTON = "Join";
-export const JOIN_BAD = "That is not an invite link. Paste the whole link, or the code at its end.";
 
 // --- A player's name ---
 export const PLAYER_SHEET_LINE = "A player at an online table.";
@@ -233,13 +199,12 @@ export const handsWaiting = (name: string): string => `Waiting for ${name} to ag
 export const HANDS_AGREE = "Agree";
 export const HANDS_KEEP = "Keep hands closed";
 export const HANDS_WITHDRAW = "Withdraw";
-export const awayLine = (name: string): string => `${name} is away.`;
 export const waitingUpdateLine = (name: string | null): string => (name ? `Waiting for ${name} to update.` : "Waiting for the other player to update.");
 /** The line for a table that needs a newer stamp: the Update button beside it opens the update sheet (src/screens/update/needed-sheet.tsx). */
 export const updateTableLine = (web: boolean): string => (web ? "This table needs a newer version of this page." : "This table needs a newer version of the app.");
 
-/** What the table's one quiet line says about the connection, or null while the table is live and the other player is here. */
-export function statusLine(status: Status, other: { name: string; connected: boolean } | null, web: boolean): string | null {
+/** What the table's one quiet line says about the connection, or null while the table is live and the other player is here. `now` is the clock the away time is read against. */
+export function statusLine(status: Status, other: { name: string; connected: boolean; awaySince?: number | null } | null, web: boolean, now: number): string | null {
   switch (status.kind) {
     case "ended":
       return endedWords(status.reason);
@@ -260,7 +225,7 @@ export function statusLine(status: Status, other: { name: string; connected: boo
     case "stopped":
       return status.reason === "world" ? STATUS_STOPPED_WORLD : STATUS_STOPPED;
     case "live":
-      return other && !other.connected ? awayLine(other.name) : null;
+      return other && !other.connected ? awayLong(other.name, awaySpan(other.awaySince ?? null, now), now) : null;
     case "lobby":
     case "over":
     case "given":

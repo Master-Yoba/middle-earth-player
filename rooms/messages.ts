@@ -1,11 +1,12 @@
 // The text of a socket's message, read in the order that keeps the room safe from a bad client (docs/architecture.md, Room server, Limits): size before parse, the flood limit before the kind is known, the
 // protocol version before the rest of the first message, then the schema, the size of the kind, the rate of the kind, and the handler.
 import { ClientMessageSchema, HelloProbeSchema, MAX_MESSAGE_BYTES, PING_TEXT, PROTOCOL_VERSION, type ClientMessage } from "../src/campaign/online/protocol/index.ts";
-import { banChecked, onChat, onChatAccept, onChatBlock, onChatReport } from "./chat.ts";
+import { banChecked, onChat, onChatAccept, onChatBlock, onChatReport, onFreeText, onPhrase } from "./chat.ts";
 import { onDigest } from "./digests.ts";
 import { onAnswers, onIntent, onUndo } from "./entries.ts";
 import { askTicket, dropSocket } from "./join.ts";
 import { onAgain } from "./again.ts";
+import { onThank } from "./thanks.ts";
 import { onCloseTable, onDeal, onDeck, onLeave, onReady, onRemove } from "./lobby.ts";
 import { refuse, result, unchanged, type Ctx } from "./out.ts";
 import { onOption, onReply, onResign } from "./proposals.ts";
@@ -27,10 +28,10 @@ function handle(ctx: Ctx, message: ClientMessage): Result {
       return refuse(ctx.room, ctx.socket, "bad_message");
     case "deck":
       return onDeck(ctx, message);
-    case "ready":
-      return onReady(ctx, message);
     case "deal":
       return onDeal(ctx);
+    case "ready":
+      return onReady(ctx, message);
     case "leave":
       return onLeave(ctx);
     case "remove":
@@ -39,6 +40,8 @@ function handle(ctx: Ctx, message: ClientMessage): Result {
       return onCloseTable(ctx);
     case "again":
       return onAgain(ctx, message);
+    case "thank":
+      return onThank(ctx, message);
     case "removeSpectator":
       return onRemoveSpectator(ctx, message);
     case "giveSeat":
@@ -69,6 +72,10 @@ function handle(ctx: Ctx, message: ClientMessage): Result {
       return onSignal(ctx, message);
     case "chat":
       return onChat(ctx, message);
+    case "phrase":
+      return onPhrase(ctx, message);
+    case "freeText":
+      return onFreeText(ctx, message);
     case "chatAccept":
       return onChatAccept(ctx);
     case "chatBlock":

@@ -19,6 +19,8 @@ import m0016 from "./0016_run_report_key.sql";
 import m0017 from "./0017_run_report_marks.sql";
 import m0018 from "./0018_online_games.sql";
 import m0019 from "./0019_online_prepared.sql";
+import m0020 from "./0020_online_since.sql";
+import m0021 from "./0021_online_thanked.sql";
 
 export default {
   journal,
@@ -43,5 +45,7 @@ export default {
     m0017,
     m0018,
     m0019,
+    m0020,
+    m0021,
   },
 };

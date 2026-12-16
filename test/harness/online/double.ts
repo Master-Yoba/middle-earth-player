@@ -84,6 +84,8 @@ export class Net {
   steps = 0;
 
   readonly spec: OpenSpec;
+  /** Whether each seat's app reads the fixed phrases and what the table says after the game (it connects with `phrases=1`). Set before `start`. */
+  phrases: readonly [boolean, boolean] = [false, false];
 
   constructor(configs: [SessionConfig, SessionConfig], spec: OpenSpec, seed = 1, copies: [StoredCopy | null, StoredCopy | null] = [null, null]) {
     this.spec = spec;
@@ -230,7 +232,7 @@ export class Net {
     peer.client.inbox.length = 0;
     this.h.now = this.now;
     const ticket = this.h.ticketFor(peer.client, opens ? "open" : this.watchers.includes(peer) ? "watch" : "join", CODE);
-    this.h.feed({ type: "connect", socket, ticket, code: CODE, seed: opens ? SEED : null });
+    this.h.feed({ type: "connect", socket, ticket, code: CODE, seed: opens ? SEED : null, counts: true, phrases: this.phrases[peer === this.peers[0] ? 0 : 1] });
     this.feed(peer, { type: "opened" });
     this.collect();
   }
@@ -270,7 +272,7 @@ export class Net {
     return peer;
   }
 
-  /** Both players join, send a deck, are ready and the host deals. */
+  /** Both players join, send a deck, are ready and the room deals when its count runs out. */
   start(): void {
     for (const peer of this.peers) this.connect(peer);
     this.settle();
@@ -279,7 +281,8 @@ export class Net {
     this.say(bob, { type: "deck", deck: DECK_B });
     this.say(alice, { type: "ready", ready: true });
     this.say(bob, { type: "ready", ready: true });
-    this.say(alice, { type: "deal" });
+    this.h.deal();
+    this.collect();
     this.settle();
   }
 

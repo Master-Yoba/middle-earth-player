@@ -51,7 +51,7 @@ export function isFanMadeUrl(url: URL): boolean {
  * host is allowed only on one of these exact paths, over https with no port and no credentials. The sign-in itself is not a request of the window: it opens in the system browser (`allowExternal`).
  */
 export const ACCOUNT_SITE = "https://account.ringsplayer.app";
-export const ACCOUNT_API_PATHS: readonly string[] = ["/session", "/session/link", "/account/join", "/account", "/save", "/save/file", "/save/previous", "/feats", "/feats/post", "/feats/posts", "/profile", "/profile/name", "/profile/remind", "/rooms/remind", "/rooms/ticket", "/rooms", "/rooms/public", "/rooms/preview", "/blocks"];
+export const ACCOUNT_API_PATHS: readonly string[] = ["/session", "/session/link", "/account/join", "/account", "/save", "/save/file", "/save/previous", "/feats", "/feats/post", "/feats/posts", "/profile", "/profile/name", "/profile/remind", "/profile/tell", "/rooms/remind", "/rooms/ticket", "/rooms/resolve", "/rooms", "/rooms/public", "/rooms/preview", "/blocks"];
 const SIGN_IN_PATH = /^\/sign-in\/(google|discord)$/;
 // The desktop signs in with `return=poll`, whose page shows a code to type: the app sends no `place`, so the query allows none.
 const SIGN_IN_QUERY_KEYS: readonly string[] = ["challenge", "return", "link"];
@@ -179,10 +179,11 @@ export function allowExternal(url: string): boolean {
 }
 
 /**
- * Every permission request (camera, microphone, notifications, geolocation, clipboard read, ...) is denied but one: the sanitized clipboard write (text or a PNG),
+ * Every permission request (camera, microphone, geolocation, clipboard read, ...) is denied but two: notifications (the online table's Notify switch, src/play/chrome/settings-platform.canvaskit.ts, asked when the player turns it on)
+ * and the sanitized clipboard write (text or a PNG),
  * which the table's Copy game state and a feat's Copy text use for text (src/screens/table/clipboard.ts) and a share card's Share picture uses for the image
  * (src/screens/feats/share/send-picture.ts), each when the player taps it. The app never reads the clipboard.
  */
 export function allowPermission(permission?: string): boolean {
-  return permission === "clipboard-sanitized-write";
+  return permission === "clipboard-sanitized-write" || permission === "notifications";
 }

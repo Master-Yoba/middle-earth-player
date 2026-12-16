@@ -2,8 +2,8 @@
 // of `onlineStep` that are not the link's own (`show`, `save`, `notice`; the link applies `send`, `close` and `work`), and exposes the pieces a screen reads as fields of a snapshot that keeps its identity while
 // nothing it holds changed. No React here, and every outside thing (the socket, the copy's table, the clocks, the app's foreground) is given. Pure TypeScript: `src/screens/online/` wires it.
 import type { ScenarioState } from "../../../rules/engine/reduce.ts";
-import type { ArmedKind, RoomView, Seat, Spot, ViewSignal, Watcher } from "../protocol/index.ts";
-import { canAct, canHandOver, canSendSeat, canUndo, createLink, faultReport, reportTooLarge, statusOf, whyNot, type FaultReport, type Input, type Link, type OpenSocket, type Session, type Status, type StoredCopy } from "../session/index.ts";
+import type { ArmedKind, CardPhrase, RoomView, Seat, Spot, Thanks, ViewSignal, Watcher } from "../protocol/index.ts";
+import { canAct, canHandOver, canSendSeat, canUndo, createLink, decisionCue, faultReport, reportTooLarge, statusOf, whyNot, type FaultReport, type Input, type DecisionCue, type Link, type Move, type OpenSocket, type Session, type Status, type StoredCopy } from "../session/index.ts";
 
 import { createScheduler, type Scheduler } from "./scheduler.ts";
 import { createChat, type ChatStore } from "./chat.ts";
@@ -49,6 +49,10 @@ export interface OnlineSnapshot {
   canHandOver: boolean;
   /** A seat message (take, give, end, go on alone) would go out now: the socket is joined (`canSendSeat`). */
   canSendSeat: boolean;
+  /** When the link connects again after a lost socket (ms, the store's clock), or null while no try is waiting. */
+  retryAt: number | null;
+  /** The last log number the session applied: what the device shows once the table is in view (`src/screens/online/since/`). */
+  applied: number;
 }
 
 export interface StoreDeps {
@@ -78,6 +82,8 @@ export interface OnlineStore {
   getSnapshot(): OnlineSnapshot;
   /** Calls `listener` with each table the session shows and the moves that came from the room with it, before the snapshot's listeners run. Returns the way to stop. */
   moves(listener: ShowListener): () => void;
+  /** Calls `listener` once each time a decision comes to the player (`decisionCue`), after the snapshot's listeners ran, so a screen reads the table that asks. Returns the way to stop. */
+  cues(listener: (cue: DecisionCue) => void): () => void;
   /** A selector's own external store, for `useSyncExternalStore(select(f).subscribe, select(f).getSnapshot)`; the same selector function gives the same object. */
   select<T>(pick: (snapshot: OnlineSnapshot) => T): { subscribe: (listener: () => void) => () => void; getSnapshot: () => T };
   /** The player's moves and answers, as the session takes them. */
@@ -90,6 +96,10 @@ export interface OnlineStore {
   background(): void;
   /** The app is back: connects again at once and resumes. */
   foreground(): void;
+  /** The platform says the network is gone (`up` false) or back (`up` true), before or after the socket noticed. Down: the socket is let go as a lost one. Up: a store that is down connects at once. Nothing happens while the store is stopped or the app is hidden. */
+  network(up: boolean): void;
+  /** Connect again now, whatever the wait (the banner's Try now). Nothing happens while the store is stopped or the app is hidden. */
+  retryNow(): void;
   /** A ticket was refused for a reason a new try will not change: the store stops connecting and says `reason`. A later `start` clears it. */
   block(reason: string): void;
   /** The fault report of the table, or null when there is none to report. It is built when asked, never held. */
@@ -106,6 +116,10 @@ export interface OnlineStore {
   point(place: string): boolean;
   /** Point at a place of the table that is not a card; false when the last Point was too near. */
   pointSpot(on: Spot): boolean;
+  /** Say a fixed phrase on a card for the other seats; false when the last Point or phrase was too near. */
+  phrase(place: string, say: CardPhrase): boolean;
+  /** Thank the other seat for the game (`protocol/after.ts`); false when the room does not read thanks (it sent no `RoomView.after`), this device holds no seat, or the socket is down. The room keeps one a game for a seat. */
+  thank(say: Thanks): boolean;
   /** This seat armed a two-tap dock button (what it does), or the button went (null). */
   arm(what: ArmedKind | null): void;
   readonly session: Session;
@@ -132,9 +146,13 @@ export function createOnlineStore(deps: StoreDeps): OnlineStore {
   let away = false;
   let blocked: string | null = null;
   const showListeners = new Set<ShowListener>();
+  const cueListeners = new Set<(cue: DecisionCue) => void>();
+  // The session the last step left and the moves that step brought, for the decision cue.
+  let seen: Session = deps.session;
+  let brought: Move[] = [];
   const timing = { now: deps.now ?? Date.now, setTimer: scheduler.setTimer };
   const board = createBoard(timing);
-  const chat = createChat({ seat: () => link.session.seat, send: (message) => link.send(message), setTimer: scheduler.setTimer, off: deps.chatOff });
+  const chat = createChat({ seat: () => link.session.seat, send: (message) => link.send(message), setTimer: scheduler.setTimer, talk: () => link.session.room?.talk !== undefined, off: deps.chatOff });
   const sender = createSender(timing, (data) => link.dispatch({ type: "signal", data }));
 
   function read(session: Session, previous: OnlineSnapshot | null): OnlineSnapshot {
@@ -157,6 +175,8 @@ export function createOnlineStore(deps: StoreDeps): OnlineStore {
       blocked,
       canHandOver: canHandOver(session),
       canSendSeat: canSendSeat(session),
+      retryAt: link.retryAt,
+      applied: session.applied,
     };
     const same = previous !== null && (Object.keys(next) as (keyof OnlineSnapshot)[]).every((key) => next[key] === previous[key]);
     return same ? previous : next;
@@ -176,6 +196,7 @@ export function createOnlineStore(deps: StoreDeps): OnlineStore {
       if (effect.type === "save") deps.saveCopy(effect.copy);
       else if (effect.type === "notice") notice = effect.text;
       else {
+        brought.push(...effect.moves);
         deps.onShow?.(effect.state, effect.moves);
         for (const listener of [...showListeners]) listener(effect.state, effect.moves);
       }
@@ -191,10 +212,15 @@ export function createOnlineStore(deps: StoreDeps): OnlineStore {
       board.tableMoved();
     }
     if (!session.up) board.clear();
+    const cue = decisionCue(seen, session, brought);
+    seen = session;
+    brought = [];
     const next = read(session, snapshot);
-    if (next === snapshot) return;
-    snapshot = next;
-    for (const listener of [...listeners]) listener();
+    if (next !== snapshot) {
+      snapshot = next;
+      for (const listener of [...listeners]) listener();
+    }
+    if (cue) for (const listener of [...cueListeners]) listener(cue);
   }
 
   let snapshot: OnlineSnapshot = read(link.session, null);
@@ -209,6 +235,10 @@ export function createOnlineStore(deps: StoreDeps): OnlineStore {
     moves(listener) {
       showListeners.add(listener);
       return () => void showListeners.delete(listener);
+    },
+    cues(listener) {
+      cueListeners.add(listener);
+      return () => void cueListeners.delete(listener);
     },
     select<T>(pick: (snapshot: OnlineSnapshot) => T) {
       const held = selectors.get(pick);
@@ -232,6 +262,16 @@ export function createOnlineStore(deps: StoreDeps): OnlineStore {
         publish(link.session);
       }
       link.start();
+    },
+    network(up) {
+      if (!running || away) return;
+      // A network that comes back wakes a link that is down, never a socket that is joined.
+      if (!up) link.drop();
+      else if (!link.session.up || !link.session.joined) link.wake();
+    },
+    retryNow() {
+      if (!running || away) return;
+      link.wake();
     },
     block(reason) {
       blocked = reason;
@@ -266,6 +306,8 @@ export function createOnlineStore(deps: StoreDeps): OnlineStore {
     show: (view) => sender.show(view),
     point: (place) => sender.point(place),
     pointSpot: (on) => sender.spot(on),
+    phrase: (place, say) => link.session.room?.talk !== undefined && sender.phrase(place, say),
+    thank: (say) => link.session.seat !== null && link.session.room?.after !== undefined && link.send({ type: "thank", say }),
     arm: (what) => sender.arm(what),
     report: () => faultReport(link.session),
     reportTooLarge: () => reportTooLarge(link.session),

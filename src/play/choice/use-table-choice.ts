@@ -46,6 +46,7 @@ import type { LayoutOptions } from "../layout/layout.ts";
 import type { FanOpen, ReaderSeed, TableHighlight } from "../canvas/table-canvas-types.ts";
 import type { DockExtra } from "./dock/buttons.tsx";
 import { cavesLead } from "../words/scenarios/glittering-caves/lead.ts";
+import { usePreviewUse, type PreviewUse } from "./preview/use-preview-use.ts";
 import { commitLimitWords, dropOnto, keptAside, openedChoice } from "./commit-limit.ts";
 import { choiceFor, dockFor, fightPreview, headerOf, onTheTable, onlyAnswer, pickedWords, tap, tappable, type Choice, type Dock, type DockButton, type TapContext } from "./table-choice.ts";
 
@@ -56,7 +57,8 @@ const NONE: readonly Unavailable[] = [];
 // it closes or what it sent is accepted.
 type Overlay = { sheet: Sheet; game: ScenarioState; panel: boolean; kept: Choice | null };
 
-export type TableChoice = {
+// The cards the card preview offers Use for, and the Use (preview-use.ts).
+export type TableChoice = PreviewUse & {
   sheet: Sheet;
   choice: Choice;
   dock: Dock;
@@ -412,6 +414,7 @@ export function useTableChoice({
     [pick, touchReader],
   );
   const tapOnTable = useStable(onTap);
+  const previewUse = usePreviewUse({ sheet, peeking, game, names, open, pick });
   const fanHost = avatarAttached && fanned?.key === sheet.key ? fanned.host : null;
   // The row's first disc is the host itself when the moment asks about it too.
   const fanSelf = fanHost != null && tappable(sheet).has(fanHost);
@@ -483,6 +486,7 @@ export function useTableChoice({
     stayFocus: stayFocus,
     undo: undoButton,
     onTap: tapOnTable,
+    ...previewUse,
     onEmptyTap: emptyTap,
     fan,
     onTile,

@@ -94,8 +94,9 @@ async function given(app: App, say: (line: string) => void): Promise<void> {
   await table.second.close();
 }
 
-async function marks(app: App, say: (line: string) => void): Promise<void> {
-  const table = await startTable(app, say, ["Aragorn", "Gimli"], { shots: false, host: "dark", guest: "light" });
+async function marks(app: App, say: (line: string) => void, scale?: "large"): Promise<void> {
+  const tag = scale ? "-large" : "";
+  const table = await startTable(app, say, ["Aragorn", "Gimli"], { shots: false, host: "dark", guest: "light", ...(scale ? { scale } : {}) });
   const { hostPage, guestPage } = table;
   await settle(table);
   // The host is the actor of the question that is open or the guest is; `acts` is the page whose dock offers a two-tap button.
@@ -107,7 +108,7 @@ async function marks(app: App, say: (line: string) => void): Promise<void> {
   if (!one) return say("marks: no card to look at");
   await acts.mouse.move(one.x, one.y);
   await sees.waitForTimeout(500);
-  await app.shot(sees, "mark-chip-light-phone");
+  await app.shot(sees, `mark-chip-light-phone${tag}`);
   say(`marks: light chip "${await textOf(sees, "signal-chip")}"`);
   // Armed first (the button stays armed), then a Point at the staging area, then the look at the card.
   const button = (await has(acts, "table-pass")) ? "table-pass" : (await has(acts, "sheet-primary")) ? "sheet-primary" : null;
@@ -124,7 +125,7 @@ async function marks(app: App, say: (line: string) => void): Promise<void> {
   await acts.mouse.move(one.x, one.y);
   await sees.waitForTimeout(700);
   say(`marks: point ${await count(sees, "signal-spot-chip")} look ${await count(sees, "signal-chip")} armed ${await count(sees, "signal-armed")}`);
-  await app.shot(sees, "three-marks-light-phone-landscape");
+  await app.shot(sees, `three-marks-light-phone-landscape${tag}`);
   await table.second.close();
 }
 
@@ -251,7 +252,7 @@ async function dial(app: App, say: (line: string) => void): Promise<void> {
 export default async function (app: App, log?: { notice: (line: string) => void }): Promise<void> {
   const say = (line: string): void => (log ? log.notice(line) : console.log(line));
   const part = process.env.ONLINE_REST ?? "join";
-  const parts = { join: (a: App, l: (line: string) => void) => join(a, l, true), full: (a: App, l: (line: string) => void) => join(a, l, false), given, marks, name, hands, dial, places: (a: App, l: (line: string) => void) => places(a, l), large: (a: App, l: (line: string) => void) => places(a, l, "large") } as const;
+  const parts = { join: (a: App, l: (line: string) => void) => join(a, l, true), full: (a: App, l: (line: string) => void) => join(a, l, false), given, marks, name, hands, dial, places: (a: App, l: (line: string) => void) => places(a, l), large: (a: App, l: (line: string) => void) => places(a, l, "large"), "marks-large": (a: App, l: (line: string) => void) => marks(a, l, "large") } as const;
   const run = parts[part as keyof typeof parts];
   if (!run) return say(`unknown part ${part}: ${Object.keys(parts).join(", ")}`);
   await run(app, say);

@@ -19,7 +19,7 @@ const board = (views: Marks["views"], points: Marks["points"] = {}, armed: Marks
 
 describe("the rings", () => {
   it("rings the card the other seat looks at, with its name", () => {
-    expect(marksOf(board({ 1: view({ l: "c:i1" }) }), ctx())).toEqual([{ kind: "ring", key: "1:ring:i1", seat: 1, rect: { x: 10, y: 20, w: 50, h: 70 }, label: "Gimli", box: { x: 7.5, y: 94, w: 55, h: 22 }, point: null, card: "i1", why: "look" }]);
+    expect(marksOf(board({ 1: view({ l: "c:i1" }) }), ctx())).toEqual([{ kind: "ring", key: "1:ring:i1", seat: 1, rect: { x: 10, y: 20, w: 50, h: 70 }, label: "Gimli", box: { x: 9, y: 96, w: 52, h: 22 }, point: null, card: "i1", why: "look" }]);
   });
 
   it("puts the chip of a Point at a threat dial under the dial, at the canvas's top edge, clear of the cards", () => {
@@ -68,10 +68,10 @@ describe("the rings", () => {
     for (const mark of marks) for (const one of row) expect(meets(boxOf(mark), { x: one.x, y: one.y, w: one.w, h: one.h })).toBe(false);
   });
 
-  it("is the box the chip is drawn in at any scale: wide enough for the label, two lines when it is longer than the cap", () => {
+  it("is the box the chip is drawn in at any scale: as wide as the label, up to the cap", () => {
     const spots = [{ spot: "encounterDiscard" as const, rect: { x: 600, y: 100, w: 50, h: 70 } }];
     const [one] = marksOf(board({}, { 1: { at: "encounterDiscard", count: 1 } }), ctx({ spots, scale: 1.5 }));
-    expect(boxOf(one)).toMatchObject({ w: 390, h: 55.5 });
+    expect(boxOf(one)).toMatchObject({ w: 357, h: 33 });
     expect(boxOf(one).x + boxOf(one).w).toBeLessThanOrEqual(800);
   });
 
@@ -107,7 +107,7 @@ describe("the rings", () => {
 
 describe("a card in a hand", () => {
   it("is a tag with no card named while Open hands is off", () => {
-    expect(marksOf(board({ 1: view({ p: "h" }) }), ctx())).toEqual([{ kind: "tag", key: "1:tag", seat: 1, label: "Gimli · a card in hand", box: { x: 313, y: 400 - 6 - 22 - 4, w: 174, h: 22 } }]);
+    expect(marksOf(board({ 1: view({ p: "h" }) }), ctx())).toEqual([{ kind: "tag", key: "1:tag", seat: 1, label: "Gimli · a card in hand", box: { x: 331.5, y: 366, w: 137, h: 22 } }]);
   });
 
   it("is a tag also when the room named the card but Open hands is off here", () => {
@@ -125,7 +125,7 @@ describe("a drag", () => {
   it("is a ghost at the point, the size of the card, with the card's type", () => {
     const [mark] = marksOf(board({ 1: view({ d: { at: "c:i1", x: 0.5, y: 0.25 } }) }), ctx());
     expect(mark).toMatchObject({ kind: "ghost", key: "1:ghost", seat: 1, x: 400, y: 100, w: 50, h: 70, label: "Gimli moves an ally" });
-    expect(boxOf(mark)).toMatchObject({ w: 153, h: 22 });
+    expect(boxOf(mark)).toMatchObject({ w: 124, h: 22 });
   });
 
   it("says only a card for a card of a closed hand", () => {

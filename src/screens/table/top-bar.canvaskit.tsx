@@ -22,6 +22,7 @@ import { dialProps, dialTap, type TableDial } from "../../play/readouts/dials";
 import { defenseLimitWords } from "../../play/words/scenarios/fortress";
 import { useTableTokens } from "../../ui/use-table-tokens";
 import { withAlphaHex } from "../../ui/tokens";
+import { pointAtPlaceRow, placeName } from "../../play/words/online/signals";
 import { useDialBoxes, type DialBox } from "./dial-boxes";
 import { BAR_PAD, chatTrail, chipCompact, dialZones, DIAL_GAP, keepWidest, dialBoxOf, dialScale, EDGE_FADE, HEADING_BADGE_OVER, headingCompact, headingOffset, railWide, scrollCue, seatDialId, TOP_BAR, warnedDialId } from "../../play/chrome/top-bar-layout";
 import { UiScaleContext, useUiScale } from "../../ui/ui-scale";
@@ -116,10 +117,10 @@ export function TableTopBar({ threats, seatNames, mySeat = null, acting, viewed,
   // The Heading dial's place in the dials row, measured, so the row can scroll to it and the other dials' width can be told from it.
   const [headingBox, setHeadingBox] = useState({ x: 0, w: 0 });
   // The places of the scenario dials the row may keep whole (the current stage of several, a dial that warns), by dial id.
-  const [boxes, setBoxes] = useState<ReadonlyMap<string, { x: number; w: number }>>(new Map());
+  const [boxes, setBoxes] = useState<ReadonlyMap<string, { x: number; w: number; h: number }>>(new Map());
   const onBox = (id: string, event: LayoutChangeEvent) => {
-    const box = { x: Math.round(event.nativeEvent.layout.x), w: Math.round(event.nativeEvent.layout.width) };
-    setBoxes((was) => (was.get(id)?.x === box.x && was.get(id)?.w === box.w ? was : new Map(was).set(id, box)));
+    const box = { x: Math.round(event.nativeEvent.layout.x), w: Math.round(event.nativeEvent.layout.width), h: Math.round(event.nativeEvent.layout.height) };
+    setBoxes((was) => (was.get(id)?.x === box.x && was.get(id)?.w === box.w && was.get(id)?.h === box.h ? was : new Map(was).set(id, box)));
   };
   const onHeading = (event: LayoutChangeEvent) => setHeadingBox({ x: Math.round(event.nativeEvent.layout.x), w: Math.round(event.nativeEvent.layout.width) });
   // The Map chip's width in the row, measured: the chip drops its word "Map" when the dials would scroll with it (chipCompact).
@@ -236,6 +237,7 @@ export function TableTopBar({ threats, seatNames, mySeat = null, acting, viewed,
                     notch={hand?.notch}
                     onPress={() => onThreat(threat.seat)}
                     onHold={onDialHold ? () => onDialHold(threat.seat) : undefined}
+                    holdLabel={onDialHold ? pointAtPlaceRow(placeName("threat", { name: names[threat.seat] ?? `Player ${threat.seat + 1}`, mine: threat.seat === mySeat })) : undefined}
                   />
                 </UiScaleContext.Provider>
                 </View>

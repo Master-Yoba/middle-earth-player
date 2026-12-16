@@ -74,16 +74,18 @@ const REASON_WORDS: Readonly<Record<ReportReason, string>> = {
 
 
 /**
- * The sentence a banned player reads (docs/online-chat-duties.md, a statement of reasons): what is closed, until when, the reason, the moderator's words and where to write. The same words stand where the ticket is refused and in the chat panel.
- * The date is UTC, so the sentence reads the same on every device.
+ * The sentence a banned player reads (docs/online-chat-duties.md, a statement of reasons): what the moderator closed, why, until when, the moderator's note and where to write. The same words stand where the ticket is refused and in the chat panel.
+ * The date is UTC, so the sentence reads the same on every device. The note is the moderator's own words, under its own label so it does not read as a second reason.
  */
 export function banSentence(ban: BanNotice, contact: string = CONTACT_ADDRESS): string {
-  const what = ban.scope === "play" ? "You cannot play online" : "You cannot use chat";
+  const what = ban.scope === "play" ? "your online play" : "your chat";
   const until = ban.until === null ? "" : ` until ${dayLabel(ban.until, undefined, true)} (UTC)`;
-  const why = `A moderator closed it for ${REASON_WORDS[ban.reason]}.`;
-  const said = ban.text.trim() === "" ? "" : ` ${ban.text.trim()}`;
-  return `${what}${until}. ${why}${said} A person made this decision. To ask for a review, write to ${contact}.`;
+  const note = ban.text.trim() === "" ? "" : ` Their note: "${ban.text.trim()}"`;
+  return `A moderator closed ${what} for ${REASON_WORDS[ban.reason]}${until}.${note} A person made this decision. To ask for a review, write to ${contact}.`;
 }
+
+/** The title of the screen where a ticket is refused for a ban, in place of the title of a table the player cannot join. */
+export const BANNED_TITLE = "You cannot play online now";
 
 const BANNED = "banned:";
 /** A ban as the store's `blocked` text: the marker and the sentence. `bannedSentence` reads it back; any other text is a reason of the account server. */

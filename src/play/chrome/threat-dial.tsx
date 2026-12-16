@@ -12,7 +12,6 @@ import type { IconName } from "../../ui/icon-map.ts";
 import { layoutAnim, springConfig, timing, useMotionScale } from "../../ui/motion-run.ts";
 import { MOTION, SHAPE } from "../../ui/motion-tokens.ts";
 import { dialSpeech, type DialRole } from "../store/peek.ts";
-import { POINT_AT_PLACE } from "../words/online/signals.ts";
 import type { SeatThreat } from "../store/selectors.ts";
 import { threatDelta, threatDeltaWords, threatLevel, threatMeter, threatSound, type ThreatLevel } from "../readouts/threat-level.ts";
 import { playSound } from "../../ui/sound/sound.ts";
@@ -83,6 +82,7 @@ export function ThreatDial({
   captionDanger,
   onPress,
   onHold,
+  holdLabel,
 }: {
   threat: SeatThreat;
   label: string;
@@ -114,6 +114,8 @@ export function ThreatDial({
   onPress?: () => void;
   // An online table: a long press (a right click on the web, an action for a screen reader) opens the place menu on the seat's dial. The tap is the same.
   onHold?: () => void;
+  /** The words of that action, naming the dial ("Point at your threat dial"). */
+  holdLabel?: string;
 }) {
   const speed = useMotionScale();
   const t = useTableTokens();
@@ -176,6 +178,7 @@ export function ThreatDial({
   const tickWords = ticks.length === 0 ? "" : ticks.length === 1 ? `, the enemy in staging ${engaging === 1 ? "engages" : "does not engage"} at this threat` : `, ${engaging} of the ${ticks.length} enemies in staging engage at this threat`;
   // The dial is one control with one name (the change badge's words included), so Android gives it one focus stop.
   const dialWords = `${spokenWord ? dialSpeech(spokenWord, threat.threat, label, role) : `${name} ${word ?? threat.threat}`}${threat.eliminated ? ", eliminated" : levelWords}${note ? `, ${note}` : ""}${limit != null ? `, ${limitWords ?? `the players lose at ${limit}`}` : ""}${tickWords}${ring ? `. ${ring}` : ""}${deltaWords ? `. ${deltaWords}` : ""}`;
+  const tapHint = onPress ? (hint ?? "Shows each enemy's engagement cost against your threat") : undefined;
   const value = (
     <Text testID={`${id}-value`} className="font-display" numberOfLines={shown == null ? undefined : 1} adjustsFontSizeToFit={shown != null} minimumFontScale={0.6} style={{ fontSize: (shown == null ? 20 : 12) * s, lineHeight: (shown == null ? 24 : 16) * s, color: valueColor }}>
       {numeral}
@@ -189,10 +192,10 @@ export function ThreatDial({
       accessible
       accessibilityRole={onPress ? "button" : undefined}
       accessibilityLabel={dialWords}
-      accessibilityHint={onPress ? (hint ?? "Shows each enemy's engagement cost against your threat") : undefined}
+      accessibilityHint={tapHint}
       onLongPress={onHold}
       delayLongPress={350}
-      {...(onHold ? mergeA11yActions({ accessibilityHint: onPress ? (hint ?? "Shows each enemy's engagement cost against your threat") : undefined }, longPressA11y(POINT_AT_PLACE, onHold)) : null)}
+      {...(onHold ? mergeA11yActions({ accessibilityHint: tapHint }, longPressA11y(holdLabel ?? "Point at this dial", onHold)) : null)}
       {...holdContextMenu(onHold)}
       style={({ pressed }) => ({ minHeight: touch(s, 44), flexDirection: "row", alignItems: "center", gap: 6 * s, paddingHorizontal: 4 * s, borderRadius: 999, backgroundColor: pressed ? withAlphaHex(t.bone, 0.12) : "transparent", ...focus.style })}
     >

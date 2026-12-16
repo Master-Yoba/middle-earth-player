@@ -12,18 +12,17 @@ import { useUiScale } from "../../../ui/ui-scale";
 const WIDTH = 236;
 const ROW_HEIGHT = 52;
 
-const ITEMS: Readonly<Record<MenuRow, PopoverRowItem>> = {
+const ITEMS: Readonly<Record<Exclude<MenuRow, "pointPlace">, PopoverRowItem>> = {
   view: { testID: "card-menu-view", label: ROW_WORDS.view },
   point: { testID: "card-menu-point", label: ROW_WORDS.point },
   defend: { testID: "card-menu-defend", label: ROW_WORDS.defend },
   commit: { testID: "card-menu-commit", label: ROW_WORDS.commit },
   uncommit: { testID: "card-menu-uncommit", label: ROW_WORDS.uncommit },
-  pointPlace: { testID: "card-menu-point-place", label: ROW_WORDS.pointPlace },
   openPile: { testID: "card-menu-open-pile", label: ROW_WORDS.openPile },
   clear: { testID: "card-menu-clear", label: ROW_WORDS.clear, tone: "accent" },
 };
 
-export function CardMenu({ rect, rows, frame, onRow, onClose }: { rect: Rect | null; rows: readonly MenuRow[]; frame: { width: number; height: number }; onRow: (row: MenuRow) => void; onClose: () => void }) {
+export function CardMenu({ rect, rows, pointLabel, frame, onRow, onClose }: { rect: Rect | null; rows: readonly MenuRow[]; pointLabel?: string; frame: { width: number; height: number }; onRow: (row: MenuRow) => void; onClose: () => void }) {
   const s = useUiScale();
   const first = useRef<PressableRef>(null);
   const width = WIDTH * s;
@@ -41,7 +40,7 @@ export function CardMenu({ rect, rows, frame, onRow, onClose }: { rect: Rect | n
       onClose={onClose}
     >
       {rows.map((row, at) => (
-        <PopoverRow key={row} item={ITEMS[row]} rowRef={at === 0 ? first : undefined} onPress={() => onRow(row)} />
+        <PopoverRow key={row} item={row === "pointPlace" ? { testID: "card-menu-point-place", label: pointLabel ?? "" } : ITEMS[row]} rowRef={at === 0 ? first : undefined} onPress={() => onRow(row)} />
       ))}
     </PopoverFrame>
   );

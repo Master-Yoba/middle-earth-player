@@ -11,7 +11,7 @@ import { BodyText, Label, Panel, PrimaryButton, SecondaryButton, SettingSwitch, 
 import { tableSettings } from "../../../ui/table-settings";
 import { useUiScale } from "../../../ui/ui-scale";
 import { SETTINGS_CHAT, SETTINGS_CHAT_DETAIL } from "../chat/words";
-import { nameRow } from "./name-row";
+import { listRetry, nameRow } from "./name-row";
 import { NameSheet } from "../sheets";
 import { useOnlineAccount } from "../use-account";
 import { dayLabel } from "../when";
@@ -90,10 +90,10 @@ export function OnlineSettingsPage() {
     <View testID="app-settings-page-online" style={{ gap: 4 * s }}>
       <Section title={DISPLAY_NAME_ROW} />
       <Panel className="flex-row items-center justify-between gap-3">
-        <BodyText testID="app-settings-online-name" tone={row.muted ? "muted" : undefined}>
+        <BodyText testID="app-settings-online-name" {...(row.danger ? { tone: "danger" as const } : {})}>
           {row.text}
         </BodyText>
-        {row.canChange ? <SecondaryButton tight testID="app-settings-online-change" label={NAME_CHANGE} onPress={() => setSheet(true)} /> : null}
+        {row.action === "change" ? <SecondaryButton tight testID="app-settings-online-change" label={NAME_CHANGE} onPress={() => setSheet(true)} /> : <SecondaryButton tight testID="app-settings-online-name-retry" label={SETTINGS_RETRY} onPress={() => setRound((now) => now + 1)} />}
       </Panel>
       {lost.remind ? (
         <Label tone="danger" testID="app-settings-online-remind-lost">
@@ -130,7 +130,7 @@ export function OnlineSettingsPage() {
           {UNBLOCK_FAILED}
         </Label>
       ) : null}
-      {lost.name || lost.blocks || lost.remind ? <TextButton testID="app-settings-online-retry" label={SETTINGS_RETRY} tone="accent" onPress={() => setRound((now) => now + 1)} /> : null}
+      {listRetry(lost) ? <TextButton testID="app-settings-online-retry" label={SETTINGS_RETRY} tone="accent" onPress={() => setRound((now) => now + 1)} /> : null}
       {asked === "done" && !lost.blocks && blocks.length === 0 ? <Label testID="app-settings-online-none">{NO_BLOCKS}</Label> : null}
       {blocks.map((player) => (
         <Panel key={player.publicId} testID={`app-settings-online-block-${player.publicId}`} className="min-h-touch flex-row items-center justify-between gap-3">

@@ -181,7 +181,7 @@ export function bindHandEvents(d: HandEvents): () => void {
     if (live.get() || menuByTouch(event, lastPress.current)) return;
     const { target } = underPointer(aimed.current, layout.slots, at.x, at.y, open.get(), index.get());
     close();
-    if (onHoldAt && target.kind !== "preview") onHoldAt(at.x, at.y);
+    if (onHoldAt && (target.kind === "none" || target.kind === "pile")) onHoldAt(at.x, at.y);
     else if (target.kind === "pile") onTap(target.id);
     else if (target.kind === "preview") onPreview(target.id);
   };

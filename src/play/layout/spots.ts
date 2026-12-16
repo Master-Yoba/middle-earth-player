@@ -39,3 +39,18 @@ export function spotAt(spots: readonly SpotRect[], x: number, y: number): SpotRe
   }
   return best;
 }
+
+/** The spot a screen reader's zone heading or pile stands for, for the seat shown (`zone`: a zone's key in the reader table, or a pile's name), or null for a place a Point cannot name (the hand, the play area, a second deck). */
+export function readerSpot(zone: string, seat: number): Spot | null {
+  const mine = seated(seat);
+  if (zone === "questStage") return "quest";
+  if (zone === "staging") return "staging";
+  if (zone === "activeLocation") return "location";
+  if (zone === "secondActiveLocation") return "location2";
+  if (zone === "encounterDeck" || zone === "encounterDiscard") return zone;
+  if (mine === null) return null;
+  if (zone === "engaged") return `engaged:${mine}`;
+  if (zone === "deck") return `deck:${mine}`;
+  if (zone === "discard") return `discard:${mine}`;
+  return null;
+}

@@ -8,12 +8,24 @@ import { banBlock, banSentence, bannedSentence, REPORT_REASONS, RULES_LINES } fr
 describe("banSentence", () => {
   it("names the scope, the end, the reason, the moderator's words and the contact", () => {
     const text = banSentence({ scope: "chat", reason: "abuse", text: "Insults at a second table.", until: Date.UTC(2027, 0, 5) });
-    expect(text).toBe(`You cannot use chat until 5 January 2027 (UTC). A moderator closed it for insults. Insults at a second table. A person made this decision. To ask for a review, write to ${CONTACT_ADDRESS}.`);
+    expect(text).toBe(`A moderator closed your chat for insults until 5 January 2027 (UTC). Their note: "Insults at a second table." A person made this decision. To ask for a review, write to ${CONTACT_ADDRESS}.`);
   });
 
   it("says no end for a ban with none, and online play for a play ban", () => {
     const text = banSentence({ scope: "play", reason: "hate", text: "", until: null }, "help@example.test");
-    expect(text).toBe("You cannot play online. A moderator closed it for hateful speech. A person made this decision. To ask for a review, write to help@example.test.");
+    expect(text).toBe("A moderator closed your online play for hateful speech. A person made this decision. To ask for a review, write to help@example.test.");
+  });
+});
+
+describe("banSentence reads as sentences", () => {
+  it("has a subject for every part: what the moderator closed, why, until when, then the note under its own label", () => {
+    const text = banSentence({ scope: "play", reason: "abuse", text: "Insults at a table.", until: Date.UTC(2026, 11, 16) });
+    expect(text.startsWith("A moderator closed your online play for insults until 16 December 2026 (UTC). Their note: \"Insults at a table.\" ")).toBe(true);
+    expect(text).not.toMatch(/\bit\b/i);
+  });
+
+  it("leaves the note out when the moderator wrote none", () => {
+    expect(banSentence({ scope: "chat", reason: "spam", text: "  ", until: null })).not.toContain("Their note");
   });
 });
 

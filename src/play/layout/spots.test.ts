@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Rect, TableLayout } from "./layout";
-import { spotAt, spotRects } from "./spots";
+import { readerSpot, spotAt, spotRects } from "./spots";
 
 const r = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h });
 const zone = (rect: Rect) => rect;
@@ -29,5 +29,18 @@ describe("the spots of a table", () => {
     expect(spotAt(spots, 450, 150)).toBeNull();
     const nested = [{ spot: "staging" as const, rect: r(0, 0, 300, 300) }, { spot: "deck:0" as const, rect: r(10, 10, 20, 20) }];
     expect(spotAt(nested, 15, 15)?.spot).toBe("deck:0");
+  });
+});
+
+describe("the spot a screen reader's heading or pile stands for", () => {
+  it("is the zone's or pile's place, the seat's own for a seat's zone", () => {
+    expect(["questStage", "staging", "activeLocation", "secondActiveLocation", "encounterDeck", "encounterDiscard"].map((zone) => readerSpot(zone, 0))).toEqual(["quest", "staging", "location", "location2", "encounterDeck", "encounterDiscard"]);
+    expect(["engaged", "deck", "discard"].map((zone) => readerSpot(zone, 1))).toEqual(["engaged:1", "deck:1", "discard:1"]);
+  });
+
+  it("is none for the hand, the play area, a second deck, or the own places of a seat the room does not have", () => {
+    expect(["hand", "play", "corsairDeck", "victory"].map((zone) => readerSpot(zone, 0))).toEqual([null, null, null, null]);
+    expect(readerSpot("deck", 2)).toBeNull();
+    expect(readerSpot("staging", 2)).toBe("staging");
   });
 });

@@ -22,7 +22,7 @@ import { tickArmed } from "../../ui/haptics.ts";
 import { refusedFeedback } from "../../ui/sound/feedback.ts";
 import { playSound } from "../../ui/sound/sound.ts";
 import { type CardSlot, type TableLayout } from "../layout/layout.ts";
-import { hitDrop, hitSlot, type DropRect } from "../layout/hits.ts";
+import { hitDrop, hitSlot, holdsPlace, type DropRect } from "../layout/hits.ts";
 import { timing } from "../../ui/motion-run.ts";
 import { MOTION } from "../../ui/motion-tokens.ts";
 import { onScrubCancel, scrubMoved, setScrubOpen } from "./scrub-open.ts";
@@ -52,7 +52,7 @@ type Args = {
   // A tap that hits no slot (the table's empty ground, the covered band under the command column): the screen folds an open tray for it.
   onEmptyTap?: () => void;
   onPreview: (cardId: string) => void;
-  /** An online table: a long press on empty ground or a pile, at a point of the canvas, asks for the place menu (a pile then no longer opens its list on the hold; the menu offers it). */
+  /** An online table: a long press on empty ground or a pile, at a point of the canvas, asks for the place menu (the menu offers a pile's list). */
   onHoldAt?: (x: number, y: number) => void;
   onDrop: (cardId: string, target: string) => void;
   // A card let go on a drop target, where it was let go: its offset from its slot's centre and its scale. Its copy glides home after it
@@ -329,7 +329,7 @@ export function useTableGestures({ layout, canvas, draggable, targets, k, hurry,
       .onStart((event) => {
         const slot = slots.get()[hitSlot(slots.get(), event.x, event.y)];
         if (swallow.get() || onShown(event.x, event.y)) return;
-        if (onHoldAt && (!slot || slot.kind === "pile")) return void scheduleOnRN(onHoldAt, event.x, event.y);
+        if (onHoldAt && holdsPlace(slot)) return void scheduleOnRN(onHoldAt, event.x, event.y);
         if (!slot) return;
         if (slot.kind === "pile") scheduleOnRN(onTap, slot.id);
         // A facedown card of The Steward's Fear's underworld stack opens the location it lies under, as its tap does.

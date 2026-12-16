@@ -1,43 +1,117 @@
 import { describe, expect, it } from "vitest";
 
-import { chipBox, chipPlace } from "./chip-place";
+import { chipSize, createPlacer, fitName, targetOf, type Avoid } from "./chip-place";
+import type { Rect } from "../../../play/layout/layout";
 
 const frame = { width: 800, height: 400 };
 const card = { x: 100, y: 100, w: 50, h: 70 };
-const meets = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const none: Avoid = { slots: [], words: [], reserved: [] };
+const meets = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const placer = (avoid: Partial<Avoid> = {}, s = 1) => createPlacer(frame, s, { ...none, ...avoid });
+
+describe("the size of a chip", () => {
+  it("is one line up to the cap, and two lines at the cap beyond it, at every scale", () => {
+    expect(chipSize("Gimli", 1)).toEqual({ w: 55, h: 22, lines: 1 });
+    expect(chipSize("Gimli", 2)).toEqual({ w: 110, h: 44, lines: 1 });
+    expect(chipSize("Aragorn points at the second active location", 1)).toEqual({ w: 260, h: 37, lines: 2 });
+    expect(chipSize("Aragorn points at the second active location", 1.5)).toEqual({ w: 390, h: 55.5, lines: 2 });
+  });
+
+  it("keeps the place of a long label by cutting the name", () => {
+    const make = (name: string) => `${name} points at the encounter discard pile`;
+    expect(fitName("Aragorn", make)).toBe(make("Aragorn"));
+    const cut = fitName("Bartholomew the Wanderer of the Westernesse", make);
+    expect(cut.endsWith("points at the encounter discard pile")).toBe(true);
+    expect(cut.length).toBeLessThan(make("Bartholomew the Wanderer of the Westernesse").length);
+    expect(cut).toContain("…");
+  });
+});
 
 describe("where a chip stands", () => {
   it("is centred above the card, or below it for a Point, inside the canvas", () => {
-    expect(chipPlace(card, "above", "Gimli", frame, [])).toEqual({ cx: 125, top: 100 - 22 - 4 });
-    expect(chipPlace(card, "below", "Gimli", frame, [])).toEqual({ cx: 125, top: 100 + 70 + 4 });
-    expect(chipPlace({ ...card, x: 0 }, "above", "Gimli points at the encounter discard pile", frame, []).cx).toBeGreaterThan(0);
+    expect(placer().near({ label: "Gimli", rect: card, prefer: "above" })).toEqual({ x: 100 + 25 - 27.5, y: 100 - 22 - 4, w: 55, h: 22 });
+    expect(placer().near({ label: "Gimli", rect: card, prefer: "below" }).y).toBe(100 + 70 + 4);
+    expect(placer().near({ label: "Gimli points at the encounter discard pile", rect: { ...card, x: 0 }, prefer: "above" }).x).toBe(0);
   });
 
-  it("takes the other side when its first covers a word of the canvas, the No enemy engaged label for one", () => {
-    const below = { x: 90, y: 180, w: 120, h: 22 };
-    expect(chipPlace(card, "below", "Gimli points here", frame, [below]).top).toBe(100 - 22 - 4);
-    const above = { x: 90, y: 70, w: 120, h: 22 };
-    expect(chipPlace(card, "above", "Gimli points here", frame, [above]).top).toBe(100 + 70 + 4);
+  it("is the box it is drawn in: its size follows the scale", () => {
+    const box = placer({}, 2).near({ label: "Gimli", rect: { ...card, y: 200 }, prefer: "above" });
+    expect(box).toMatchObject({ w: 110, h: 44, y: 200 - 44 - 8 });
+  });
+
+  it("takes the other side when its first covers a word of the canvas or a pile's caption", () => {
+    const words = [{ x: 90, y: 180, w: 120, h: 22 }];
+    expect(placer({ words }).near({ label: "Gimli points here", rect: card, prefer: "below" }).y).toBe(100 - 22 - 4);
+    const caption = [{ x: 90, y: 70, w: 120, h: 22 }];
+    expect(placer({ words: caption }).near({ label: "Gimli points here", rect: card, prefer: "above" }).y).toBe(100 + 70 + 4);
+  });
+
+  it("does not stand over another card, the piles included", () => {
+    const under = { x: 90, y: 176, w: 70, h: 90 };
+    expect(placer({ slots: [under] }).near({ label: "Gimli", rect: card, prefer: "below" }).y).toBe(100 - 22 - 4);
   });
 
   it("does not stand over the card it names when there is no room above it: it goes below, then beside", () => {
     const top = { x: 100, y: 10, w: 50, h: 70 };
-    expect(chipPlace(top, "above", "Gimli", frame, []).top).toBe(10 + 70 + 4);
+    expect(placer().near({ label: "Gimli", rect: top, prefer: "above" }).y).toBe(10 + 70 + 4);
     const word = { x: 90, y: 84, w: 120, h: 22 };
-    const at = chipPlace(top, "above", "Gimli points here", frame, [word]);
-    expect(meets(chipBox(at, "Gimli points here"), top)).toBe(false);
-    expect(meets(chipBox(at, "Gimli points here"), word)).toBe(false);
-    expect(at.cx).toBeGreaterThan(150);
+    const box = placer({ words: [word] }).near({ label: "Gimli points here", rect: top, prefer: "above" });
+    expect(meets(box, top)).toBe(false);
+    expect(meets(box, word)).toBe(false);
+    expect(box.x).toBeGreaterThan(150);
   });
 
-  it("does not stand over another card", () => {
-    const under = { x: 90, y: 176, w: 70, h: 90 };
-    expect(chipPlace(card, "below", "Gimli", frame, [under]).top).toBe(100 - 22 - 4);
+  it("keeps clear of the chips placed before it", () => {
+    const made = placer();
+    const first = made.near({ label: "Aragorn", rect: card, prefer: "above" });
+    const second = made.near({ label: "Gimli", rect: { ...card, x: 130 }, prefer: "above" });
+    expect(meets(first, second)).toBe(false);
   });
 
-  it("keeps the side it asked for, inside the canvas, when none is clear", () => {
-    const cover = [{ x: 0, y: 0, w: 800, h: 400 }];
-    expect(chipPlace(card, "below", "Gimli", frame, cover)).toEqual({ cx: 125, top: 174 });
-    expect(chipPlace({ ...card, y: 0 }, "above", "Gimli", frame, cover).top).toBe(0);
+  it("keeps out of a ringed place and out of the room held for the prepared line", () => {
+    const made = placer({ reserved: [{ x: 0, y: 340, w: 800, h: 60 }] });
+    made.rings([{ x: 60, y: 60, w: 400, h: 20 }]);
+    const box = made.near({ label: "Gimli", rect: { x: 100, y: 100, w: 50, h: 70 }, prefer: "above" });
+    expect(meets(box, { x: 60, y: 60, w: 400, h: 20 })).toBe(false);
+    const low = made.near({ label: "Gimli", rect: { x: 300, y: 300, w: 50, h: 40 }, prefer: "below" });
+    expect(meets(low, { x: 0, y: 340, w: 800, h: 60 })).toBe(false);
+  });
+
+  it("gives up the cards before it covers a word, and the words last, and keeps inside the canvas when no side has room", () => {
+    const slots = [{ x: 0, y: 0, w: 800, h: 400 }];
+    const box = placer({ slots }).near({ label: "Gimli", rect: card, prefer: "below" });
+    expect(box.y).toBe(174);
+    const cover = { slots, words: [{ x: 0, y: 0, w: 800, h: 400 }] };
+    expect(placer(cover).near({ label: "Gimli", rect: card, prefer: "below" })).toMatchObject({ y: 174 });
+    expect(placer(cover).near({ label: "Gimli", rect: { ...card, y: 0 }, prefer: "above" }).y).toBe(74);
+    const tiny = createPlacer({ width: 60, height: 40 }, 1, none).near({ label: "Gimli points at the staging area", rect: { x: 5, y: 5, w: 50, h: 30 }, prefer: "above" });
+    expect(tiny).toMatchObject({ x: 0, y: 0 });
+  });
+
+  it("gives a chip a player taps a 44 pt target and keeps that target clear of the cards", () => {
+    expect(targetOf({ x: 10, y: 50, w: 100, h: 22 })).toEqual({ x: 10, y: 39, w: 100, h: 44 });
+    expect(targetOf({ x: 10, y: 50, w: 100, h: 55 })).toEqual({ x: 10, y: 50, w: 100, h: 55 });
+    const near = { x: 90, y: 60, w: 70, h: 20 };
+    const box = placer({ slots: [near] }).near({ label: "Gimli points here", rect: { ...card, y: 120 }, prefer: "above", tappable: true });
+    expect(meets(targetOf(box), near)).toBe(false);
+  });
+});
+
+describe("the sign at the canvas's right edge", () => {
+  it("stands at the edge, right-aligned, and rises above the cards it would cover", () => {
+    const free = placer().edge({ label: "Gimli is about to act", top: 318 });
+    expect(free.x + free.w).toBe(796);
+    expect(free.y).toBe(318);
+    const slot = { x: 700, y: 300, w: 90, h: 60 };
+    const raised = placer({ slots: [slot] }).edge({ label: "Gimli is about to act", top: 318 });
+    expect(meets(raised, slot)).toBe(false);
+    expect(raised.y).toBeLessThan(318);
+  });
+
+  it("keeps clear of a second sign", () => {
+    const made = placer();
+    const first = made.edge({ label: "Aragorn is about to pass", top: 318 });
+    const second = made.edge({ label: "Gimli is about to act", top: 318 });
+    expect(meets(first, second)).toBe(false);
   });
 });

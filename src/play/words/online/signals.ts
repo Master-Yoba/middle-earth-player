@@ -48,17 +48,23 @@ export const aboutToWords = (name: string, what: "pass" | "act"): string => (wha
 
 export const VIEW_CARD = "View the card";
 export const POINT_AT_CARD = "Point at this card";
-export const POINT_AT_PLACE = "Point at this place";
+/** The row that points at a place, naming it as the reader says it ("Point at the staging area", "Point at your threat dial"). */
+export const pointAtPlaceRow = (place: string): string => `Point at ${place}`;
+/** The chip on this player's own Point at a card, and at a place, for the moment it shows on their table. */
+export const YOU_POINT_HERE = "You point here";
+export const youPointAt = (place: string): string => `You point at ${place}`;
+/** The one line that says a Point did not go (it came within a moment of the last one, or the table is not connected). */
+export const POINT_NOT_SENT = "The Point did not go. Wait a moment, then try again.";
 export const OPEN_PILE = "Open the pile";
 export const PREPARE_DEFEND = "Defend the next attack";
 export const PREPARE_COMMIT = "Commit to the quest";
 export const PREPARE_COMMIT_OFF = "Do not commit this character";
-/** The dock's quiet note while the player waits, until the player has opened the card menu once. */
-export const HOLD_HINT = "Hold a card to point at it or prepare an answer.";
+/** The dock's quiet note while the player waits: what a long press does (a right click or a long press on a computer). */
+export const holdHint = (computer: boolean): string => `${computer ? "Right-click or hold" : "Hold"} a card, pile, area or threat dial to point at it. ${computer ? "Right-click or hold" : "Hold"} your own character to prepare an answer.`;
 export const PREPARE_CLEAR = "Clear the prepared answer";
 
 /** The words of each row of the card menu; a screen reader's actions on a card use the same words. */
-export const ROW_WORDS = { view: VIEW_CARD, point: POINT_AT_CARD, defend: PREPARE_DEFEND, commit: PREPARE_COMMIT, uncommit: PREPARE_COMMIT_OFF, clear: PREPARE_CLEAR, pointPlace: POINT_AT_PLACE, openPile: OPEN_PILE } as const;
+export const ROW_WORDS = { view: VIEW_CARD, point: POINT_AT_CARD, defend: PREPARE_DEFEND, commit: PREPARE_COMMIT, uncommit: PREPARE_COMMIT_OFF, clear: PREPARE_CLEAR, openPile: OPEN_PILE } as const;
 
 /** The mark on the card a prepared answer names. */
 export const PREPARED_MARK = "Prepared";

@@ -8,6 +8,8 @@ import { useStore } from "zustand";
 
 import type { ScenarioState } from "../../rules/core/state.ts";
 
+import { readerSpot, type Spot } from "../layout/spots.ts";
+
 import type { CardSpeechDeps } from "../words/card-speech.ts";
 import { cardSpeech } from "../words/card-speech.ts";
 import { lookIdsOf, lookWordOf } from "../words/look-strip.ts";
@@ -88,6 +90,9 @@ function Item({ item, place, game, seat, deps, onTap, onPreview, onShow, extra }
   const highlight = deps.highlight;
   if (item.kind === "text") return <Text className="text-label text-bone">{item.text}</Text>;
   if (item.kind === "pile") {
+    // An online table adds Point at this pile (store/reader-actions.ts) beside Open the list.
+    const spot = readerSpot(item.pile, seat);
+    const pileActions = [...(item.opens ? OPEN_LIST : []), ...(spot === null ? [] : extra.ofSpot(spot))];
     return (
       <ReaderButton
         id={item.id}
@@ -99,8 +104,8 @@ function Item({ item, place, game, seat, deps, onTap, onPreview, onShow, extra }
         dimmed={highlight.dimOthers && !highlight.tappable.has(item.id)}
         muted={false}
         faint={false}
-        actions={item.opens ? OPEN_LIST : null}
-        onAction={() => onTap(item.id)}
+        actions={pileActions.length === 0 ? null : pileActions}
+        onAction={(name) => (name === "open" ? onTap(item.id) : spot !== null && extra.runSpot(spot, name))}
         onTap={onTap}
       />
     );
@@ -127,6 +132,16 @@ function Item({ item, place, game, seat, deps, onTap, onPreview, onShow, extra }
       onAction={(name) => runReaderAction(name, item.id, onShow ?? onPreview, extra)}
       onTap={onTap}
     />
+  );
+}
+
+// A zone's heading. An online table adds Point at this area (store/reader-actions.ts) as a custom action on it, so a screen reader can point at a zone as a sighted player does with a long press.
+function ZoneHeading({ id, heading, spot, extra }: { id: string; heading: string; spot: Spot | null; extra: ReaderActions }) {
+  const actions = spot === null ? [] : extra.ofSpot(spot);
+  return (
+    <Text testID={`reader-zone-${id}`} accessibilityRole="header" accessibilityActions={actions.length === 0 ? undefined : [...actions]} onAccessibilityAction={(event) => spot !== null && extra.runSpot(spot, event.nativeEvent.actionName)} className="text-label text-muted">
+      {heading}
+    </Text>
   );
 }
 
@@ -162,9 +177,7 @@ export function ReaderTable({ store, width, height, bottomInset, nameOf, inactiv
       {rows.map((section) => (
         <View key={section.key} className="mb-3 gap-1">
           {section.heading ? (
-            <Text testID={`reader-zone-${section.key}`} accessibilityRole="header" className="text-label text-muted">
-              {section.heading}
-            </Text>
+            <ZoneHeading id={section.key} heading={section.heading} spot={readerSpot(section.key, seat)} extra={extra} />
           ) : null}
           {section.items.map((item, index) => (
             <Item key={item.kind === "text" ? `text:${index}` : item.id} item={item} place={section.items.slice(0, index).filter((before) => before.kind === "card").length} game={game} seat={seat} deps={deps} onTap={onTap} onPreview={onPreview} onShow={onShow} extra={extra} />

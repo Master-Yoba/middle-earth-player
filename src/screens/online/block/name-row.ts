@@ -1,6 +1,11 @@
-// The display name row of the Online play page of Settings: the name, or why there is none, and whether Change shows. Change waits for the name to load; Try again below the list is the way out of a lost name.
+// The display name row of the Online play page of Settings: the name, or why there is none, and the button beside it. The name that did not load is a danger line with Try again where Change stands; Change waits for the name.
 import { NAME_NOT_LOADED, NO_NAME_YET } from "./words";
 
-export function nameRow(name: string | null, lostName: boolean): { text: string; muted: boolean; canChange: boolean } {
-  return lostName ? { text: NAME_NOT_LOADED, muted: true, canChange: false } : { text: name ?? NO_NAME_YET, muted: false, canChange: true };
+export type NameRow = { text: string; danger: boolean; action: "change" | "retry" };
+
+export function nameRow(name: string | null, lostName: boolean): NameRow {
+  return lostName ? { text: NAME_NOT_LOADED, danger: true, action: "retry" } : { text: name ?? NO_NAME_YET, danger: false, action: "change" };
 }
+
+/** Whether the retry under Blocked players shows: a list or a setting that did not load, but not the name (its Try again stands in the name row). */
+export const listRetry = (lost: { blocks: boolean; remind: boolean }): boolean => lost.blocks || lost.remind;

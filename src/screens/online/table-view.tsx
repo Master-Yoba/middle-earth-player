@@ -3,6 +3,7 @@
 // the table's own outcome sheet leads to the result.
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
+import { Platform } from "react-native";
 import { useStore } from "zustand";
 
 import type { TableStore } from "../../play/store/store";
@@ -31,7 +32,7 @@ import { TABLE_BACK, resignWords } from "./words";
 import { spectatorsRow } from "./watch/words";
 import { peekTo } from "../../play/store/use-peek";
 import { slotsOf } from "../../play/store/slot-reads";
-import { HOLD_HINT, commitsWhat, defendsWhat } from "../../play/words/online/signals";
+import { holdHint, commitsWhat, defendsWhat } from "../../play/words/online/signals";
 import { nameOfCard } from "../../play/store/signal-facts";
 import { ChatLayer, ChatPreviewHere, useChatKit } from "./chat/host";
 import { ChatPill } from "./chat/pill";
@@ -110,7 +111,7 @@ function DealtTable({ store, table, opened, code }: { store: OnlineStore; table:
   const chat = useChatKit();
   const held = watching && !spectating ? prepared.prepared : null;
   const prepareText = held === null ? null : held.kind === "defend" ? defendsWhat(nameOfCard(game, opened.ctx, held.cardId)) : commitsWhat(held.cardIds.map((id) => nameOfCard(game, opened.ctx, id)));
-  const waitingHint: OnlineRequest | null = line !== null && watching && !spectating && !taught && asked === null && baseRequest === null && held === null ? { title: line, note: HOLD_HINT, primary: null, secondary: [], answer: () => undefined } : null;
+  const waitingHint: OnlineRequest | null = line !== null && watching && !spectating && !taught && asked === null && baseRequest === null && held === null ? { title: line, note: holdHint(Platform.OS === "web"), primary: null, secondary: [], answer: () => undefined } : null;
   const waiting = held !== null && prepareText !== null && asked === null ? preparedRequest({ title: line, what: prepareText, base: baseRequest, clear: () => prepared.holder.set(null, table.getState().moment?.seq ?? 0) }) : (baseRequest ?? waitingHint);
   const barWidth = trailWidth(spectating, spectatorCount, chat?.visible === true);
   const online: OnlineBits = {

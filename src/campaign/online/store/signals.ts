@@ -12,7 +12,7 @@ export const VIEW_TTL_MS = 8_000;
 export const POINT_TTL_MS = 6_000;
 /** The least time between two Points of this seat, so a tap held down does not flood the other player. */
 export const POINT_EVERY_MS = 1_500;
-/** How long an armed button is shown when no update comes: a little over the longest wait the dock gives an armed button (10 s), so the sender's own clear arrives first. */
+/** How long an armed button is shown when no update comes: twice the sender's resend gap, so a held button keeps its sign and a lost clear does not leave it. */
 export const ARMED_TTL_MS = 12_000;
 
 export interface PointMark {
@@ -187,6 +187,31 @@ export function createSender({ now, setTimer }: Timing, send: (data: SignalData)
   let paused = false;
   let pointedAt = Number.NEGATIVE_INFINITY;
   let armedSent: ArmedKind | null = null;
+  let stopArmed: (() => void) | null = null;
+
+  // A held armed button sends its state again every half of the receiver's expiry, so the sign stays while the button does (the dock may hold it with no limit).
+  function stopResend(): void {
+    stopArmed?.();
+    stopArmed = null;
+  }
+  function resendArmed(): void {
+    stopResend();
+    if (armedSent === null) return;
+    stopArmed = setTimer(ARMED_TTL_MS / 2, () => {
+      stopArmed = null;
+      if (paused || armedSent === null) return;
+      send({ k: "a", what: armedSent });
+      resendArmed();
+    });
+  }
+
+  // A Point at a card and at a place share one rate.
+  function pointWith(data: SignalData): boolean {
+    if (paused || now() - pointedAt < POINT_EVERY_MS) return false;
+    pointedAt = now();
+    send(data);
+    return true;
+  }
 
   function flush(view: ViewSignal): void {
     sent = view;
@@ -217,26 +242,18 @@ export function createSender({ now, setTimer }: Timing, send: (data: SignalData)
         else waiting = null;
       });
     },
-    point(at) {
-      if (paused || now() - pointedAt < POINT_EVERY_MS) return false;
-      pointedAt = now();
-      send({ k: "p", at });
-      return true;
-    },
-    spot(on) {
-      if (paused || now() - pointedAt < POINT_EVERY_MS) return false;
-      pointedAt = now();
-      send({ k: "s", on });
-      return true;
-    },
+    point: (at) => pointWith({ k: "p", at }),
+    spot: (on) => pointWith({ k: "s", on }),
     arm(what) {
       if (paused || what === armedSent) return;
       armedSent = what;
       send({ k: "a", what });
+      resendArmed();
     },
     pause() {
       paused = true;
       armedSent = null;
+      stopResend();
       cancel?.();
       cancel = null;
       waiting = null;
@@ -249,6 +266,7 @@ export function createSender({ now, setTimer }: Timing, send: (data: SignalData)
       cancel?.();
       cancel = null;
       waiting = null;
+      stopResend();
     },
   };
 }

@@ -271,5 +271,25 @@ describe("the sender's place Point and armed button", () => {
     sender.arm("act");
     expect(sent).toEqual([{ k: "a", what: "pass" }, { k: "a", what: null }, { k: "a", what: "act" }]);
   });
+
+  it("sends a held armed button again before the board lets it expire, and stops when it is cleared, paused or stopped", () => {
+    const { sender, sent, c } = rig();
+    sender.arm("act");
+    c.advance(ARMED_TTL_MS / 2);
+    c.advance(ARMED_TTL_MS / 2);
+    expect(sent).toEqual([{ k: "a", what: "act" }, { k: "a", what: "act" }, { k: "a", what: "act" }]);
+    sender.arm(null);
+    c.advance(ARMED_TTL_MS * 3);
+    expect(sent).toHaveLength(4);
+    sender.arm("pass");
+    sender.pause();
+    c.advance(ARMED_TTL_MS * 3);
+    expect(sent).toHaveLength(5);
+    sender.resume();
+    sender.arm("pass");
+    sender.stop();
+    c.advance(ARMED_TTL_MS * 3);
+    expect(sent).toHaveLength(6);
+  });
 });
 

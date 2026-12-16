@@ -136,6 +136,13 @@ export function PublicTablesScreen() {
     );
   } else if (list.status === "loading") {
     body = <View testID="public-loading" />;
+  } else if (list.status === "failed" && rows.length === 0) {
+    // The servers do not answer: say so, never "no table waits". The list asks again on its own beat (poll.ts).
+    body = (
+      <Label tone="danger" testID="public-failed" className="mt-4">
+        {PUBLIC_FAILED}
+      </Label>
+    );
   } else if (inTab.length === 0 && chips.length === 0) {
     const playing = tables.filter((table) => table.state === "playing");
     body = (

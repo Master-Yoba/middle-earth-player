@@ -33,6 +33,7 @@ import type { Sheet, SheetNames, Unavailable } from "./sheet-types.ts";
 import { dockExtras } from "./dock/extras.ts";
 import { withConfirmTime } from "./dock/one-press.ts";
 import { usePeeking } from "../store/use-peek.ts";
+import { useSeatWho } from "../store/use-seat-who.ts";
 import { useStable } from "../../ui/use-stable.ts";
 import { boardUnlit, fightOf, highlightKeys, highlightOf, playedCard } from "../canvas/highlight-of.ts";
 import { listedOnPaper, pickResult } from "./pick-route.ts";
@@ -46,6 +47,7 @@ import type { LayoutOptions } from "../layout/layout.ts";
 import type { FanOpen, ReaderSeed, TableHighlight } from "../canvas/table-canvas-types.ts";
 import type { DockExtra } from "./dock/buttons.tsx";
 import { cavesLead } from "../words/scenarios/glittering-caves/lead.ts";
+import { usePreviewUse, type PreviewUse } from "./preview/use-preview-use.ts";
 import { commitLimitWords, dropOnto, keptAside, openedChoice } from "./commit-limit.ts";
 import { choiceFor, dockFor, fightPreview, headerOf, onTheTable, onlyAnswer, pickedWords, tap, tappable, type Choice, type Dock, type DockButton, type TapContext } from "./table-choice.ts";
 
@@ -56,7 +58,8 @@ const NONE: readonly Unavailable[] = [];
 // it closes or what it sent is accepted.
 type Overlay = { sheet: Sheet; game: ScenarioState; panel: boolean; kept: Choice | null };
 
-export type TableChoice = {
+// The cards the card preview offers Use for, and the Use (preview-use.ts).
+export type TableChoice = PreviewUse & {
   sheet: Sheet;
   choice: Choice;
   dock: Dock;
@@ -106,7 +109,6 @@ export type TableChoice = {
   closeOverlay: () => void;
 };
 
-
 export function useTableChoice({
   store,
   ctx,
@@ -135,10 +137,6 @@ export function useTableChoice({
   const legal = useStore(store, (state) => state.legal);
   const moment = useStore(store, (state) => state.moment);
   const canUndo = useStore(store, (state) => state.history.length > 0);
-  const seatNames = useStore(store, (state) => state.seatNames);
-  const mySeat = useStore(store, (state) => state.mySeat);
-  const spectating = useStore(store, (state) => state.spectating);
-  const who = seatNames.length === 0 ? undefined : (seat: number): string => (seat === mySeat && !spectating ? "You" : (seatNames[seat] ?? `Player ${seat + 1}`));
   // The heroes the table saw destroyed: the Defeat note tells a seat's last hero was destroyed from them.
   const destroyed = useStore(store, (state) => state.destroyedHeroes);
   // The phone's screen reader (not the web list): it hears a sheet's readerNote and gets the words of each card (reader-table.tsx).
@@ -226,7 +224,7 @@ export function useTableChoice({
   // The hand card being played rises whole above the bottom edge.
   const raised = live ? playedCard(live.sheet) : null;
   // A reader hears the sheet's own sentence for it where the visible note names a glow or a drag (sheet-types.ts, readerNote).
-  const headed = headerOf(sheet, game, who);
+  const headed = headerOf(sheet, game, useSeatWho(store));
   const noted = readerMode && sheet.kind !== "outcome" && sheet.readerNote ? { ...headed, note: sheet.readerNote } : headed;
   const baseHeader = limit ? { ...noted, note: [noted.note, limit.note].filter(Boolean).join(" ") } : noted;
   // While stops are on, the eyebrow says so first (a long eyebrow is cut at its end): the table passes some windows.
@@ -416,6 +414,7 @@ export function useTableChoice({
     [pick, touchReader],
   );
   const tapOnTable = useStable(onTap);
+  const previewUse = usePreviewUse({ sheet, peeking, game, names, open, pick });
   const fanHost = avatarAttached && fanned?.key === sheet.key ? fanned.host : null;
   // The row's first disc is the host itself when the moment asks about it too.
   const fanSelf = fanHost != null && tappable(sheet).has(fanHost);
@@ -487,6 +486,7 @@ export function useTableChoice({
     stayFocus: stayFocus,
     undo: undoButton,
     onTap: tapOnTable,
+    ...previewUse,
     onEmptyTap: emptyTap,
     fan,
     onTile,

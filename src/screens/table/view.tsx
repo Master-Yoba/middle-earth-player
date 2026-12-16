@@ -4,7 +4,7 @@
 // the only writer of the game; how a tap becomes an intent is src/play/choice/use-table-choice.ts.
 import { useRouter, type Href } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Alert, useWindowDimensions, View, type LayoutChangeEvent } from "react-native";
+import { useWindowDimensions, View, type LayoutChangeEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useStore } from "zustand";
 
@@ -22,13 +22,17 @@ import type { ReduceContext, TableStore } from "../../play/store/store";
 import { createHandoff } from "../../play/spotlight/handoff";
 import { PicturedCanvas, PicturedSpotlight } from "./pictured";
 import { TableDock } from "../../play/choice/dock/table-dock";
+import type { Dock } from "../../play/choice/table-choice";
 import { TableLayers } from "../../play/chrome/table-layers";
 import { openReading, type Reading } from "../../play/chrome/reading";
 import { stopAheadOf } from "../../play/phases/carousel";
 import { useLook } from "../../ui/display-prefs";
 import { tableSettings } from "../../ui/table-settings";
 import { useKeepAwake } from "../../play/chrome/use-keep-awake";
-import { UpdateTableMenu, type TableMenuRow } from "./update-menu";
+import { ResignAsk } from "./resign-ask";
+import { UpdateTableMenu } from "./update-menu";
+import type { OnlineBits } from "./online-bits";
+import { LOCAL_RESIGN, useMenuRow } from "./use-menu-row";
 import type { GameStateSource } from "./copy-state";
 import type { MenuItemId } from "../../play/chrome/table-menu-items";
 import { earlierStageSides, previewCards, readCode } from "../../play/cards/table-preview";
@@ -70,6 +74,7 @@ import { useImageRevision } from "../images/store";
 import type { World } from "../../campaign/world";
 import type { CardFacts } from "../session/open-game";
 import { commandWidth as commandWidthOf } from "./command";
+import { useDialSpots } from "./dial-boxes";
 import type { PlayClock } from "../session/play-clock";
 import { usePlayClock } from "../session/use-play-clock";
 import { useUiScale } from "../../ui/ui-scale";
@@ -82,6 +87,11 @@ export type TableNav = {
   outcome: Href;
   // Null for a scenario with no booklet (a cycle's): the menu has no Booklet row.
   booklet: { id: string; page?: string } | null;
+  // An online table (src/play/chrome/table-menu-items.ts, MenuNav): the Open hands option as it is now, the Spectators row's label (a seat) and the mark of a spectator's device.
+  online?: true;
+  hands?: boolean; spectators?: string; watching?: true;
+  // What Back and the menu's Leave do instead of going back at once (an online table in play asks first, leave-sheet.tsx).
+  leave?: () => void;
 };
 
 /** What the table draws from: the opened world, the reducer context, and each card's picture source and text. */
@@ -92,7 +102,12 @@ function setupCodes(game: { cards: Readonly<Record<string, { zone: string; code:
   return Object.values(game.cards).filter((card) => card.zone === "nightmare").map((card) => card.code);
 }
 
-export function TableView({ session, store, clock, nav, intents }: { session: OpenedTable; store: TableStore; clock: PlayClock; nav: TableNav; intents: GameStateSource["intents"] }) {
+export type { OnlineBits, OnlineRequest } from "./online-bits";
+
+// The dock with nothing to press: the line stands in its title.
+const NO_DOCK: Dock = { primary: null, why: null, secondary: [], single: false };
+
+export function TableView({ session, store, clock, nav, intents, online }: { session: OpenedTable; store: TableStore; clock: PlayClock; nav: TableNav; intents: GameStateSource["intents"]; online?: OnlineBits }) {
   usePlayClock(clock);
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -109,6 +124,9 @@ export function TableView({ session, store, clock, nav, intents }: { session: Op
   const refusal = useStore(store, (state) => state.refusal);
   const threatOf = useMemo(() => threatSelector(), []);
   const threats = useStore(store, (state) => threatOf(state.game));
+  const seatNames = useStore(store, (state) => state.seatNames);
+  // A spectator is no seat: the dials name both players (the store keeps the home seat the table is drawn from).
+  const mySeat = useStore(store, (state) => (state.spectating ? null : state.mySeat));
   const peek = usePeek(store);
   // The last move's line rings the cards it names on the canvas, which reads them from here (beat-store.ts).
   const [beats] = useState(createBeats);
@@ -155,45 +173,10 @@ export function TableView({ session, store, clock, nav, intents }: { session: Op
   const stopAhead = useMemo(() => stopAheadOf(game, { stopsOn, stops }), [game, stopsOn, stops]);
   const logNames = useLogNames(session, game, names, nameOf);
 
-  // A menu row closes the menu and then acts (src/play/chrome/table-menu-items.ts).
-  const onMenuRow = useCallback(
-    (id: TableMenuRow) => {
-      setMenuOpen(false);
-      switch (id) {
-        case "leave":
-          goBack(router, nav.back);
-          return;
-        case "log":
-        case "setAside":
-        case "settings":
-          // The reading panel of the row's own name (src/play/chrome/reading.ts).
-          setReading({ kind: id });
-          return;
-        case "rules":
-          router.push("/glossary");
-          return;
-        case "booklet":
-          if (nav.booklet) router.push({ pathname: "/booklet/[id]", params: nav.booklet });
-          return;
-        case "setup":
-          setPreview(null);
-          setListed("setup");
-          return;
-        case "resign":
-          // Asked first: a resigned scenario is lost and its outcome opens.
-          Alert.alert("Resign this scenario?", "The game ends as a loss.", [
-            { text: "Keep playing", style: "cancel" },
-            { text: "Resign", style: "destructive", onPress: () => store.getState().dispatch({ type: "Resign" }) },
-          ]);
-          return;
-        default: {
-          const unreachable: never = id;
-          throw new Error(`Unknown menu row ${String(unreachable)}`);
-        }
-      }
-    },
-    [router, nav, store],
-  );
+  // A menu row closes the menu and then acts (use-menu-row.ts).
+  const [resigning, setResigning] = useState(false);
+  const leaveTable = nav.leave ?? (() => goBack(router, nav.back));
+  const onMenuRow = useMenuRow(store, nav, { closeMenu: () => setMenuOpen(false), setReading, clearPreview: () => setPreview(null), showSetup: () => setListed("setup") }, online?.resign ?? LOCAL_RESIGN, online ? () => setResigning(true) : undefined, online?.hands);
   const onOutcome = useCallback(() => router.replace(nav.outcome), [router, nav]);
   // The printed facts, the preview opener, the pile taps, the Heading dial and the Island Map chip (use-table-wiring.ts).
   const { facts, success, onPreview, onPile, headingDial, island } = useTableWiring({ store, ctx, game, setReading, setPreview });
@@ -205,6 +188,8 @@ export function TableView({ session, store, clock, nav, intents }: { session: Op
   // The quiet pills: Undo and up to two others, or Undo and More, or every one behind More at a larger text size when the room is short (dock/extras.ts); More opens a popover (dock/more.tsx).
   const aidsFolded = foldAids({ height: screen.height, s, text: screen.fontScale, insets, width: dockTextWidth(commandWidthOf(screen.width, s), s), trayOpen: choice.panelOpen, dock: choice.dock, readout: choice.readout, refusal, extras: choice.extras });
   const pills = dockPills(choice.extras, aidsFolded);
+  const request = online?.request ?? null;
+  const line = request?.title ?? online?.line ?? null;
   const scale = useMemo(() => questScaleOf(game, ctx, choice.readout), [game, ctx, choice.readout]);
   const more = useMorePopover(pills.more.length, choice.resetKey);
   const { open: moreOpen, lines: linesOpen, close: closeMore } = more;
@@ -223,7 +208,7 @@ export function TableView({ session, store, clock, nav, intents }: { session: Op
       panel: choice.fold,
     },
     undo: choice.undo,
-    leave: () => goBack(router, nav.back),
+    leave: leaveTable,
   });
 
   const onLayout = (event: LayoutChangeEvent) => {
@@ -254,6 +239,8 @@ export function TableView({ session, store, clock, nav, intents }: { session: Op
   const { commandWidth, footPad, peekRoom, reach, room, bare, meterShown, headMode, barTop, barBottom, stageArea, narrow, columnClear } = useTableLayout({
     screen, insets, s, canvasX: size?.x ?? 0, columnHeight, dockHeight, numbersRow, dockHasNumbers, feet, peekWords: peek.words != null, separate: game.separate === true, questNumbers, scaleLive: scale.live,
   });
+  // The seat threat dials' places (an online table's), published again when the room above the canvas or the scale moves.
+  const onDialBoxes = useDialSpots(online?.dials?.publish, peekRoom, s);
   // How a card code is shown large, by picture key (src/play/canvas/picture-key.ts): the preview's cards and the advanced stage.
   const describe = (code: string, key = code) => ({
     name: nameOf(key),
@@ -276,7 +263,7 @@ export function TableView({ session, store, clock, nav, intents }: { session: Op
         preview.extra,
         ledgerLine,
         (cardId) => whyNotChosen(game, ctx, cardId, choice.sheet),
-        { ruleDoc: scenarioRuleDoc(session.world.scenario.id, session.world.campaign.bookletId) },
+        { ruleDoc: scenarioRuleDoc(session.world.scenario.id, session.world.campaign.bookletId), seatNames },
       )
     : null;
   const shown = previewed?.cards[previewed.start];
@@ -291,7 +278,7 @@ export function TableView({ session, store, clock, nav, intents }: { session: Op
   if (screen.height > screen.width) {
     return (
       <Screen testID="table-portrait" scene="table">
-        <NavBar onBack={() => goBack(router, nav.back)} backTestID="table-back" backLabel={nav.backLabel} />
+        <NavBar onBack={leaveTable} backTestID="table-back" backLabel={nav.backLabel} />
         <View className="flex-1 items-center justify-center px-6">
           <BodyText tone="muted">Make this window wider, or turn the screen to landscape, to play. The game is saved.</BodyText>
         </View>
@@ -307,6 +294,8 @@ export function TableView({ session, store, clock, nav, intents }: { session: Op
       <View className="flex-1" collapsable={false} importantForAccessibility={menuOpen || more.open || more.lines ? "no-hide-descendants" : "auto"} style={{ paddingTop: barTop, paddingLeft: insets.left, paddingRight: insets.right }}>
         <TableTopBar
           threats={threats}
+          seatNames={seatNames}
+          mySeat={mySeat}
           acting={peek.acting}
           viewed={peek.viewed}
           life={widgets.life}
@@ -326,6 +315,8 @@ export function TableView({ session, store, clock, nav, intents }: { session: Op
           hands={hands}
           held={held}
           menuOpen={menuOpen}
+          trail={online?.pill} trailWidth={online?.pillWidth}
+          onDialBoxes={onDialBoxes} onDialHold={online?.dials?.hold}
           onThreat={(threatSeat) => { choice.foldOutside(); setReading(peek.tap(threatSeat) ? null : { kind: "threat", seat: threatSeat }); }}
           onRail={() => setReading((now) => openReading(now, { kind: "pauses" }))}
           onMenu={() => setMenuOpen((open) => !open)}
@@ -365,34 +356,38 @@ export function TableView({ session, store, clock, nav, intents }: { session: Op
                 onTap={choice.onTap}
                 onEmptyTap={choice.onEmptyTap}
                 fan={choice.fan}
-                onPreview={onPreview}
+                onPreview={online?.hold ? (id) => (online.hold?.(id) ? undefined : onPreview(id)) : onPreview}
+                onShow={onPreview}
                 onDrop={choice.onDrop}
               />
             ) : null}
+            {size ? online?.layer?.({ top: peekRoom, width: size.width - commandWidth, height: size.height - peekRoom, open: preview?.id ?? null, view: onPreview, tap: choice.onTap }) : null}
           </View>
           {/* The command column lies over the canvas's right edge, its empty top passing taps to the canvas. It stands on a fade to the night at its foot and right edge, clear (0 alpha) at its left edge and at its top so no straight edge shows (one radial gradient of the column's own width and height from the bottom-right corner), drawn under the canvas (above) so a row that runs on under the column stays clear; the dock has no panel of its own. */}
           <View testID="command" pointerEvents="box-none" className="justify-between px-2" onLayout={(event) => setColumnHeight(Math.round(event.nativeEvent.layout.height))} style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: commandWidth, paddingBottom: footPad }}>
             <TableDock
               step={choice.header.step}
-              lead={choice.header.lead}
-              title={choice.header.title}
-              onTitle={titleRead(choice.extras)}
-              note={choice.header.note}
+              lead={line ? "" : choice.header.lead}
+              title={line ?? choice.header.title}
+              onTitle={line ? undefined : titleRead(choice.extras)}
+              note={request ? (request.note ?? null) : line ? null : choice.header.note}
               lineCap={choice.sheet.kind === "outcome" ? 3 : undefined}
               picked={choice.picked} unavailable={choice.unavailable}
-              readout={dockReadout(choice.readout, meterShown)}
-              refusal={refusal}
-              dock={choice.dock}
-              onButton={choice.onButton}
+              readout={line ? null : dockReadout(choice.readout, meterShown)}
+              refusal={request?.problem ?? refusal}
+              dock={request ? { primary: request.primary, why: request.why ?? null, secondary: request.secondary, single: false } : line ? NO_DOCK : choice.dock}
+              onButton={request ? request.answer : choice.onButton}
+              onArm={online?.arm}
               extras={pills.pills}
               more={pills.more} aidsFolded={aidsFolded} onMore={more.show} onLines={more.showLines}
               resetKey={choice.resetKey} momentKey={choice.sheet.key} stay={choice.stayFocus}
-              guide={choice.guide} hidden={advance.shown != null && advance.asks}
+              guide={line ? null : choice.guide} hidden={advance.shown != null && advance.asks}
               trayOpen={choice.panelOpen}
               count={trayCount(choice.sheet, choice.choice)}
               // The head, laid out by the dock (table-dock.tsx, `head`).
+              above={online?.above}
               head={<CommandHead scale={scale} mode={headMode} room={room} bare={bare} move={choice.move} moveKey={choice.moveKey} onMeter={() => setReading({ kind: "stagingThreat" })} onMove={() => setReading({ kind: "log", latest: true })} />}
-              tray={<ChoiceTray open={choice.panelOpen} sheet={choice.sheet} choice={choice.choice} refusedRows={choice.refusedRows} limitLine={choice.limitLine} picture={pictureOf} dense={isDense(screen.height, s)} onTile={choice.onTile} onRead={onPreview} onStep={choice.onStep} />}
+              tray={line ? null : <ChoiceTray open={choice.panelOpen} sheet={choice.sheet} choice={choice.choice} refusedRows={choice.refusedRows} limitLine={choice.limitLine} picture={pictureOf} dense={isDense(screen.height, s)} onTile={choice.onTile} onRead={onPreview} onStep={choice.onStep} />}
               onTop={setAnchor}
               onHeight={(height, hasNumbers) => {
                 setDockHeight(height);
@@ -431,6 +426,7 @@ export function TableView({ session, store, clock, nav, intents }: { session: Op
       {/* The combat spotlight: a full-screen canvas over the table, the bar and the dock, mounted only while it plays and deaf to touches
           (the table canvas and the scrim in TableLayers catch the skip). The preview and the menu stay above it. */}
       <PicturedSpotlight handoff={handoff} picture={pictureOf} nameOf={nameOf} sphereOf={sphereOf} />
+      {online?.overlay ?? null}
       {advance.shown && advancedCard ? (
         <QuestAdvanceView
           key={advance.shown.seq}
@@ -480,6 +476,7 @@ export function TableView({ session, store, clock, nav, intents }: { session: Op
         />
       ) : null}
       {/* Last, so the layer Back closes first is the one on top. */}
+      {online ? <ResignAsk open={resigning} words={online.resign} onClose={() => setResigning(false)} onConfirm={() => { setResigning(false); store.getState().dispatch({ type: "Resign" }); }} /> : null}
       <UpdateTableMenu open={menuOpen} nav={nav} without={menuWithout} ctx={ctx} state={{ store, nameOf, intents }} top={barBottom} right={insets.right + 8 * s} bottom={insets.bottom + 8 * s} onClose={() => setMenuOpen(false)} onSelect={onMenuRow} />
       <MorePopoverView more={more} items={pills.more} words={{ title: choice.header.lead + choice.header.title, guide: choice.guide, note: choice.header.note, unavailable: choice.unavailable, result: choice.readout?.result, refusal }} commandWidth={commandWidth} insetRight={insets.right} onClose={more.close} />
     </Screen>

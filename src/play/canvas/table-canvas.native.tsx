@@ -65,6 +65,10 @@ import { withAlphaHex, type TableTokens } from "../../ui/tokens.ts";
 import { useSpotlight } from "../spotlight/use-spotlight.ts";
 import { drawBody, TablePiece } from "./table-piece.native.tsx";
 import { bodyProps, pieceProps, type PieceContext } from "./table-piece.ts";
+import { attentionOf } from "../store/attention.ts";
+import { publishSlots } from "../store/slot-reads.ts";
+import { publishPlaces } from "../store/spot-reads.ts";
+import { spotRects } from "../layout/spots.ts";
 import { useUiScale } from "../../ui/ui-scale.ts";
 import { useTableTokens } from "../../ui/use-table-tokens.ts";
 
@@ -95,9 +99,9 @@ function Table({ assets, store, width, height, column, reach, onRowFeet, avatars
   const t = useTableTokens();
   // The seat drawn is the seat peeked at, if any (phase 26); the seat acting is the engine's. While peeking nothing glows, nothing can be
   // lifted or dropped, and the hand carries a veil: a tap only opens a preview (use-table-choice.ts).
-  const seat = useStore(store, (state) => shownSeat(state.game, state.viewedSeat));
+  const seat = useStore(store, (state) => shownSeat(state.game, state.viewedSeat, state.mySeat));
   const acting = useStore(store, (state) => actingSeat(state.game));
-  const peeking = useStore(store, (state) => state.viewedSeat != null);
+  const peeking = useStore(store, (state) => state.viewedSeat != null || state.watching);
   const highlight = peeking ? NO_HIGHLIGHT : marked;
   // The cards the last move's line names are ringed; this canvas alone reads them, so a beat draws it and not the screen (beat-store.ts).
   const beatKey = useStore(beats, (state) => state.key);
@@ -116,8 +120,8 @@ function Table({ assets, store, width, height, column, reach, onRowFeet, avatars
   // A sea game, or one with the Harad deck (the enemies under The Black Gate), stacks the cards under a staging card into one counted peek (layout.ts); every other game peeks each as it always did.
   const stacks = useStore(store, stacksUnder);
   const selected = useStore(store, (state) => state.selected);
-  const targets = useStore(store, (state) => (state.viewedSeat != null ? NO_TARGETS : state.targets));
-  const draggable = useStore(store, (state) => (state.viewedSeat != null ? NO_DRAG : state.draggable));
+  const targets = useStore(store, (state) => (state.viewedSeat != null || state.watching ? NO_TARGETS : state.targets));
+  const draggable = useStore(store, (state) => (state.viewedSeat != null || state.watching ? NO_DRAG : state.draggable));
   // The state the numbers on cards are read from (info): the effects in play, the shown seat's threat (which enemies in staging engage
   // it), the delayed effects and the attack in progress. The compiler sees this as the dependency, so they are never read stale.
   const attacker = useStore(store, (state) => state.game.pendingAttack?.enemyId ?? null);
@@ -219,7 +223,16 @@ function Table({ assets, store, width, height, column, reach, onRowFeet, avatars
   // The revealed card that waits for a tap, as drawn large (set below, once its place is known).
   const revealed = useSharedValue<RevealHit | null>(null);
   // The drag, the tap, the press and the hand scrub (hand-gestures.native.ts).
-  const { gesture, liftTransform, scrub } = useTableGestures({ layout: reachable, canvas: { width, height, bottom: bottomInset }, draggable, targets, k, hurry, revealed, live, swallow, select, onTap, onEmptyTap, onPreview, onDrop, onLetGo, onHomed });
+  // An online table lets the player's hand be seen by the other player (docs/design-system-table.md, Live signals): the gestures report a resting finger and a drag, and the layout's slots are kept for what draws over the canvas. Local play passes and keeps nothing.
+  const online = useStore(store, (state) => state.mySeat != null);
+  const signalling = useStore(store, (state) => state.mySeat != null && !state.spectating);
+  const attention = useMemo(() => (signalling ? attentionOf(store) : null), [signalling, store]);
+  useLayoutEffect(() => {
+    if (online) publishSlots(store, reachable.slots);
+  }, [online, store, reachable]);
+  // The places a Point can name (zones and piles of the seat shown), made again only when the layout changes.
+  const spots = online ? spotRects(reachable, seat) : null;
+  const { gesture, liftTransform, scrub } = useTableGestures({ layout: reachable, canvas: { width, height, bottom: bottomInset }, draggable, targets, k, hurry, revealed, live, swallow, select, onTap, onEmptyTap, onPreview, onDrop, onLetGo, onHomed, ...(attention ? { onRest: attention.rest, onDragAt: attention.drag, onHoldAt: attention.hold } : {}) });
   // The lifted copy: the selected card's, or the copy of one let go on a target on its way home, while the card still stands where it was let go from.
   const homing = letGo ? (layout.slots.find((slot) => slot.id === letGo.cardId && slot.kind === "card" && slot.x === letGo.from.x && slot.y === letGo.from.y) ?? null) : null;
   const lifted = (selected ? (layout.slots.find((slot) => slot.id === selected && slot.kind === "card") ?? null) : null) ?? homing;
@@ -273,6 +286,12 @@ function Table({ assets, store, width, height, column, reach, onRowFeet, avatars
     ...(views.engaged.entries.length === 0 ? [[layout.zones.engaged, emptyEngagedWord(game, seat, (id) => nameOf(game.cards[id]?.code ?? "")), layout.stagingFoot] as [Rect, string, number?]] : []),
     ...(views.activeLocation.entries.length === 0 ? [[layout.zones.activeLocation, "No location"] as [Rect, string]] : []),
   ];
+
+  // The words of the empty zones, as rects: a Point's chip keeps clear of them.
+  const words = online ? emptyWords.map(([rect, text, foot]) => ({ x: rect.x, y: Math.max(rect.y, foot ?? rect.y), w: fonts.small.getTextWidth(text) + 12 * s, h: 22 * s })) : null;
+  useLayoutEffect(() => {
+    if (spots && words) publishPlaces(store, { spots, words });
+  }, [spots, words, store]);
 
   return (
     <>
@@ -338,7 +357,7 @@ function RowFeetProbe({ store, width, height, column, onRowFeet, facts, bottomIn
   const s = useUiScale();
   const avatarOf = useAvatarOf(store, avatars);
   const portraitFactor = usePortraitFactor();
-  const seat = useStore(store, (state) => shownSeat(state.game, state.viewedSeat));
+  const seat = useStore(store, (state) => shownSeat(state.game, state.viewedSeat, state.mySeat));
   const { views, piles } = useViews(store, seat, facts);
   const stacks = useStore(store, stacksUnder);
   const feet = rowFeet(tableLayout(width, height, views, piles, { bottomInset, scale: s, stacks, column, ...(avatarOf ? { avatars: avatarOf, portraitFactor } : {}) }));

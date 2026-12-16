@@ -15,6 +15,7 @@ import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withTiming
 import { armedRoom, armedSaid, armMs, BAR_DENSE_PX, BAR_PX, dockArmedLines, LINE_PX, ONLY } from "./armed-room.ts";
 import { MORE_ID } from "./extras.ts";
 import { pausedFor } from "./phase-pause.ts";
+import { useArmReport } from "./use-arm-report.ts";
 import { RING_OFFSET, RING_WIDTH } from "../../../ui/focus-ring-style.ts";
 import { tickArmed } from "../../../ui/haptics.ts";
 import { playSound } from "../../../ui/sound/sound.ts";
@@ -60,6 +61,7 @@ export function DockButtons({
   dense = false,
   chars,
   onButton,
+  onArm,
 }: {
   dock: Dock;
   extras?: readonly DockExtra[];
@@ -77,6 +79,8 @@ export function DockButtons({
   // The characters a label line holds at the dock's measured width (dock/budget.ts, labelChars); the estimate when not measured.
   chars?: number;
   onButton: (button: DockButton) => void;
+  // An online table hears which button is armed, or null (dock/use-arm-report.ts).
+  onArm?: (button: DockButton | null) => void;
 }) {
   const t = useTableTokens();
   const s = useUiScale();
@@ -145,6 +149,7 @@ export function DockButtons({
   const primaryHint = cardWaits ? AFTER_REVEAL : hints === "" ? undefined : hints;
   const ready = primaryReady(dock) && !cardWaits;
   const armedButton = [primary, ...dock.secondary].find((button) => button?.testID === armed) ?? null;
+  useArmReport(armedButton, onArm);
   const said = armedButton ? armedSaid(armedButton, dense, chars) : (dock.why ?? (dock.single ? ONLY : null));
   const line = cardWaits ? AFTER_REVEAL : said;
   // An armed answer that ends the phase says so in gold, its line and its bar alike. The run to the next pause is lit while it is armed, and the

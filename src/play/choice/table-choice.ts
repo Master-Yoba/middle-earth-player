@@ -441,11 +441,12 @@ export function dockNote(title: string, note: string | null): string | null {
  * The words over a sheet, in the dock or on a panel: the step (with the timing of a Response or an Action, and the seat in
  * two-handed play), the moment, a sentence, and the engine's numbers for it.
  */
-export function headerOf(sheet: Sheet, game: ScenarioState): { step: string; lead: string; title: string; note: string | null; stats: readonly SheetStat[] } {
+export function headerOf(sheet: Sheet, game: ScenarioState, who?: (seat: number) => string): { step: string; lead: string; title: string; note: string | null; stats: readonly SheetStat[] } {
   // What leads the dock's title: the seat that is asked in two-handed play ("Player 1 · "). A Response or an Action names its timing after the
   // card ("Pathless Country · Response"), since the step overline is not drawn: on a short screen the title is cut at its end, so the
   // card's name stays and only the timing can go. The step names both for a screen reader too.
-  const seat = game.seatCount > 1 ? `Player ${game.activeSeat + 1} · ` : "";
+  // At an online table `who` names the seat ("You", the other player's name) where a local table says "Player 2".
+  const seat = game.seatCount > 1 ? `${who ? who(game.activeSeat) : `Player ${game.activeSeat + 1}`} · ` : "";
   switch (sheet.kind) {
     case "pick":
     case "multi":

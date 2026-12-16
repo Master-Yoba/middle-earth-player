@@ -2,6 +2,7 @@
 // draws them; it writes no sentence of its own. Refusals come from api.ts (`Reason`) and from the run files (sign-in-run.ts, sync-run.ts), which return a `Say`.
 import { localTime } from "../browser/words";
 import type { Reason } from "./api";
+import { CONTACT_ADDRESS } from "./contact";
 import type { Provider, SaveFacts } from "./facts";
 import type { Latest } from "./latest";
 
@@ -231,6 +232,28 @@ export function refusalText(reason: Reason, retryAfter?: number): string {
       return "The account server did not accept the request. Update the app and try again.";
     case "bad_answer":
       return "The account server sent an answer the app cannot read. Try again later.";
+    case "no_name":
+      return "Pick a display name first.";
+    case "table_full":
+      return "This table is full.";
+    case "no_spectators":
+      return "This table does not take spectators.";
+    case "name_taken":
+      return "Another player has that name, or one that looks like it. Pick another.";
+    case "name_too_soon":
+      return "You changed your name a short time ago. Try again later.";
+    case "room_limit":
+      return "You have too many open tables. Close one first.";
+    case "no_discord":
+      return "This player did not sign in with Discord.";
+    case "cannot_remind":
+      return "This player cannot get reminders.";
+    case "remind_too_soon":
+      return "You reminded this player not long ago.";
+    case "dms_closed":
+      return "The bot cannot send this player a message.";
+    case "banned":
+      return `You cannot play online with this account. A person made this decision. To ask for a review, write to ${CONTACT_ADDRESS}.`;
     case "failed":
       return "The account server failed. Try again.";
   }

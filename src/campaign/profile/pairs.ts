@@ -1,5 +1,6 @@
 // The hero pairs that win most often together (docs/design-system.md, Profile). A pair is two heroes dealt in the same
 // game, in one seat or two (a two-handed game counts the heroes of both seats), counted once for a game.
+import { ownSeats } from "../run-facts/run-setup.ts";
 import { bump, type Count, type ReadRun } from "./run.ts";
 import { tally, type Tally } from "./tally.ts";
 
@@ -10,8 +11,8 @@ export type PairFigures = Tally & { heroes: [string, string] };
 
 export function pairsOf(runs: readonly ReadRun[]): PairFigures[] {
   const pairs = new Map<string, Count>();
-  for (const { run } of runs) {
-    const codes = [...new Set((Array.isArray(run.heroes) ? run.heroes : []).flatMap((seat) => (Array.isArray(seat) ? seat.filter((code): code is string => typeof code === "string") : [])))].sort();
+  for (const { run, setup } of runs) {
+    const codes = [...new Set(ownSeats(Array.isArray(run.heroes) ? run.heroes : [], setup).flatMap((seat) => (Array.isArray(seat) ? seat.filter((code): code is string => typeof code === "string") : [])))].sort();
     for (let i = 0; i < codes.length; i += 1) {
       for (let j = i + 1; j < codes.length; j += 1) bump(pairs, `${codes[i]}|${codes[j]}`, run.result === "won");
     }

@@ -381,10 +381,10 @@ export function questSeat(game: ScenarioState): number | undefined {
 /**
  * The seat the table draws: the seat the player is peeking at (`viewed`, a UI-only choice of the table store; peek.ts), else the
  * acting seat, so a two-handed game follows the decision. A peek changes what is drawn and nothing else: whatever picks, pays or
- * sends reads `actingSeat`.
+ * sends reads `actingSeat`. At an online table `home` is the player's own seat and stands where the acting seat does.
  */
-export function shownSeat(game: ScenarioState, viewed: number | null): number {
-  return viewed != null && viewed >= 0 && viewed < game.seatCount ? viewed : actingSeat(game);
+export function shownSeat(game: ScenarioState, viewed: number | null, home?: number | null): number {
+  return viewed != null && viewed >= 0 && viewed < game.seatCount ? viewed : (home ?? actingSeat(game));
 }
 
 /**

@@ -42,12 +42,12 @@ export type SettingId =
   | "feats"
   | "featsProgress";
 
-export type CategoryId = "look" | "motion" | "sound" | "playing" | "accessibility" | "performance" | "saves" | "storage" | "community" | "about";
+export type CategoryId = "look" | "motion" | "sound" | "playing" | "accessibility" | "performance" | "saves" | "storage" | "online" | "community" | "updates" | "about";
 
 // What a platform draws: the web and the desktop have a mouse (Show the full card); the phone has haptics and leaves Show the table as a list out of a web build that has no canvas; the sound effects and the
 // music show only in a bundle packed with their files (src/ui/sound/sound.ts, music.ts); Saves is where the app backs up its own saves; Storage is where the app downloads its
 // files, the web app (settings-platform.ts).
-export type SettingsPlatform = { haptics: boolean; tableList: boolean; saves: boolean; storage: boolean; computer: boolean; sounds: boolean; music: boolean; storageSummary?: string; accounts?: boolean; statistics?: boolean; mouse?: boolean };
+export type SettingsPlatform = { haptics: boolean; tableList: boolean; saves: boolean; storage: boolean; computer: boolean; sounds: boolean; music: boolean; storageSummary?: string; accounts?: boolean; statistics?: boolean; onlinePlay?: boolean; mouse?: boolean };
 
 // The words that find the Saves page for its Online save group. They are searched only where the platform says the account server is live (`accounts`, set by screens/settings/platform.ts),
 // so a player finds no trace of accounts before it is.
@@ -187,8 +187,10 @@ export const CATEGORIES: readonly Category[] = [
   { id: "performance", title: "Performance", note: PERFORMANCE_LINE, rows: ["quality", "fog"], words: "battery speed slow lag stutter hot" },
   { id: "saves", title: "Saves", rows: [], words: "backup back up restore export import file" },
   { id: "storage", title: "Storage", rows: [], words: "pictures download offline storage music booklets space" },
+  { id: "online", title: "Online play", words: "online play table name display block blocked players unblock account", rows: [] },
   { id: "community", title: "Community", words: "community statistics privacy analytics count share players games signal community", rows: [] },
-  { id: "about", title: "About", rows: ["checkUpdates", "debugTools"], words: "version update privacy support credits licence license restore defaults reset" },
+  { id: "updates", title: "Updates", rows: ["checkUpdates"], words: "version update updates new release check now restart download" },
+  { id: "about", title: "About", rows: ["debugTools"], words: "version privacy support credits licence license restore defaults reset" },
 ];
 
 export type PanelGroup = { id: "display" | "pace" | "help" | "sound" | "performance"; title: string; rows: readonly SettingId[] };
@@ -246,9 +248,9 @@ export function drawnFor(id: SettingId, settings: TableSettings): boolean {
   return id !== "portraitSize" || settings.tableLook === "avatars";
 }
 
-/** The categories the platform shows: Saves only where the app backs up its own saves, Storage only where it downloads its files, Sound only in a bundle with sounds or music, Community only once the stats server is live (`statistics`, screens/settings/platform.ts). */
+/** The categories the platform shows: Saves only where the app backs up its own saves, Storage only where it downloads its files, Sound only in a bundle with sounds or music, Online play only where online play is live (`onlinePlay`), Community only once the stats server is live (`statistics`, screens/settings/platform.ts). */
 export function categoriesFor(platform: SettingsPlatform): readonly Category[] {
-  return CATEGORIES.filter((each) => (each.id !== "saves" || platform.saves) && (each.id !== "storage" || platform.storage) && (each.id !== "sound" || platform.sounds || platform.music) && (each.id !== "community" || platform.statistics === true));
+  return CATEGORIES.filter((each) => (each.id !== "saves" || platform.saves) && (each.id !== "storage" || platform.storage) && (each.id !== "sound" || platform.sounds || platform.music) && (each.id !== "online" || platform.onlinePlay === true) && (each.id !== "community" || platform.statistics === true));
 }
 
 /** The rows of a category, or of the panel, that the platform draws. */
@@ -270,7 +272,7 @@ export function panelGroupsFor(platform: SettingsPlatform, hasAlways: boolean, d
 
 const onOff = (value: boolean): string => (value ? "on" : "off");
 
-/** The line under a category's name in the list: what it is set to now. About's line is the screen's (it reads the version). */
+/** The line under a category's name in the list: what it is set to now. Updates' line is the screen's (it reads the version). */
 export function categorySummary(id: CategoryId, settings: TableSettings, platform: SettingsPlatform): string {
   switch (id) {
     case "look":
@@ -303,10 +305,14 @@ export function categorySummary(id: CategoryId, settings: TableSettings, platfor
       return "Back up and restore";
     case "storage":
       return platform.storageSummary ?? "Card pictures, music and booklets";
+    case "online":
+      return "Display name, chat, reminders, blocked players";
     case "community":
       return "Player count and shared games";
+    case "updates":
+      return "Version, Check now";
     case "about":
-      return "Version, updates, credits";
+      return "Credits, privacy, support";
   }
 }
 

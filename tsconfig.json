@@ -30,6 +30,7 @@
     "webapp/build",
     "webapp/.wrangler",
     "accounts/.wrangler",
-    "stats/.wrangler"
+    "stats/.wrangler",
+    "rooms/.wrangler"
   ]
 }

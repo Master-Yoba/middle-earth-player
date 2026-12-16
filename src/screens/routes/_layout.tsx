@@ -29,6 +29,8 @@ import { useIsTablet } from "../../ui/use-size-class";
 import { PicturesReady } from "../../ui/showcase/pictures-ready";
 import { SplashGlow } from "../kit/splash-glow";
 import { startUpdateChecks } from "../update/check";
+import { startInstaller } from "../update/installer";
+import { UpdateReturn } from "../update/return-mount";
 import { startAutoUpload } from "../account/auto-mount";
 import { startStats } from "../stats/mount";
 import { notePlayer } from "../../ui/fog/use-player-idle";
@@ -198,6 +200,12 @@ export default function RootLayout() {
     return startUpdateChecks(databases.user, { current: APP_VERSION, warn: (message) => console.warn(message) });
   }, [databases]);
 
+  // The app's own update (src/screens/update/installer.ts): what this build can take, and a check at launch while Check for updates is on.
+  useEffect(() => {
+    if (!databases) return;
+    return startInstaller(databases.user);
+  }, [databases]);
+
   // The automatic upload of the online save (src/screens/account/auto-mount.ts): one listener, and nothing else happens until the app leaves the foreground.
   useEffect(() => {
     if (!databases) return;
@@ -292,6 +300,7 @@ export default function RootLayout() {
                       must not leave the table. ‹ Path (‹ Scenarios for a standalone game) leaves it. */}
                   <Stack.Screen name="table/[saveId]" options={{ orientation: "landscape", gestureEnabled: false }} />
                   <Stack.Screen name="standalone/table/[gameId]" options={{ orientation: "landscape", gestureEnabled: false }} />
+                  <Stack.Screen name="online/table/[code]" options={{ orientation: "landscape", gestureEnabled: false }} />
                   <Stack.Screen name="card/[code]" options={{ orientation: "all" }} />
                   <Stack.Screen name="booklet/[id]" options={{ orientation: "all" }} />
                   {/* The table's Rules opens the glossary, so it and a rule are "all" too. */}
@@ -299,6 +308,7 @@ export default function RootLayout() {
                   <Stack.Screen name="rule/[id]" options={{ orientation: "all" }} />
                 </Stack>
                 </UpdateFrame>
+                <UpdateReturn />
                 <PicturesReady />
               </DatabaseProvider>
             </DatabaseBoundary>

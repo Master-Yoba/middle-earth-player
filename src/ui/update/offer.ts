@@ -44,6 +44,9 @@ export function releasePageUrl(version: string): string {
   return `https://github.com/${RELEASE_REPOSITORY}/releases/tag/v${version}`;
 }
 
+/** The page of the newest release, for a table that needs a new install: the update sheet opens it when no version is known. */
+export const LATEST_RELEASE_PAGE = `https://github.com/${RELEASE_REPOSITORY}/releases/latest`;
+
 /** What user.db keeps (key "update"): when the last answer came, the release it named (null for none) and the version whose ribbon the player closed. */
 export type StoredUpdate = { checkedAt: number | null; latest: Release | null; dismissed: string | null };
 
@@ -93,7 +96,7 @@ export const OFFER_LINK_HINT = "Opens the release page in your browser";
 /** What a screen reader hears for Download, and for the table menu's row. */
 export const offerLinkLabel = (version: string) => `Download version ${version}`;
 export const CHECK_LABEL = "Check for updates";
-export const CHECK_LINE = "Looks for a new version once a day. Nothing about you or your games is sent.";
+export const CHECK_LINE = "The app asks the project's server for a newer version at launch.";
 
 /** The release date as Settings says it ("Released 15 November 2026"), or null without one. */
 export function releasedLine(publishedAt: string | null): string | null {
@@ -108,7 +111,7 @@ export function releasedLine(publishedAt: string | null): string | null {
 export type ManualCheck = "idle" | "checking" | "answered" | "failed";
 
 export const CHECK_NOW_LABEL = "Check now";
-export const CHECK_NOW_HINT = "Asks GitHub for the latest release now";
+export const CHECK_NOW_HINT = "Asks the project's server for a newer version now";
 
 /** The line under Check now, or null before it is pressed; `offer` is the version it found, if any. A dev build says why it never asks. */
 export function manualLine(manual: ManualCheck, offer: string | null, checks: boolean): string | null {

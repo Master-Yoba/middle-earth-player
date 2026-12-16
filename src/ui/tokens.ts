@@ -45,6 +45,8 @@ export const tableTokens = {
   tactics: "#E03848",
   lore: "#62B02A",
   spirit: "#54A8C0",
+  // The blue as a text-bearing fill or as text (the other player's chips and name): 4.5:1 against night on every theme; Light darkens it, where the blue of a ring is too pale for label text.
+  spiritInk: "#54A8C0",
   fellowship: "#C9A961",
   raisedTop: "#121518",
   moon: "#8FA894",
@@ -138,6 +140,7 @@ const lightTableTokens: TableTokens = {
   tactics: "#B82A38",
   lore: "#4A8A1C",
   spirit: "#2F7F96",
+  spiritInk: "#206880",
   fellowship: "#8F7434",
   raisedTop: "#FDFAF2",
   moon: "#725219",

@@ -11,7 +11,7 @@ import { PICTURES_PATH as APP_PICTURES_PATH } from "../src/screens/images/offici
 import { isPictureName as appIsPictureName, OFFICIAL_PATH as APP_OFFICIAL_PATH, OFFICIAL_SITE as APP_OFFICIAL_SITE, officialUrl as appOfficialUrl } from "../src/screens/images/official/files.ts";
 import { postLink } from "../src/campaign/feats/share/post.ts";
 import { INVITE_URL } from "../src/screens/feats/share/discord-words.ts";
-import { ACCOUNT_API_PATHS, ACCOUNT_SITE, allowExternal, allowNavigation, allowPermission, allowRequest, DEV_ORIGIN, DISCORD_INVITE, fanMadeUrl, FAN_MADE_PATH, FAN_MADE_SITE, isPictureName, LATEST_RELEASE_URL, OFFICIAL_PATH, officialUrl, PICTURES_PATH, PUBLISHER_PAGES, RINGSDB_PATHS, STATS_API_PATHS, STATS_SITE } from "./policy.ts";
+import { UPDATE_MANIFEST_URL, UPDATE_SIGNATURE_URL, UPDATES_SITE, updateFileUrl, ACCOUNT_API_PATHS, ACCOUNT_SITE, allowExternal, allowNavigation, allowPermission, allowRequest, DEV_ORIGIN, DISCORD_INVITE, fanMadeUrl, FAN_MADE_PATH, FAN_MADE_SITE, isPictureName, LATEST_RELEASE_URL, OFFICIAL_PATH, officialUrl, PICTURES_PATH, PUBLISHER_PAGES, RINGSDB_PATHS, ROOMS_SITE, STATS_API_PATHS, STATS_SITE } from "./policy.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const APP = "app://middle-earth-player";
@@ -33,6 +33,24 @@ describe("allowRequest", () => {
   });
 
   // The fan-made pictures' one address (docs/architecture.md, Desktop, Policy): the site's origin, /fan-made/ and a SHA-256, equal to the one the phone asks (src/screens/images/fan-made/files.ts).
+  it("lets the update server's manifest, signature and one file by hash through, and nothing wider", () => {
+    const hash = "b".repeat(64);
+    for (const url of [UPDATE_MANIFEST_URL, UPDATE_SIGNATURE_URL, updateFileUrl(hash)]) expect(allowRequest(url, false)).toBe(true);
+    for (const url of [
+      `${UPDATES_SITE}/desktop/latest.json?x=1`,
+      `${UPDATES_SITE}/desktop/latest.json#a`,
+      `${UPDATES_SITE}/desktop/files/${hash.slice(1)}`,
+      `${UPDATES_SITE}/desktop/files/${hash}/x`,
+      `${UPDATES_SITE}/desktop/files/${hash.toUpperCase()}`,
+      `${UPDATES_SITE}/manifest`,
+      `${UPDATES_SITE}:8443/desktop/latest.json`,
+      "http://updates.ringsplayer.app/desktop/latest.json",
+      "https://user@updates.ringsplayer.app/desktop/latest.json",
+      "https://updates.ringsplayer.app.evil.example/desktop/latest.json",
+    ])
+      expect(allowRequest(url, false), url).toBe(false);
+  });
+
   it("lets one fan-made picture's address through and nothing wider on the site", () => {
     expect([FAN_MADE_SITE, FAN_MADE_PATH]).toEqual([APP_FAN_MADE_SITE, APP_FAN_MADE_PATH]);
     const sha = "a".repeat(64);
@@ -90,6 +108,55 @@ describe("allowRequest", () => {
       "https://evilaccount.ringsplayer.app/save",
       "https://ringsplayer.app/save",
       "https://account.ringsplayer.app@evil.test/save",
+    ];
+    for (const url of refused) expect(allowRequest(url, false), url).toBe(false);
+  });
+
+  it("holds the account paths equal to the room and profile calls of the client module, and sends no return place from the desktop", () => {
+    for (const route of ["/profile", "/profile/name", "/rooms/ticket", "/rooms"]) expect(ACCOUNT_API_PATHS, route).toContain(route);
+    expect(allowRequest(`${ACCOUNT_SITE}/rooms/ticket`, false)).toBe(true);
+    expect(allowRequest(`${ACCOUNT_SITE}/rooms/other`, false)).toBe(false);
+    expect(allowRequest(`${ACCOUNT_SITE}/profile/name/x`, false)).toBe(false);
+    // The desktop's sign-in is `return=poll`, so a `place` is no part of what the system browser may open.
+    const challenge = "a".repeat(43);
+    expect(allowExternal(`${ACCOUNT_SITE}/sign-in/google?challenge=${challenge}&return=poll&place=briefing:the-hunt-for-gollum`)).toBe(false);
+  });
+
+  // The room server (docs/architecture.md, Room server): the host is read from the app's host file and the opener, since desktop/ imports nothing from src/.
+  it("lets one socket of the room server through, on /open or /room/<code> with one ticket", () => {
+    expect(readFileSync(path.join(ROOT, "src/screens/account/host.ts"), "utf8")).toContain(`"${ROOMS_SITE}"`);
+    const opener = readFileSync(path.join(ROOT, "src/screens/online/socket.ts"), "utf8");
+    expect(opener).toContain('"/open"');
+    expect(opener).toContain("/room/");
+    expect(opener).toContain("?ticket=");
+    const code = "C".repeat(22);
+    for (const url of [`${ROOMS_SITE}/open?ticket=abc_DEF-123`, `${ROOMS_SITE}/room/${code}?ticket=abc_DEF-123`]) expect(allowRequest(url, false), url).toBe(true);
+  });
+
+  it("refuses every other path, query and host near the room server", () => {
+    const code = "C".repeat(22);
+    const refused = [
+      `${ROOMS_SITE}/`,
+      `${ROOMS_SITE}/open`,
+      `${ROOMS_SITE}/open?ticket=`,
+      `${ROOMS_SITE}/open?ticket=a&other=b`,
+      `${ROOMS_SITE}/open?other=a`,
+      `${ROOMS_SITE}/open?ticket=a&ticket=b`,
+      `${ROOMS_SITE}/open/?ticket=a`,
+      `${ROOMS_SITE}/open?ticket=a#x`,
+      `${ROOMS_SITE}/room/short?ticket=a`,
+      `${ROOMS_SITE}/room/${code}/x?ticket=a`,
+      `${ROOMS_SITE}/room/${code}x?ticket=a`,
+      `${ROOMS_SITE}/open?ticket=${"a".repeat(201)}`,
+      `${ROOMS_SITE}/open?ticket=a b`,
+      "ws://rooms.ringsplayer.app/open?ticket=a",
+      "https://rooms.ringsplayer.app/open?ticket=a",
+      "wss://user@rooms.ringsplayer.app/open?ticket=a",
+      "wss://rooms.ringsplayer.app:8443/open?ticket=a",
+      "wss://www.rooms.ringsplayer.app/open?ticket=a",
+      "wss://rooms.ringsplayer.app.evil.test/open?ticket=a",
+      "wss://evil.test/open?ticket=a",
+      "wss://account.ringsplayer.app/open?ticket=a",
     ];
     for (const url of refused) expect(allowRequest(url, false), url).toBe(false);
   });

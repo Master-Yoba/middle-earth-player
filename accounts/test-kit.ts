@@ -7,7 +7,7 @@ import path from "node:path";
 import { vi } from "vitest";
 
 import { base64url, sha256url } from "./encode.ts";
-import type { BotMessage, BotPostOutcome, BotRemoveOutcome, BotService, BotShare, D1Db, D1Statement, Env, R2Bucket, StatsOutcome, StatsService } from "./env.ts";
+import type { BotChatReport, BotChatReportOutcome, BotMessage, BotPostOutcome, BotRemind, BotRemindOutcome, BotRemoveOutcome, BotReportOutcome, BotService, BotShare, BotTable, BotTableOutcome, D1Db, D1Statement, Env, R2Bucket, StatsOutcome, StatsService } from "./env.ts";
 import worker from "./worker.ts";
 
 const MIGRATIONS = readdirSync(path.join(import.meta.dirname, "migrations")).sort().map((name) => readFileSync(path.join(import.meta.dirname, "migrations", name), "utf8"));
@@ -132,6 +132,50 @@ export class FakeBot implements BotService {
     if (this.failRemove) return { ok: false, message: "Discord refused" };
     this.removed.push(post);
     return { ok: true };
+  }
+
+  /** Each table handed to the bot, and the next outcome: a post in `tables` by default. */
+  tables: BotTable[] = [];
+  tableAnswer: BotTableOutcome | null = null;
+
+  /** Runs while a table post is made, before the bot answers: a test writes the table's next row there. */
+  duringTable: (() => Promise<void>) | null = null;
+
+  async postTable(input: BotTable): Promise<BotTableOutcome> {
+    if (this.down) throw new Error("the bot is down");
+    this.tables.push(input);
+    await this.duringTable?.();
+    return this.tableAnswer ?? { ok: true, channelId: "tables", messageId: `table-${this.tables.length}` };
+  }
+
+  /** Each report handed to the bot; `reportAnswer` decides the outcome. */
+  reports: { summary: string; json: string }[] = [];
+  reportAnswer: BotReportOutcome = { ok: true };
+
+  async postReport(input: { summary: string; json: string }): Promise<BotReportOutcome> {
+    if (this.down) throw new Error("the bot is down");
+    this.reports.push(input);
+    return this.reportAnswer;
+  }
+
+  /** Each chat report handed to the bot; `chatReportAnswer` decides the outcome. */
+  chatReports: BotChatReport[] = [];
+  chatReportAnswer: BotChatReportOutcome = { ok: true };
+
+  async postChatReport(input: BotChatReport): Promise<BotChatReportOutcome> {
+    if (this.down) throw new Error("the bot is down");
+    this.chatReports.push(input);
+    return this.chatReportAnswer;
+  }
+
+  /** Each reminder handed to the bot, and the next outcome: sent by default. */
+  reminders: BotRemind[] = [];
+  remindAnswer: BotRemindOutcome = { ok: true };
+
+  async remind(input: BotRemind): Promise<BotRemindOutcome> {
+    if (this.down) throw new Error("the bot is down");
+    this.reminders.push(input);
+    return this.remindAnswer;
   }
 
   async removeMany(posts: BotMessage[]): Promise<{ failed: number }> {

@@ -180,7 +180,7 @@ export function previewCards(
   // Why the card the player pressed cannot be chosen in the pick that is open (why.ts, whyNotChosen), or null.
   chosen: (cardId: string) => string | null = () => null,
   // `ruleDoc`: the document whose wording a keyword's rule is quoted from first (the open scenario's own booklet; glossary.ts, scenarioRuleDoc), or null for the Rules Reference.
-  options: { ruleDoc?: string | null } = {},
+  options: { ruleDoc?: string | null; seatNames?: readonly string[] } = {},
 ): { cards: PreviewCard[]; start: number } {
   // A choice whose rows are card codes, not cards on the table (the random undiscovered treasures to choose among, 120165:A:3;
   // a boon of the campaign pool): a long press shows the printed card.
@@ -200,7 +200,7 @@ export function previewCards(
     const refusal = id === cardId ? chosen(id) : null;
     // The quest card of Under the Ash Mountains says the deck clock under "End of the round" (the Discard dial opens it).
     const clock = id === cardId ? deckClockNote(game, ctx, id) : null;
-    const note = id === cardId ? (whyNotPlayable(game, ctx, id, cardName) ?? refusal ?? clock) : null;
+    const note = id === cardId ? (whyNotPlayable(game, ctx, id, cardName, options.seatNames) ?? refusal ?? clock) : null;
     // A look at the facedown side of a Lost Island shows the real side (dcce.uncharted); the card on the table keeps lying on its Lost Island side.
     // A Reanimated Dead is a facedown card: the preview says what it is and whose card it is on paper, never its face, and offers no Details (which would open the card behind it).
     const dead = deadPreview(game, ctx, id, cardName);

@@ -1,7 +1,7 @@
-// The claim is read from the route's parameter, taken once and removed from the address (online-save/claim.ts).
+// The claim is read from the route's parameter, taken once and removed from the address (src/screens/account/address-claim.ts).
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { claimParam, removeClaim, resetTaken, takeOnce } from "./claim";
+import { claimParam, removeClaim, resetTaken, takeOnce } from "./address-claim";
 
 beforeEach(resetTaken);
 

@@ -11,8 +11,10 @@ import { FEATS_NOTE, type AlwaysRow } from "../../play/chrome/settings-words";
 import type { TableSettings } from "../../ui/table-settings";
 import { useUiScale } from "../../ui/ui-scale";
 import { AboutPage } from "./about";
+import { UpdatesPage } from "./updates-page";
 import { FanMadeStoragePage } from "./fan-made-storage";
 import { ScrollToEnd } from "./saves-scroll";
+import { OnlineSettingsPage } from "../online/block/settings-page";
 import { StatisticsPage } from "../stats/settings-page";
 
 export function CategoryPage({
@@ -33,7 +35,9 @@ export function CategoryPage({
   const s = useUiScale();
   const category = categoryOf(id);
   if (id === "storage") return <FanMadeStoragePage />;
+  if (id === "online") return <OnlineSettingsPage />;
   if (id === "community") return <StatisticsPage />;
+  if (id === "updates") return <UpdatesPage settings={settings} onChange={onChange} />;
   if (id === "about") return <AboutPage settings={settings} onChange={onChange} scrollRef={scrollRef} />;
   return (
     <View testID={`app-settings-page-${id}`} style={{ gap: 4 * s }}>

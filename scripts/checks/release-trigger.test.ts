@@ -298,7 +298,7 @@ describe("release.yml web app jobs", () => {
   });
 
   it("deploys the public site before the release, after the builds publish needs and the checked web app, and only the build that was checked", () => {
-    expect(deploy).toMatch(/needs: \[plan, checks, assets, android, ios, web, desktop, webapp\]/);
+    expect(deploy).toMatch(/needs: \[plan, checks, assets, android, ios, web, desktop, webapp, accounts\]/);
     expect(deploy).not.toMatch(/needs:[^\n]*\bpublish\b/);
     const cond = /^\s*if: (.*)$/m.exec(deploy)?.[1] ?? "";
     for (const part of ["!cancelled()", "!inputs.dry_run", "needs.plan.outputs.webapp_cloudflare == 'true'", "needs.webapp.result == 'success'"]) expect(cond, part).toContain(part);
@@ -317,10 +317,10 @@ describe("release.yml web app jobs", () => {
         expect(code, `${path.basename(file)} ${name}`).not.toMatch(/--target production|--env production|target=production|ringsplayer\.app/);
       }
     }
-    // The account server goes to production only from the branch of a real release: the dry-run input picks the test target, and the one production assignment of each of its two deploys (the stats Worker and the account server) sits under the test that names `live`.
+    // The account server goes to production only from the branch of a real release: the dry-run input picks the test target, and the one production assignment of each of its three deploys (the stats Worker, the account server and the room server) sits under the test that names `live`.
     const accounts = jobs(path.join(GITHUB, "release.yml")).get("accounts") ?? "";
     expect(accounts).toMatch(/if \[ "\$DEPLOY_TARGET" = live \]; then target=production; fi/);
-    expect(accounts.match(/target=production/g)).toHaveLength(2);
+    expect(accounts.match(/target=production/g)).toHaveLength(3);
     expect(webapp).toContain("pnpm webapp deploy --target test");
     expect(webapp).toMatch(/name: Deploy to the test site\n\s+if: \$\{\{ inputs\.dry_run && needs\.plan\.outputs\.webapp_cloudflare == 'true' \}\}/);
   });
@@ -463,5 +463,35 @@ describe("webapp-check.yml", () => {
 
   it("saves the Metro cache on main only, so a branch run adds no cache entry per commit", () => {
     expect(body).toMatch(/if: steps\.metro\.outputs\.hit != 'true' && github\.ref == 'refs\/heads\/main'\n\s+uses: actions\/cache\/save@/);
+  });
+});
+
+// The update server's job (docs/releasing.md, Updates for installed apps): off until the owner sets its variable, after the release is made, and never what holds the release.
+describe("release.yml update server job", () => {
+  const all = jobs(path.join(GITHUB, "release.yml"));
+  const updates = all.get("updates") ?? "";
+
+  it("runs only for a real release, after it is made, and only while UPDATES_BUCKET is set", () => {
+    expect(updates).toMatch(/needs: \[plan, publish\]/);
+    expect(updates).toContain("!inputs.dry_run");
+    expect(updates).toContain("needs.publish.result == 'success'");
+    expect(updates).toContain("vars.UPDATES_BUCKET != ''");
+    expect(updates).toContain("continue-on-error: true");
+    expect(updates).toContain("--subject \"The update server\"");
+  });
+
+  it("holds back nothing: no other job needs it", () => {
+    for (const [name, body] of all) if (name !== "updates") expect(body, name).not.toMatch(/needs:.*\bupdates\b/);
+  });
+
+  it("reads its keys in the steps that sign and copy, not in the job's env", () => {
+    const jobEnv = /^ {4}env:\n((?: {6}.*\n)+)/m.exec(updates)?.[1] ?? "";
+    expect(jobEnv).not.toMatch(/secrets\./);
+    expect(updates).toContain("secrets.UPDATES_CODE_SIGNING_KEY");
+    expect(updates).toContain("secrets.UPDATES_DESKTOP_KEY");
+  });
+
+  it("gives the phone builds the server's address from a variable, so an unset one turns the feature off", () => {
+    for (const name of ["android", "ios"]) expect(all.get(name) ?? "", name).toContain("UPDATES_URL: ${{ vars.UPDATES_URL }}");
   });
 });

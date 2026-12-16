@@ -1,16 +1,20 @@
 // What `pnpm webapp build` adds to the web export so Cloudflare serves it (docs/architecture.md, Web app): the `_headers` file, the list of dynamic
 // pages the Worker reads (webapp/worker.ts) and the `.assetsignore` of what is not uploaded. Pure, so site.test.ts runs it.
 import { contentSecurityPolicy } from "../../desktop/serve.ts";
-import { ACCOUNT_SITE, STATS_SITE } from "../../desktop/policy.ts";
+import { ACCOUNT_SITE, ROOMS_SITE, STATS_SITE } from "../../desktop/policy.ts";
 import { palette } from "../../src/screens/kit/palette.js";
 import { OFFLINE_LIST_FILE, WORKER_FILE } from "../../src/ui/web/offline-cache.ts";
 import { PAGE_CACHE } from "../../webapp/routes.ts";
+import { ASSET_LINKS_FILE } from "../../webapp/sw/kinds.ts";
+
+/** The room server (rooms/, docs/architecture.md, Room server): the web app's WebSocket to an online table. The address is the desktop policy's (one definition), re-exported here for the web build's policy and its test. */
+export { ROOMS_SITE };
 
 /**
  * The web app's CSP: the desktop's directives (one definition, desktop/serve.ts) with the web app's `connect-src`, which names the app's own origin and the RingsDB deck
- * import the account server (the Saves page's online save) and the stats server (the count signal, game reports and totals), and no release address (the update check does not run here: src/ui/update/offer.ts, releaseChecksOffered), and `manifest-src` for the manifest.
+ * import the account server (the Saves page's online save), the stats server (the count signal, game reports and totals) and the room server (an online table's WebSocket), and no release address (the update check does not run here: src/ui/update/offer.ts, releaseChecksOffered), and `manifest-src` for the manifest.
  */
-export const WEBAPP_CSP = contentSecurityPolicy({ connectSrc: `'self' https://ringsdb.com ${ACCOUNT_SITE} ${STATS_SITE}`, extra: ["manifest-src 'self'"] });
+export const WEBAPP_CSP = contentSecurityPolicy({ connectSrc: `'self' https://ringsdb.com ${ACCOUNT_SITE} ${STATS_SITE} ${ROOMS_SITE}`, extra: ["manifest-src 'self'"] });
 
 /** Cloudflare's limit for one static asset. A larger file is not uploaded; the plan serves it from R2. */
 export const ASSET_FILE_LIMIT = 25 * 1024 * 1024;
@@ -163,4 +167,23 @@ export function withViewportFit(html: string): string {
   if (!tag) return html.replace("</head>", '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/></head>');
   if (tag[1]?.includes("viewport-fit")) return html;
   return html.replace(tag[0], tag[0].replace(`content="${tag[1]}"`, `content="${tag[1]}, viewport-fit=cover"`));
+}
+
+export { ASSET_LINKS_FILE };
+
+/** The app's Android package (`app.json`, `android.package`). */
+export const ANDROID_PACKAGE = "com.middleearth.player";
+
+/**
+ * The text of `/.well-known/assetlinks.json`, which makes Android open `https://ringsplayer.app/online/*` in the app (the intent filter in `app.json`, `autoVerify`). `fingerprint` is the release certificate's SHA-256
+ * (`ANDROID_CERT_SHA256`, docs/releasing.md, Android key), as the release prints it: 64 hex digits, with or without colons, in any case. Null while none is set, so the site has no file and Android verifies nothing;
+ * a value that is no fingerprint throws, so a typo in the variable fails the build instead of a link that never verifies.
+ */
+export function assetLinks(fingerprint: string | undefined): string | null {
+  const bare = (fingerprint ?? "").replace(/[\s:]/g, "");
+  if (bare === "") return null;
+  if (!/^[0-9a-fA-F]{64}$/.test(bare)) throw new Error("ANDROID_CERT_SHA256 is not a SHA-256 fingerprint: expected 64 hex digits, with or without colons");
+  const pairs = bare.toUpperCase().match(/../g) ?? [];
+  const links = [{ relation: ["delegate_permission/common.handle_all_urls"], target: { namespace: "android_app", package_name: ANDROID_PACKAGE, sha256_cert_fingerprints: [pairs.join(":")] } }];
+  return `${JSON.stringify(links, null, 2)}\n`;
 }

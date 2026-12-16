@@ -76,6 +76,25 @@ export const standaloneGames = sqliteTable("standalone_games", {
   rebase: text("rebase", { mode: "json" }).$type<StoredJson | null>(),
 });
 
+// One row per online game this device plays (docs/architecture.md, Online session, The stored copy): the copy of the room's log that opens the table fast, and a little of what the Scenarios tab shows before the room answers. The room is the truth;
+// the row is a cache, written when the room accepted an entry and deleted when the game's run is written or the room is gone. `state` is `lobby`, `playing`, `over` or `stopped`. A backup carries the rows, and a restore leaves this device's own (KEPT_TABLES).
+export const onlineGames = sqliteTable("online_games", {
+  roomCode: text("room_code").primaryKey(),
+  scenarioId: text("scenario_id").notNull(),
+  mySeat: integer("my_seat").notNull(),
+  // The other player's public id and display name when the copy was last written; null while no one else sits.
+  otherPublicId: text("other_public_id"),
+  otherName: text("other_name"),
+  // The StoredCopy as JSON (src/campaign/online/session/copy-json.ts).
+  copy: text("copy", { mode: "json" }).$type<StoredJson>().notNull(),
+  state: text("state").notNull(),
+  // Whose decision the table waited for when the row was last written: 1 the player's own, 0 the other's, null when not known (a lobby).
+  myTurn: integer("my_turn"),
+  // The player's prepared answer for the next question (play/store/prepared.ts, `preparedJson`), kept so an app restart does not lose it; null for none. Cleared when the game ends or stops.
+  prepared: text("prepared"),
+  updatedAt: integer("updated_at").notNull(),
+});
+
 // One row per stored booklet PDF. `path` is relative to the document directory (booklets/<id>.pdf), so the row survives
 // the system moving the app container. `lastPage` is 1-based.
 export const booklets = sqliteTable("booklets", {

@@ -10,6 +10,8 @@ import { fanMadeShown, publisherName, publisherShortName, sourceLine } from "../
 import { scenariosSource } from "../../data/source-view";
 import { campaignListQueries } from "../../campaign/list";
 import { BodyText, Eyebrow, PillButton, PrimaryButton, SearchField, SourceControl, TextButton } from "../../kit/chrome";
+import { onlinePlayLive } from "../../online/gate";
+import { OnlineTables } from "../../online/online-tables";
 import { FeatsCapsule } from "../../feats/capsule";
 import { deckFaces } from "../../deck/store";
 import { useDatabases } from "../../data/databases";
@@ -175,7 +177,8 @@ export default function Scenarios() {
   useEffect(() => sayFound(), [query]);
   // On focus the field goes to the top of the list, over what it finds: under a game in progress it sits low on the first screen.
   const list = useRef<FlashListRef<HubItem>>(null);
-  const toSearch = () => void list.current?.scrollToIndex({ index: 0, animated: true, viewOffset: -8 * s });
+  const live = onlinePlayLive();
+  const toSearch = () => void list.current?.scrollToIndex({ index: live ? 1 : 0, animated: true, viewOffset: -8 * s });
   // The catalog is the list's items (hub-items.ts): a folded box mounts its header alone.
   const items = hubItems({
     boxes: found.boxes,
@@ -185,6 +188,7 @@ export default function Scenarios() {
     folded: (id, defaultFolded = false) => folds.folded(id, defaultFolded),
     searching: found.searching,
     source: sourced,
+    online: live,
     publishers: publishers?.map((id) => ({ id, waiting: found.waiting.filter((tile) => tile.publisher === id).length })),
   });
   // The scenarios list's folds, each box and Coming later: Collapse all folds every one while any is open, else Expand all opens them.
@@ -202,6 +206,8 @@ export default function Scenarios() {
   const section = { paddingTop: 18 * s };
   const renderItem = (item: HubItem, lead: boolean) => {
     switch (item.type) {
+      case "online":
+        return <OnlineTables />;
       case "search":
         return (
           // On a tablet the field keeps the hero's measure.

@@ -56,7 +56,7 @@ export function CategoryList({ settings, aboutLine, picked, onOpen }: { settings
           key={category.id}
           testID={`app-settings-open-${category.id}`}
           label={category.title}
-          detail={category.id === "about" ? aboutLine : (webLine(category.id) ?? storageDetail(category.id, fanLine) ?? statsDetail(category.id, statsLine) ?? categorySummary(category.id, settings, SCREEN_PLATFORM))}
+          detail={category.id === "updates" ? aboutLine : (webLine(category.id) ?? storageDetail(category.id, fanLine) ?? statsDetail(category.id, statsLine) ?? categorySummary(category.id, settings, SCREEN_PLATFORM))}
           selected={picked === undefined ? undefined : picked === category.id}
           onPress={() => onOpen(category.id)}
         />

@@ -6,6 +6,11 @@ import { loadAssets } from "./assets-lazy.ts";
 import type { Env } from "./env.ts";
 import { postFeat, removePost, removePosts, type Existing, type PostInput, type PostOutcome, type RemoveOutcome } from "./feat-post.ts";
 
+import { postTable, type TableInput, type TableOutcome } from "./table-post.ts";
+import { remind, type RemindInput, type RemindOutcome } from "./remind.ts";
+import { postModReport, type ModOutcome, type ModReport } from "./mod-post.ts";
+import { postReport, type ReportInput, type ReportOutcome } from "./report-post.ts";
+
 export class FeatPoster extends WorkerEntrypoint<Env> {
   /** Checks the player is a member of the server, draws the card and posts it, or replaces the player's earlier post of the same feat. */
   post(input: PostInput): Promise<PostOutcome> {
@@ -15,6 +20,26 @@ export class FeatPoster extends WorkerEntrypoint<Env> {
   /** Deletes one post. */
   remove(post: Existing): Promise<RemoveOutcome> {
     return removePost(this.env, post);
+  }
+
+  /** Posts a fault report (the text and the JSON file) to the reports channel. */
+  postReport(input: ReportInput): Promise<ReportOutcome> {
+    return postReport(this.env, input);
+  }
+
+  /** Posts a chat report to the moderators' channel, with the buttons that act on it. */
+  postChatReport(input: ModReport): Promise<ModOutcome> {
+    return postModReport(this.env, input);
+  }
+
+  /** Posts an open public table to the tables channel. The post is deleted with `remove` when the table fills, starts or closes. */
+  postTable(input: TableInput): Promise<TableOutcome> {
+    return postTable(this.env, input);
+  }
+
+  /** Sends one reminder as a direct message to a player (Remind on Discord). */
+  remind(input: RemindInput): Promise<RemindOutcome> {
+    return remind(this.env, input);
   }
 
   /** Deletes each of the posts (an account that is deleted or joined into another) and says how many it could not. */

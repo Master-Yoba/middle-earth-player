@@ -6,6 +6,7 @@ import { useStore } from "zustand";
 
 import { SPHERE_TINT, sphereIcon, type IconName } from "../../ui/icon-map.ts";
 import type { CardSlot, LayoutViews, PileViews } from "../layout/layout.ts";
+import { handHidden } from "../store/peek.ts";
 import { PILES, TABLE_ZONES, pileSelector, secondPilesOf, victoryPileSelector, zoneSelector, type BasePileId, type PileView, type ZoneFacts, type ZoneId } from "../store/selectors.ts";
 import type { TableCanvasProps } from "./table-canvas-types.ts";
 import { tableTokens, type TableTokens } from "../../ui/tokens.ts";
@@ -29,7 +30,10 @@ export function useViews(store: TableCanvasProps["store"], seat: number, facts: 
   const secondActiveLocation = useStore(store, (state) => zones.secondActiveLocation(state.game));
   const engaged = useStore(store, (state) => zones.engaged(state.game));
   const play = useStore(store, (state) => zones.play(state.game));
-  const hand = useStore(store, (state) => zones.hand(state.game));
+  const dealtHand = useStore(store, (state) => zones.hand(state.game));
+  // At an online table the other player's hand is drawn only while the table's Open hands option is on (`handHidden`); a peek at their dial otherwise shows their area and not their cards.
+  const hideHand = useStore(store, (state) => handHidden(state.mySeat, seat, state.openHands, state.spectating));
+  const hand = useMemo(() => (hideHand ? { ...dealtHand, entries: [] } : dealtHand), [hideHand, dealtHand]);
   const deck = useStore(store, (state) => pileOf.deck(state.game));
   const discard = useStore(store, (state) => pileOf.discard(state.game));
   const encounterDeck = useStore(store, (state) => pileOf.encounterDeck(state.game));

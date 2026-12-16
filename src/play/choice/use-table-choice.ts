@@ -33,6 +33,7 @@ import type { Sheet, SheetNames, Unavailable } from "./sheet-types.ts";
 import { dockExtras } from "./dock/extras.ts";
 import { withConfirmTime } from "./dock/one-press.ts";
 import { usePeeking } from "../store/use-peek.ts";
+import { useSeatWho } from "../store/use-seat-who.ts";
 import { useStable } from "../../ui/use-stable.ts";
 import { boardUnlit, fightOf, highlightKeys, highlightOf, playedCard } from "../canvas/highlight-of.ts";
 import { listedOnPaper, pickResult } from "./pick-route.ts";
@@ -107,7 +108,6 @@ export type TableChoice = PreviewUse & {
   foldOutside: () => boolean;
   closeOverlay: () => void;
 };
-
 
 export function useTableChoice({
   store,
@@ -224,7 +224,7 @@ export function useTableChoice({
   // The hand card being played rises whole above the bottom edge.
   const raised = live ? playedCard(live.sheet) : null;
   // A reader hears the sheet's own sentence for it where the visible note names a glow or a drag (sheet-types.ts, readerNote).
-  const headed = headerOf(sheet, game);
+  const headed = headerOf(sheet, game, useSeatWho(store));
   const noted = readerMode && sheet.kind !== "outcome" && sheet.readerNote ? { ...headed, note: sheet.readerNote } : headed;
   const baseHeader = limit ? { ...noted, note: [noted.note, limit.note].filter(Boolean).join(" ") } : noted;
   // While stops are on, the eyebrow says so first (a long eyebrow is cut at its end): the table passes some windows.

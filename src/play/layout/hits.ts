@@ -73,6 +73,14 @@ export function hitSlot(slots: readonly CardSlot[], x: number, y: number): numbe
   return hitBand(slots, x, y);
 }
 
+/** Whether a hold or a right click at `slot` (undefined: none there) names the place under it, not the card: empty ground, a pile, or a face-down card that opens nothing. The web and the phone ask the same. */
+export function holdsPlace(slot: CardSlot | undefined): boolean {
+  "worklet";
+  if (!slot) return true;
+  if (slot.kind === "pile") return true;
+  return slot.faceDown === true && slot.opens === undefined && !slot.held && !slot.dead;
+}
+
 // A drop target with the rectangle it occupies, so the worklet can test it without the layout.
 export type DropRect = Rect & { target: string };
 

@@ -18,7 +18,7 @@ import { useUiScale } from "../../ui/ui-scale";
 type Change = Partial<TableSettings>;
 
 /**
- * The categories as list rows, each with its current values under its name; About's line is `aboutLine` (the version, or the release
+ * The categories as list rows, each with its current values under its name; Updates' line is `aboutLine` (the version, or the release
  * offered). In a list-detail pane `picked` marks the open category (null while the search's results fill the detail); undefined outside one.
  */
 export function CategoryList({ settings, aboutLine, picked, onOpen }: { settings: TableSettings; aboutLine: string; picked?: CategoryId | null; onOpen: (id: CategoryId) => void }) {
@@ -32,7 +32,7 @@ export function CategoryList({ settings, aboutLine, picked, onOpen }: { settings
           key={category.id}
           testID={`app-settings-open-${category.id}`}
           label={category.title}
-          detail={category.id === "about" ? aboutLine : (storageDetail(category.id, fanLine) ?? statsDetail(category.id, statsLine) ?? categorySummary(category.id, settings, SCREEN_PLATFORM))}
+          detail={category.id === "updates" ? aboutLine : (storageDetail(category.id, fanLine) ?? statsDetail(category.id, statsLine) ?? categorySummary(category.id, settings, SCREEN_PLATFORM))}
           selected={picked === undefined ? undefined : picked === category.id}
           onPress={() => onOpen(category.id)}
         />

@@ -21,7 +21,7 @@ describe("the settings search on the web", () => {
   });
 
   it("finds the release check's switch, and not in the web app", () => {
-    expect(searchSettings("new versions", COMPUTER)).toEqual([{ kind: "setting", id: "checkUpdates", home: "about" }]);
+    expect(searchSettings("new versions", COMPUTER)).toEqual([{ kind: "setting", id: "checkUpdates", home: "updates" }]);
     vi.stubEnv("EXPO_PUBLIC_WEBAPP", "1");
     expect(searchSettings("new versions", COMPUTER)).toEqual([]);
     expect(searchSettings("debug", COMPUTER).some((hit) => hit.kind === "setting" && hit.id === "debugTools")).toBe(true);

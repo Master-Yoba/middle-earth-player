@@ -63,6 +63,7 @@ export default defineConfig({
       "scripts/**/*.test.ts",
       "desktop/**/*.test.ts",
       "accounts/**/*.test.ts",
+      "rooms/**/*.test.ts",
       "stats/**/*.test.ts",
       "discord/**/*.test.ts",
       "webapp/**/*.test.ts",

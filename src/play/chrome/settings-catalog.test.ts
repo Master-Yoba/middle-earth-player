@@ -39,7 +39,7 @@ describe("the categories", () => {
     expect(categoriesFor(PHONE).map((each) => each.id)).not.toContain("storage");
     expect(categoriesFor(COMPUTER).map((each) => each.id)).not.toContain("storage");
     const ids = categoriesFor({ ...COMPUTER, storage: true }).map((each) => each.id);
-    expect(ids.slice(ids.indexOf("saves"), ids.indexOf("saves") + 3)).toEqual(["saves", "storage", "about"]);
+    expect(ids.slice(ids.indexOf("saves"), ids.indexOf("saves") + 3)).toEqual(["saves", "storage", "updates"]);
     expect(searchSettings("pictures download", { ...COMPUTER, storage: true })).toContainEqual({ kind: "category", id: "storage" });
     expect(searchSettings("booklets", PHONE)).toEqual([]);
   });

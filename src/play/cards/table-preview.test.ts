@@ -178,6 +178,24 @@ describe("a card code that is not on the table", () => {
   });
 });
 
+describe("the other player's card in the preview", () => {
+  const scene = { seats: 2, start: "planning", hand: [{ code: "141017", seat: 1 }] } as const;
+
+  it("names the seat's player at an online table", () => {
+    const table = buildTable(base, scene);
+    const id = idsOf(table, "141017");
+    const shown = previewCards(table.state, table.ctx, id, describeCode, (name) => name, [], ledgerLine, () => null, { seatNames: ["Ann", "Bea"] });
+    expect(shown.cards[0]?.note).toBe("Bea's card. Only Bea can play it.");
+  });
+
+  it("keeps the turn line in local play", () => {
+    const table = buildTable(base, scene);
+    const id = idsOf(table, "141017");
+    const shown = previewCards(table.state, table.ctx, id, describeCode, (name) => name, [], ledgerLine);
+    expect(shown.cards[0]?.note).toBe("It is another player's turn to act.");
+  });
+});
+
 // Each attachment in the preview says whether it stands ready or exhausted (user request, 2026-12-16): Exhausted whenever it is, Ready only
 // on a card whose own record exhausts it as its cost, and nothing on a card that never turns.
 describe("the ready state of the cards in a preview", () => {

@@ -169,6 +169,11 @@ export const threatLine = (threat: number | null): string => (threat === null ? 
 
 // --- Join with a link ---
 export const ONLINE_TABLES_TITLE = "Online tables";
+/** The folded Online tables header's words: how many tables, and how many wait for the player ("2 tables · Your turn at 1"). */
+export const onlineTablesSummary = (tables: number, yourTurn: number): string => {
+  const count = tables === 0 ? "No tables" : tables === 1 ? "1 table" : `${tables} tables`;
+  return yourTurn > 0 ? `${count} \u00B7 Your turn at ${yourTurn}` : count;
+};
 export const JOIN_TITLE = "Join with a link";
 export const JOIN_PLACEHOLDER = "Invite link or code";
 export const JOIN_LABEL = "Invite link or code";
@@ -211,13 +216,15 @@ export const RESIGN_KEEP = "Keep playing";
 export const OPEN_HANDS_LOBBY_LINE = "Open hands is on at this table. Each player can read the other's deck and hand.";
 /** The waiting room's line for both players while the game will be posted on Discord for watchers. */
 export const SPECTATE_POST_LOBBY_LINE = "This game is posted on Discord for watchers, with both display names.";
-export const READ_DECK = "Read deck";
-export const READ_DECK_CLOSE = "Close";
+export const SHOW_DECK = "Show deck";
+export const SHOW_DECK_CLOSE = "Close";
 export const deckSheetTitle = (name: string): string => `${name}'s deck`;
 export const OPEN_HANDS_SHEET_LINE = "Open hands is on at this table. Each player can read the other's deck.";
 export const heroesTitle = (count: number): string => `Heroes \u00B7 ${count}`;
 export const deckTitle = (count: number): string => `Deck \u00B7 ${count} ${count === 1 ? "card" : "cards"}`;
-export const readDeckHint = (name: string): string => `Read the deck of ${name}`;
+export const showDeckHint = (name: string): string => `Shows the deck of ${name}`;
+/** A card of the deck sheet's grid to a screen reader: its name, its line and its copies. */
+export const deckCardLabel = (name: string, line: string, copies: number): string => [name, line, copies > 1 ? `${copies} copies` : ""].filter((part) => part !== "").join(", ");
 /** The table's quiet mark while hands are open. */
 export const HANDS_OPEN_MARK = "Open hands";
 export const handsAsked = (name: string): string => `${name} asks to turn on Open hands.`;

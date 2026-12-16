@@ -9,10 +9,14 @@ export type OnlineContext = { sender: number; resignAgreed?: boolean };
 
 /** The seat the engine asks now, or null when the game asks no one: it is lost, won with no Resolution to answer, in no window, or the seat it asks is eliminated. */
 export function senderOf(state: ScenarioState): number | null {
-  if (state.lost || state.window == null) return null;
-  if (state.stageCleared && state.window.kind !== "resolution") return null;
+  if (state.window == null || asksNoOne(state)) return null;
   if (state.seats[state.activeSeat]?.eliminated) return null;
   return state.activeSeat;
+}
+
+/** The game is lost, or won with no Resolution to answer: it offers no intent. The one place this is written (`legalIntents` and `senderOf` use it). */
+export function asksNoOne(state: ScenarioState): boolean {
+  return state.lost || (state.stageCleared && state.window?.kind !== "resolution");
 }
 
 /** Whether the open window is the seat's: the table shows it the question and the session lets it answer. */
@@ -23,5 +27,5 @@ export function isWindowOf(state: ScenarioState, seat: number): boolean {
 /** The reason an online intent is refused before the rules read it, or null. A Resign is the table's: either seat sends it, once the room's log holds the other player's OK. */
 export function senderRefusal(state: ScenarioState, intent: PlayerIntent, online: OnlineContext): string | null {
   if (intent.type === "Resign") return online.resignAgreed === true ? null : "Resign needs the other player's OK";
-  return online.sender === state.activeSeat ? null : "It is not that seat's turn to answer";
+  return online.sender === senderOf(state) ? null : "It is not that seat's turn to answer";
 }

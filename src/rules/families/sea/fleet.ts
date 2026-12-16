@@ -39,7 +39,7 @@ function ships(state: ScenarioState, ctx: ReduceContext, own = false): Ships {
     if (card.zone === "setAside") found.free.push(card.id);
     else if (card.controller != null && inPlay(card.zone)) found.taken.push(card.id);
   }
-  found.free.sort((left, right) => compareIds(left, right));
+  found.free.sort(compareIds);
   return found;
 }
 

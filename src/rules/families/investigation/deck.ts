@@ -16,7 +16,7 @@ const DECK = "investigationDeck" as const;
 
 /** The set-aside cards with one of these codes, in id order, so one seed always rolls the same cards. */
 function setAsideWith(state: ScenarioState, codes: readonly string[]): string[] {
-  return state.setAside.filter((id) => codes.includes(state.cards[id]?.code ?? "")).sort((left, right) => compareIds(left, right));
+  return state.setAside.filter((id) => codes.includes(state.cards[id]?.code ?? "")).sort(compareIds);
 }
 
 /**

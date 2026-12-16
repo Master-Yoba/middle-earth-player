@@ -76,7 +76,7 @@ export function capturedByHost(state: ScenarioState): ReadonlyMap<string, readon
     if (card.zone !== "captured" || card.host == null) continue;
     held.set(card.host, [...(held.get(card.host) ?? []), card.id]);
   }
-  for (const ids of held.values()) ids.sort((left, right) => compareIds(left, right));
+  for (const ids of held.values()) ids.sort(compareIds);
   BY_HOST.set(state, held);
   return held;
 }

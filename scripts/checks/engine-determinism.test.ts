@@ -22,9 +22,9 @@ function sources(dir: string): string[] {
 const stripComments = (text: string): string => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
 describe("engine determinism", () => {
-  it("src/rules and src/effects use no locale, clock or Math.random", () => {
+  it("src/rules, src/effects and src/catalog use no locale, clock or Math.random", () => {
     const found: string[] = [];
-    for (const file of [...sources("src/rules"), ...sources("src/effects")]) {
+    for (const file of [...sources("src/rules"), ...sources("src/effects"), ...sources("src/catalog")]) {
       const text = stripComments(readFileSync(file, "utf8"));
       for (const pattern of BANNED) if (pattern.test(text)) found.push(`${file}: ${pattern.source}`);
     }

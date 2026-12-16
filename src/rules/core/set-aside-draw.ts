@@ -4,9 +4,6 @@ import { compareIds } from "./compare.ts";
 import { nextUint } from "./seed.ts";
 import type { ScenarioState } from "./state.ts";
 
-/** Ids in id order, numbers by their value ("i9" before "i10"): the order a seed picks among, so one seed always picks the same card. */
-export const byId = compareIds;
-
 /** The ids of cards that print `trait`, for `drawRandomSetAside` (AttachRandomSetAside, RevealRandomSetAside). */
 export const withTrait = (state: ScenarioState, cards: ReadonlyMap<string, PrintedCard>, trait: string) => (id: string): boolean => printedOf(cards, state.cards[id]?.code ?? "").traits.includes(trait);
 
@@ -15,6 +12,6 @@ export const withTrait = (state: ScenarioState, cards: ReadonlyMap<string, Print
  * What the card does next (revealed, attached, left facedown) is the caller's, and so is whether the players see which one it was (the set-aside sites check).
  */
 export function drawRandomSetAside(state: ScenarioState, matches: (id: string) => boolean): string | undefined {
-  const ids = state.setAside.filter(matches).sort(byId);
+  const ids = state.setAside.filter(matches).sort(compareIds);
   return ids[nextUint(state.seed, state.seedCursor) % Math.max(ids.length, 1)];
 }

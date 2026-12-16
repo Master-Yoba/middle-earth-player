@@ -10,7 +10,7 @@ import { compareIds } from "../../core/compare.ts";
 /** HideRandomLoot: of the set-aside cards with these codes (in id order, so one seed always picks the same card) one goes facedown under the card in play with the code `under`, the rest into the encounter deck facedown; the record's next ShuffleEncounterDeck mixes them in. */
 export function hideRandomLoot(state: ScenarioState, instruction: Extract<Instruction, { verb: "HideRandomLoot" }>): ScenarioState {
   const host = Object.values(state.cards).find((card) => card.code === instruction.under && inPlay(card.zone));
-  const set = state.setAside.filter((id) => instruction.codes.includes(state.cards[id]?.code ?? "")).sort((left, right) => compareIds(left, right));
+  const set = state.setAside.filter((id) => instruction.codes.includes(state.cards[id]?.code ?? "")).sort(compareIds);
   if (!host || set.length === 0) return state;
   const rolled = shuffleIds(set, state.seed, state.seedCursor);
   const hidden = rolled.ids[0];

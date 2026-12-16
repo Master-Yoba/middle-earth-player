@@ -116,7 +116,7 @@ export function addEventsToHand(state: ScenarioState, instruction: Extract<Instr
     return ids.filter((id) => printedOf(ctx.cards, next.cards[id]?.code ?? "").name === title).length;
   };
   const events = (ids: readonly string[]): string[] => ids.filter((id) => printedOf(ctx.cards, next.cards[id]?.code ?? "").type === "event" && held(printedOf(ctx.cards, next.cards[id]?.code ?? "").name) <= MOST_COPIES);
-  const fromDiscard = events(next.seats[seat]?.discard ?? []).sort((left, right) => compareIds(left, right));
+  const fromDiscard = events(next.seats[seat]?.discard ?? []).sort(compareIds);
   const fromCollection = [...ctx.cards.values()]
     .filter((printed) => printed.type === "event" && printed.sphere != null && held(printed.name) < Math.min(MOST_COPIES, printed.deckLimit ?? MOST_COPIES))
     .map((printed) => `${COLLECTION}${printed.code}`)

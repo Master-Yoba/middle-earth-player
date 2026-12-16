@@ -38,7 +38,7 @@ function leaveDeck(state: ScenarioState, id: string): ScenarioState {
 
 /** The set-aside cards with one of these codes, in id order, so one seed always rolls the same cards. */
 function setAsideWith(state: ScenarioState, codes: readonly string[]): string[] {
-  return state.setAside.filter((id) => codes.includes(state.cards[id]?.code ?? "") && state.cards[id]?.stackedAt == null).sort((left, right) => compareIds(left, right));
+  return state.setAside.filter((id) => codes.includes(state.cards[id]?.code ?? "") && state.cards[id]?.stackedAt == null).sort(compareIds);
 }
 
 /** BuildUnderworldDeck: the set-aside cards with these codes are shuffled with the game's seed and lie facedown as the underworld deck, the first one on top. */

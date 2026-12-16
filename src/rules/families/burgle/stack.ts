@@ -28,7 +28,7 @@ export function stackedUnder(state: ScenarioState, hostId: string): string[] {
 /** StackUnder: the set-aside cards with these codes are shuffled (the game's seed) and lie facedown, top first, under the card in play with the code `under`. With no such host nothing moves. */
 export function stackUnder(state: ScenarioState, instruction: Extract<Instruction, { verb: "StackUnder" }>): ScenarioState {
   const host = hostOf(state, instruction.under);
-  const set = state.setAside.filter((id) => instruction.codes.includes(state.cards[id]?.code ?? "")).sort((left, right) => compareIds(left, right));
+  const set = state.setAside.filter((id) => instruction.codes.includes(state.cards[id]?.code ?? "")).sort(compareIds);
   if (!host || set.length === 0) return state;
   const rolled = shuffleIds(set, state.seed, state.seedCursor);
   let next: ScenarioState = { ...state, seedCursor: rolled.cursor };

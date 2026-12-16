@@ -10,7 +10,8 @@ import { countRequest, readCount } from "./rates.ts";
 import { accountOfPublicId, readProfile } from "./store-profiles.ts";
 import { deleteRoom, readRoomWrite, writeRoom, type WriteOutcome } from "./store-rooms.ts";
 import { reportText } from "./report-text.ts";
-import { dropPost, syncPost } from "./table-post.ts";
+import { syncPosts } from "./spectate-post.ts";
+import { dropPost } from "./table-post.ts";
 import { spendTicket, type TicketPurpose } from "./store-tickets.ts";
 import { listBlocks } from "./store-blocks.ts";
 import { acceptRules, activeBan, rulesAccepted, saveReport } from "./store-chat.ts";
@@ -101,7 +102,8 @@ export class RoomDesk extends WorkerEntrypoint<Env> {
     if (!checked) return { ok: false, reason: "bad_row" };
     const outcome = await writeRoom(this.env.DB, checked, Date.now());
     // The post is made after the answer, so a slow Discord call never holds a table's opening.
-    if (outcome.ok && checked.isPublic && checked.announce) this.ctx.waitUntil(syncPost(this.env, checked).catch(() => undefined));
+    // The game's post is also checked for a table that is no longer public with Announce on, so a post that stands is removed when watching ends.
+    if (outcome.ok && this.env.BOT) this.ctx.waitUntil(syncPosts(this.env, checked).catch(() => undefined));
     return outcome;
   }
 

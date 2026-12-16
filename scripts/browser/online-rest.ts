@@ -1,5 +1,6 @@
 // `ONLINE_REST=<part> pnpm browser run scripts/browser/online-rest.ts --base http://127.0.0.1:8099 --net --out <dir>`: the online screens the other live scripts do not reach (docs/development.md, Playing a table live).
-// Parts: "join" (a third player opens the link of a full table and reads the cannot-join screen, on a phone and on a desktop window), "given" (the seat given, in the Light theme), "marks" (a mark chip in the Light theme, then a
+// Parts: "join" (a banned third player opens the link of a table and reads the cannot-join screen, on a phone and on a desktop window), "full" (a third player opens the link of a full table: the same screen), "places" and "large" (Points at the
+// player's deck, the encounter deck and a seat's dial, the sender's own echo, a refused Point and the place menu's row, at the usual text size and at Large), "given" (the seat given, in the Light theme), "marks" (a mark chip in the Light theme, then a
 // Point (at a place), a look and an armed button at once on a phone in landscape), "name" (Settings, Online play, when the display name did not load), "hands" (the Open hands line, then a card read large over it) and "dial" (a Point at
 // a threat dial: the place menu under the dial and the chip on the other player's table, on a phone in landscape and on a desktop window). Nothing here asks the app for a number: every move is a key or a tap the dock offers.
 import { createHash } from "node:crypto";
@@ -56,11 +57,11 @@ async function hovers(from: Page, to: Page, stop: number): Promise<{ x: number; 
   return found;
 }
 
-async function join(app: App, say: (line: string) => void): Promise<void> {
+async function join(app: App, say: (line: string) => void, banned = true): Promise<void> {
   const table = await startTable(app, say, ["Aragorn", "Gimli"], { shots: false, host: "light" });
   const [boromir] = seedLocalPlayers(["Boromir"], Date.now(), [true]) as [Player];
   // A ban needs a Discord sign-in to be keyed on, so the player has one. A play ban (the bot's Ban button, scope play) is what refuses a signed-in player a table for good; it is lifted at the end.
-  say(`join: ban ${JSON.stringify(await moderate({ action: "ban", publicId: publicIdOf("Boromir"), scope: "play", reason: "abuse", days: 1, text: "Insults at a table." }))}`);
+  if (banned) say(`join: ban ${JSON.stringify(await moderate({ action: "ban", publicId: publicIdOf("Boromir"), scope: "play", reason: "abuse", days: 1, text: "Insults at a table." }))}`);
   const third = await app.browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: "light" });
   await signIn(third, app.base, boromir);
   const page = await third.newPage();
@@ -68,11 +69,11 @@ async function join(app: App, say: (line: string) => void): Promise<void> {
   await page.locator('[data-testid="pictures-ask-play"]').click({ timeout: 10000 }).catch(() => undefined);
   await page.waitForTimeout(3000);
   say(`join: title "${await textOf(page, "online-table-title")}" | line "${await textOf(page, "online-table-line")}" | button ${await has(page, "online-table-home")}`);
-  await app.shot(page, "cannot-join-phone");
+  await app.shot(page, banned ? "cannot-join-phone" : "full-table-phone");
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.waitForTimeout(800);
-  await app.shot(page, "cannot-join-desktop");
-  say(`join: lifted ${JSON.stringify(await moderate({ action: "lift", publicId: publicIdOf("Boromir") }))}`);
+  await app.shot(page, banned ? "cannot-join-desktop" : "full-table-desktop");
+  if (banned) say(`join: lifted ${JSON.stringify(await moderate({ action: "lift", publicId: publicIdOf("Boromir") }))}`);
   await third.close();
   await table.second.close();
 }
@@ -134,13 +135,13 @@ async function name(app: App, say: (line: string) => void): Promise<void> {
   const page = await app.open("/settings/online", { wait: "app-settings-page-online" });
   await page.waitForSelector('[data-testid="app-settings-online-name"]', WAIT);
   await page.waitForTimeout(1500);
-  say(`name: "${await textOf(page, "app-settings-online-name")}" | Change shown ${await has(page, "app-settings-online-change")} | Try again ${await has(page, "app-settings-online-retry")}`);
+  say(`name: "${await textOf(page, "app-settings-online-name")}" | Change shown ${await has(page, "app-settings-online-change")} | Try again in the name row ${await has(page, "app-settings-online-name-retry")} | under Blocked players ${await has(page, "app-settings-online-retry")}`);
   await app.shot(page, "settings-online-name-lost");
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.waitForTimeout(800);
   await app.shot(page, "settings-online-name-lost-desktop");
   await app.context.unroute(/localhost:8787\/profile$/);
-  await app.tap(page, "app-settings-online-retry");
+  await app.tap(page, "app-settings-online-name-retry");
   await page.waitForTimeout(1500);
   say(`name after Try again: "${await textOf(page, "app-settings-online-name")}" | Change shown ${await has(page, "app-settings-online-change")}`);
   await app.shot(page, "settings-online-name-loaded");
@@ -157,6 +158,65 @@ async function hands(app: App, say: (line: string) => void): Promise<void> {
   await hostPage.waitForSelector('[data-testid="card-preview-name"]', WAIT).catch(() => say("hands: no card preview"));
   await hostPage.waitForTimeout(800);
   await app.shot(hostPage, "hands-line-under-preview");
+  await table.second.close();
+}
+
+
+/** The points of the host's table on a phone in landscape (844 by 390) where a right click names a place: its own deck, the encounter deck and the staging area. */
+const PLACES: ReadonlyMap<string, { x: number; y: number }> = new Map([
+  ["Point at your deck", { x: 28, y: 268 }],
+  ["Point at the encounter deck", { x: 528, y: 95 }],
+  ["Point at the staging area", { x: 330, y: 150 }],
+]);
+
+async function places(app: App, say: (line: string) => void, scale?: "large"): Promise<void> {
+  const tag = scale ? "-large" : "";
+  const table = await startTable(app, say, ["Aragorn", "Gimli"], { shots: false, host: "dark", guest: "light", ...(scale ? { scale } : {}) });
+  const { hostPage, guestPage } = table;
+  await settle(table);
+  for (const page of [hostPage, guestPage]) await page.setViewportSize({ width: 844, height: 390 });
+  await hostPage.waitForTimeout(1200);
+  const found = PLACES;
+  const point = async (label: string, name: string): Promise<void> => {
+    const at = found.get(label);
+    if (!at) return say(`places${tag}: no place for "${label}"`);
+    await rightClick(hostPage, at.x, at.y);
+    await hostPage.waitForSelector('[data-testid="card-menu-point-place"]', WAIT);
+    say(`places${tag}: ${name} row "${await textOf(hostPage, "card-menu-point-place")}"`);
+    await app.shot(hostPage, `place-menu-${name}${tag}`);
+    await app.tap(hostPage, "card-menu-point-place");
+    await hostPage.waitForTimeout(250);
+    say(`places${tag}: ${name} host own "${await textOf(hostPage, "signal-spot-chip")}"`);
+    await app.shot(hostPage, `point-${name}-own${tag}`);
+    // A place the other player's table does not draw (a deck of this seat) shows nothing there.
+    await guestPage.waitForSelector('[data-testid="signal-spot-chip"]', { timeout: 2000 }).catch(() => undefined);
+    say(`places${tag}: ${name} guest "${await textOf(guestPage, "signal-spot-chip")}"`);
+    await app.shot(guestPage, `point-${name}-guest${tag}`);
+    await hostPage.waitForTimeout(1700);
+  };
+  await point("Point at your deck", "deck");
+  await point("Point at the encounter deck", "encounter-deck");
+  // The first seat's dial: the host's own, seen from the guest's table.
+  await hostPage.locator('[data-testid="threat-0"]').first().click({ button: "right", timeout: 4000 }).catch(() => say(`places${tag}: no dial`));
+  await hostPage.waitForSelector('[data-testid="card-menu-point-place"]', { timeout: 3000 }).catch(() => undefined);
+  say(`places${tag}: dial row "${await textOf(hostPage, "card-menu-point-place")}"`);
+  await app.shot(hostPage, `place-menu-dial${tag}`);
+  await app.tap(hostPage, "card-menu-point-place");
+  await hostPage.waitForTimeout(250);
+  say(`places${tag}: dial host own "${await textOf(hostPage, "signal-spot-chip")}"`);
+  await app.shot(hostPage, `point-dial-own${tag}`);
+  // A second Point within a second and a half of the first is refused: one line says so.
+  const again = found.get("Point at the staging area");
+  if (again) {
+    await rightClick(hostPage, again.x, again.y);
+    await hostPage.waitForSelector('[data-testid="card-menu-point-place"]', { timeout: 3000 }).catch(() => undefined);
+    await app.tap(hostPage, "card-menu-point-place");
+    await hostPage.waitForTimeout(200);
+    say(`places${tag}: refused line "${await textOf(hostPage, "signal-line")}"`);
+    await app.shot(hostPage, `point-refused${tag}`);
+  }
+  say(`places${tag}: dial guest "${await textOf(guestPage, "signal-spot-chip")}"`);
+  await app.shot(guestPage, `point-dial-first-seat-guest${tag}`);
   await table.second.close();
 }
 
@@ -191,7 +251,7 @@ async function dial(app: App, say: (line: string) => void): Promise<void> {
 export default async function (app: App, log?: { notice: (line: string) => void }): Promise<void> {
   const say = (line: string): void => (log ? log.notice(line) : console.log(line));
   const part = process.env.ONLINE_REST ?? "join";
-  const parts = { join, given, marks, name, hands, dial } as const;
+  const parts = { join: (a: App, l: (line: string) => void) => join(a, l, true), full: (a: App, l: (line: string) => void) => join(a, l, false), given, marks, name, hands, dial, places: (a: App, l: (line: string) => void) => places(a, l), large: (a: App, l: (line: string) => void) => places(a, l, "large") } as const;
   const run = parts[part as keyof typeof parts];
   if (!run) return say(`unknown part ${part}: ${Object.keys(parts).join(", ")}`);
   await run(app, say);

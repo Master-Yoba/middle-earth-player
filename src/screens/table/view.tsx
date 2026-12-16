@@ -135,8 +135,7 @@ export function TableView({ session, store, clock, nav, intents, online }: { ses
   const [menuOpen, setMenuOpen] = useState(false);
   // The card preview closes with its own animation; the Back layers call it through this (back.ts).
   const previewClose = useRef<(() => void) | null>(null);
-  // The one reading layer over the table (reading.ts): a dial's threat panel, the Pauses panel (the rail), the table settings,
-  // the log (the menu's rows), a discard pile's list. Opening one replaces the last.
+  // The one reading layer over the table (reading.ts): a dial's threat panel, the Pauses panel (the rail), the table settings, the log (the menu's rows), a discard pile's list. Opening one replaces the last.
   const [reading, setReading] = useState<Reading | null>(null);
   // The screen y of the top of the dock's content: the tap layer that folds the choice's rows covers the column above it.
   const [anchor, setAnchor] = useState<number | null>(null);
@@ -164,7 +163,7 @@ export function TableView({ session, store, clock, nav, intents, online }: { ses
   useTablePictures(store, session, game, peek.shown);
 
   // Names, spheres, pictures and not-applied marks by picture key (card-lookups.ts).
-  const { nameOf, sphereOf, lostIsland, ownSide, pictureOf, names, inactive } = useCardLookups(session, store);
+  const { nameOf, sphereOf, lostIsland, ownSide, pictureOf, names, inactive, revealFacts } = useCardLookups(session, store);
   // Read from the state the canvas holds and the seat it draws, never from the store in a render.
   const { info, avatars } = useCanvasReads(ctx);
   const rail = useMemo(() => railFor(game), [game]);
@@ -340,6 +339,7 @@ export function TableView({ session, store, clock, nav, intents, online }: { ses
                 nameOf={nameOf}
                 sphereOf={sphereOf}
                 inactive={inactive}
+                revealFacts={revealFacts}
                 facts={facts}
                 success={success}
                 info={info}

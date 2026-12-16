@@ -15,7 +15,7 @@ import { assignDamageWords } from "./scenarios/south.ts";
 import { moriaBranchWords, moriaPickWords } from "./scenarios/moria.ts";
 import { burdenBranchWords, burdenPickWords } from "./scenarios/burden.ts";
 import { amountWords, instructionWords, PICK_NOUNS } from "./instruction.ts";
-import { article, capital, cardTypeNoun, kindsOf } from "./list.ts";
+import { article, capital, cardTypeNoun, kindsOf, untilTail } from "./list.ts";
 import { miscPickWords } from "./misc.ts";
 import { eorlBranchWords, eorlPickSentence, eorlPickWords, eorlStayWords } from "./eorl.ts";
 import { playPickWords } from "./play.ts";
@@ -230,9 +230,8 @@ export function pickWords(pick: Instruction, next: Instruction | undefined, name
     case "AttachSetAside":
       return { verb: "Attach", prompt: `Choose ${one} to carry ${names.code(next.code)}.` };
     case "ModifyStat": {
-      const until = next.until === "endOfPhase" ? " until the end of the phase" : next.until === "endOfRound" ? " until the end of the round" : "";
       const down = typeof next.amount === "number" && next.amount < 0;
-      return { verb: down ? "Weaken" : "Boost", prompt: `Choose ${one} to ${down ? "weaken" : "boost"}${until}.` };
+      return { verb: down ? "Weaken" : "Boost", prompt: `Choose ${one} to ${down ? "weaken" : "boost"}${untilTail(next.until)}.` };
     }
     case "DamageCard":
     case "DamageCardThenSetX": {

@@ -1,6 +1,8 @@
 // The words of the public tables (docs/plans/online-multiplayer.md, 10): the list, a row, the filters, the detail and the invitation page's lines. Plain strings and functions, so a test reads each one.
 
 export const PUBLIC_TITLE = "Public tables";
+/** The mark beside the title while online play is a beta. */
+export const PUBLIC_BETA = "Beta";
 export const PUBLIC_HINT = "Opens the list of tables any signed-in player can join.";
 export const TAB_JOIN = "Can join now";
 export const TAB_ALL = "All";

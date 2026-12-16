@@ -11,7 +11,7 @@ import { deckFaces, listDecks } from "../../deck/store";
 import { useDatabases } from "../../data/databases";
 import { boxOf, scenarioName } from "../../data/campaign-data";
 import { readRow, writeRow } from "../../data/settings-row";
-import { ActionBar, BodyText, Label, NavBar, PrimaryButton, ScreenScroll, ScreenTitle, SecondaryButton, TwoPane, Screen, Section, TextButton, ToggleChip } from "../../kit/chrome";
+import { ActionBar, BodyText, Chip, Label, NavBar, PrimaryButton, ScreenScroll, ScreenTitle, SecondaryButton, TwoPane, Screen, Section, TextButton, ToggleChip } from "../../kit/chrome";
 import { goBack } from "../../nav/go-back";
 import { useSizeClass } from "../../../ui/use-size-class";
 import { rowSurface } from "../../../ui/surfaces";
@@ -29,7 +29,7 @@ import { useClaimReturn } from "../use-return";
 import { finishInviteReturn } from "../return";
 import { usePublicList } from "./use-list";
 import { YourTables } from "./your-tables";
-import { CLEAR_ALL, EMPTY_BODY, EMPTY_NOTE, EMPTY_TITLE, FILTERS_KEPT, NO_MATCH_TITLE, OPEN_LIKE_THIS, OPEN_PUBLIC, PUBLIC_FAILED, PUBLIC_TITLE, SIGN_IN_FOR_PUBLIC, TAB_ALL, TAB_JOIN, TAB_PLAY, YOUR_TABLES, filtersButton, inPlayHead, matchLine, noMatchBody, removeFilterHint } from "./words";
+import { CLEAR_ALL, EMPTY_BODY, EMPTY_NOTE, EMPTY_TITLE, FILTERS_KEPT, NO_MATCH_TITLE, OPEN_LIKE_THIS, OPEN_PUBLIC, PUBLIC_BETA, PUBLIC_FAILED, PUBLIC_TITLE, SIGN_IN_FOR_PUBLIC, TAB_ALL, TAB_JOIN, TAB_PLAY, YOUR_TABLES, filtersButton, inPlayHead, matchLine, noMatchBody, removeFilterHint } from "./words";
 import { SIGN_IN_BUTTON } from "../words";
 
 const KEY = "online-lobby-filters";
@@ -100,7 +100,10 @@ export function PublicTablesScreen() {
   const head = (
     <View>
       <View className="mt-2 flex-row items-start justify-between gap-3">
-        <ScreenTitle>{PUBLIC_TITLE}</ScreenTitle>
+        <View className="flex-1 flex-row flex-wrap items-center gap-3">
+          <ScreenTitle>{PUBLIC_TITLE}</ScreenTitle>
+          <Chip testID="public-beta" label={PUBLIC_BETA} tone="accent" />
+        </View>
         {wide && !emptyList ? <SecondaryButton testID="public-open" label={OPEN_PUBLIC} onPress={() => open(false)} /> : null}
       </View>
       <View className="mt-4 flex-row flex-wrap gap-2">

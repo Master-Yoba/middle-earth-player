@@ -51,6 +51,7 @@ jobs:
       webapp_cloudflare: ${{ steps.signing.outputs.webapp }}
       accounts_live: ${{ steps.live.outputs.live }}
       stats_live: ${{ steps.live.outputs.stats }}
+      rooms_live: ${{ steps.live.outputs.rooms }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -70,6 +71,10 @@ jobs:
           stats=false
           if grep -qx 'export const STATS_SERVER_LIVE = true;' src/screens/stats/host.ts; then stats=true; fi
           echo "stats=$stats" >> "$GITHUB_OUTPUT"
+          # And for online play (src/screens/account/host.ts): the account server's job deploys the room server after the account server, and a release that ships online play needs it up.
+          rooms=false
+          if grep -qx 'export const ONLINE_PLAY_LIVE = true;' src/screens/account/host.ts; then rooms=true; fi
+          echo "rooms=$rooms" >> "$GITHUB_OUTPUT"
       - name: Plan the version and notes
         id: plan
         env:
@@ -840,6 +845,20 @@ jobs:
           flags=--skip-unfilled
           if [ "$LIVE" = true ] && [ "$target" = production ]; then flags=; fi
           pnpm accounts deploy --target "$target" $flags
+      # The room server comes after the account server: it binds the account server's `RoomDesk` class, and a binding to a Worker that does not exist fails the deploy. It has no secret and no placeholder, and it deploys
+      # with the account server's token under the same gate. After a production deploy the script checks the host answers as the room server. While the app's online switch is on a failure here fails the job, so `publish`
+      # does not run; while it is off the step may fail without holding the release.
+      - name: Deploy the room server
+        if: ${{ steps.settings.outputs.ready == 'true' && (inputs.dry_run || steps.gate.outputs.deploy == 'true') }}
+        continue-on-error: ${{ needs.plan.outputs.rooms_live != 'true' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.ACCOUNTS_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DEPLOY_TARGET: ${{ inputs.dry_run && 'test' || 'live' }}
+        run: |
+          target=test
+          if [ "$DEPLOY_TARGET" = live ]; then target=production; fi
+          pnpm rooms deploy --target "$target"
 
   # Deletes the cache entries this run's keys replaced, on this run's branch only, once both builds have saved theirs; a
   # dry run tidies its own branch (docs/releasing.md, Caches).

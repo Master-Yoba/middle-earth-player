@@ -26,6 +26,7 @@ import { palettes, themeVars } from "../kit/palette.js";
 import { tableSettings, type ThemeOption } from "../../ui/table-settings";
 import { ThemeContext, useResolvedTheme, type ThemeName } from "../../ui/theme";
 import { REM_BASE, UiScaleContext, uiFactor } from "../../ui/ui-scale";
+import { useDocumentLanguage } from "../../ui/words/use-document-language";
 import { useIsTablet } from "../../ui/use-size-class";
 import { PicturesReady } from "../../ui/showcase/pictures-ready";
 import { SplashGlow } from "../kit/splash-glow";
@@ -147,6 +148,9 @@ export default function RootLayout() {
     for (const [name, value] of Object.entries(themeVars(resolved))) root.style.setProperty(name, value);
     root.style.colorScheme = schemeOf(resolved);
   }, [resolved]);
+
+  // Web only (a no-op on the phone): <html lang> follows the Language setting.
+  useDocumentLanguage();
 
   useEffect(() => {
     let cancelled = false;

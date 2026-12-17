@@ -30,16 +30,16 @@ export function offTurnPlanner(game: ScenarioState): number | null {
 export function offTurnPlanning(game: ScenarioState, w: Words = wordsNow()): OffTurnWords | null {
   const turn = offTurnPlanner(game);
   if (turn == null) return null;
-  const planner = w.seatLabel(turn + 1);
-  const title = w.chOffTurnTitle(planner);
+  const planner = w.seatLabel({ player: turn + 1 });
+  const title = w.chOffTurnTitle({ planner });
   // A planner eliminated in their own window plays nothing more (rr.step-2-3 still gives the next player theirs).
-  const lead = game.seats[turn]?.eliminated ? w.chOffTurnOut(planner) : w.chOffTurnLead(planner);
+  const lead = game.seats[turn]?.eliminated ? w.chOffTurnOut({ planner }) : w.chOffTurnLead({ planner });
   // What this pass leads to: another player is asked, the next planning turn opens, or the phase ends.
   const passed = game.passed.includes(game.activeSeat) ? game.passed : [...game.passed, game.activeSeat];
   const pass = { pass: w.dockPass, armed: w.dockPassArmed, endsPhase: false };
   if (seatAfterPass(game, passed) != null) return { title, lead, ...pass, passNote: w.chAllPass };
   const next = nextPlanningSeat(game);
-  if (next == null) return { title, lead, pass: w.chEndPlanning, passNote: w.chPassEndsPlanning(w.dockPass), armed: w.chPlanningEnds, endsPhase: true };
-  const whose = next === game.activeSeat ? w.chYourPlanningTurn : w.chSeatPlanningTurn(w.seatLabel(next + 1));
-  return { title, lead, ...pass, passNote: w.chPassStarts(w.dockPass, whose) };
+  if (next == null) return { title, lead, pass: w.chEndPlanning, passNote: w.chPassEndsPlanning({ pass: w.dockPass }), armed: w.chPlanningEnds, endsPhase: true };
+  const whose = next === game.activeSeat ? w.chYourPlanningTurn : w.chSeatPlanningTurn({ seat: w.seatLabel({ player: next + 1 }) });
+  return { title, lead, ...pass, passNote: w.chPassStarts({ pass: w.dockPass, turn: whose }) };
 }

@@ -8,6 +8,7 @@ import { guideLine } from "./reference.ts";
 import { windowSheet } from "../choice/bar-sheets.ts";
 import { offTurnPlanning } from "./planning-turn.ts";
 import type { SheetNames, WindowSheet } from "../choice/sheet-types.ts";
+import { TABLES } from "../../ui/words/index.ts";
 
 // rr.step-2-2, rr.step-2-3: each player has a planning turn, and the other player is asked in it for actions only. That ask names
 // whose turn it is and what its pass leads to, so it does not read as a second "Play allies and attachments" window.
@@ -57,5 +58,11 @@ describe("the planning window of a seat whose planning turn it is not", () => {
     const [first, second] = asked.seats;
     if (!first || !second) throw new Error("two seats");
     expect(offTurnPlanning({ ...asked, planningSeat: 0, seats: [{ ...first, eliminated: true }, second] })?.lead).toBe("Player 1 is out of the game. You can play events and use Actions.");
+  });
+
+  it("speaks the menu language", () => {
+    const asked = pass(state);
+    expect(offTurnPlanning(asked, TABLES.it)?.title).toBe("Azioni nel turno di pianificazione del Giocatore 1");
+    expect(offTurnPlanning(asked, TABLES.de)?.title).toBe("Aktionen im Planungszug von Spieler 1");
   });
 });

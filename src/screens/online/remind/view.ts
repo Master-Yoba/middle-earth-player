@@ -5,7 +5,8 @@ import { dayLabel, timeOfDay } from "../when";
 import type { Refusal } from "../../account/api";
 import type { DockButton } from "../../../play/choice/table-choice";
 import type { OnlineRequest } from "../../table/view";
-import { REMIND_BUSY, REMIND_BUTTON, REMIND_FAILED, REMIND_NO_TABLE, REMIND_SHORT, REMIND_SENDING, REMIND_SENT, remindCannot, remindClosed, remindNext, remindNoDiscord, remindNote, remindTooSoon } from "./words";
+import { remindShort, remindCannot, remindClosed, remindNext, remindNoDiscord, remindNote, remindTooSoon } from "./words";
+import { wordsNow } from "../../../ui/words";
 
 export type RemindState =
   | { kind: "idle" }
@@ -55,22 +56,22 @@ export function remindView(state: RemindState, name: string, now: number): { lab
   const shown = stateAt(state, now);
   switch (shown.kind) {
     case "idle":
-      return { label: REMIND_BUTTON, live: true, why: null, note: remindNote(name), problem: null };
+      return { label: wordsNow().onReRemindButton, live: true, why: null, note: remindNote(name, wordsNow()), problem: null };
     case "sending":
-      return { label: REMIND_SENDING, live: false, why: null, note: remindNote(name), problem: null };
+      return { label: wordsNow().onReRemindSending, live: false, why: null, note: remindNote(name, wordsNow()), problem: null };
     case "failed":
-      return { label: REMIND_BUTTON, live: true, why: null, note: remindNote(name), problem: shown.busy ? REMIND_BUSY : REMIND_FAILED };
+      return { label: wordsNow().onReRemindButton, live: true, why: null, note: remindNote(name, wordsNow()), problem: shown.busy ? wordsNow().onReRemindBusy : wordsNow().onReRemindFailed };
     case "sent":
-      return { label: REMIND_SENT, live: false, why: remindNext(whenWords(shown.nextAt, now)), note: null, problem: null };
+      return { label: wordsNow().onReRemindSent, live: false, why: remindNext(whenWords(shown.nextAt, now), wordsNow()), note: null, problem: null };
     case "stopped": {
       const why = {
-        cannot_remind: remindCannot(name),
-        no_discord: remindNoDiscord(name),
-        dms_closed: remindClosed(name),
-        forbidden: REMIND_NO_TABLE,
-        remind_too_soon: remindTooSoon(name, shown.nextAt === null ? "later" : whenWords(shown.nextAt, now)),
+        cannot_remind: remindCannot(name, wordsNow()),
+        no_discord: remindNoDiscord(name, wordsNow()),
+        dms_closed: remindClosed(name, wordsNow()),
+        forbidden: wordsNow().onReRemindNoTable,
+        remind_too_soon: remindTooSoon(name, shown.nextAt === null ? "later" : whenWords(shown.nextAt, now), wordsNow()),
       }[shown.reason];
-      return { label: REMIND_BUTTON, live: false, why, note: null, problem: null };
+      return { label: wordsNow().onReRemindButton, live: false, why, note: null, problem: null };
     }
   }
 }
@@ -79,7 +80,7 @@ export function remindView(state: RemindState, name: string, now: number): { lab
 export function remindRequest(title: string, name: string, state: RemindState, now: number, press: () => void, away = false): OnlineRequest {
   const view = remindView(state, name, now);
   // A player who is away: the note says the seat is kept and the game goes on when they come back, in place of the bot's note.
-  const note = away ? awayNote(name) : view.note;
+  const note = away ? awayNote(name, wordsNow()) : view.note;
   return { title, primary: buttonOf(view.label), secondary: [], answer: () => (view.live ? press() : undefined), ...(view.why !== null ? { why: view.why } : {}), ...(note !== null ? { note } : {}), ...(view.problem !== null ? { problem: view.problem } : {}) };
 }
 
@@ -90,5 +91,5 @@ export function remindRequest(title: string, name: string, state: RemindState, n
 export function remindSecondary(state: RemindState, name: string, now: number): { button: DockButton; live: boolean; problem: string | null } {
   const view = remindView(state, name, now);
   const shown = stateAt(state, now);
-  return { button: buttonOf(shown.kind === "stopped" ? REMIND_SHORT[shown.reason] : view.label), live: view.live, problem: view.problem };
+  return { button: buttonOf(shown.kind === "stopped" ? remindShort()[shown.reason] : view.label), live: view.live, problem: view.problem };
 }

@@ -31,7 +31,7 @@ import { clearSeatNoticeFor, useSeatNotice } from "./sat-down/notice";
 import { onlineTableStore, openedOf } from "./table-store";
 import { canActOf, openHandsOf, presenceOfSnapshot, roomOf, seatOfSnapshot, shownOf, spectatorCountOf, spectatorsOnOf, useStoreValue, watchersOf, watchingOf, whyNotOf } from "./use-store-value";
 import { requestOf } from "./table-request";
-import { TABLE_BACK, resignWords } from "./words";
+import { resignWords } from "./words";
 import { spectatorsRow } from "./watch/words";
 import { peekTo } from "../../play/store/use-peek";
 import { slotsOf } from "../../play/store/slot-reads";
@@ -49,13 +49,12 @@ import { SinceSheet } from "./since/since-sheet";
 import { useSince } from "./since/use-since";
 import { bannerRoomFor, ConnectionBanner } from "./connection/banner";
 import { useConnectionPhase } from "./connection/use-connection";
-import { NOT_SENT } from "./connection/words";
 import { useUiScale } from "../../ui/ui-scale";
-import { TURN_YOU } from "./decision/words";
 import { dialPoints } from "./signals/dial-points";
 import { SignalLayer } from "./signals/signal-layer";
 import { usePrepared } from "./signals/use-prepared";
 import { preparedRequest } from "./signals/prepared-request";
+import { useWords } from "../../ui/words";
 
 // Where a move cannot go for a reason the dock says, the words of the session that are not "waiting for the table" (a move is on its way) or "catching up".
 const PASSING = new Set(["Waiting for the table"]);
@@ -63,16 +62,18 @@ const PASSING = new Set(["Waiting for the table"]);
 const DISCONNECTED = "Disconnected";
 
 export function OnlineTable({ store, code }: { store: OnlineStore; code: string }) {
+  const w = useWords();
   const router = useRouter();
   const { catalog } = useDatabases();
   const shown = useStoreValue(store, shownOf);
   const opened = openedOf(store, catalog, shown);
   const table = opened ? onlineTableStore(store, opened.ctx) : null;
-  if (!opened || !table) return <TableLoading onBack={() => goBack(router, "/scenarios")} backLabel={TABLE_BACK} />;
+  if (!opened || !table) return <TableLoading onBack={() => goBack(router, "/scenarios")} backLabel={w.onTableBack} />;
   return <DealtTable store={store} table={table} opened={opened} code={code} />;
 }
 
 function DealtTable({ store, table, opened, code }: { store: OnlineStore; table: TableStore; opened: OpenedTable; code: string }) {
+  const w = useWords();
   const clock = useMemo(() => createPlayClock(), []);
   const canAct = useStoreValue(store, canActOf);
   const whyNot = useStoreValue(store, whyNotOf);
@@ -108,13 +109,13 @@ function DealtTable({ store, table, opened, code }: { store: OnlineStore; table:
     router.replace("/scenarios");
   };
   const nav: TableNav = {
-    backLabel: TABLE_BACK,
+    backLabel: w.onTableBack,
     backAccessibilityLabel: "Back to the scenarios",
     back: "/scenarios",
     outcome: { pathname: "/online/result/[code]", params: { code } },
     booklet: campaign ? bookletOf(campaign.id, scenarioId) : null,
     online: true,
-    ...(spectating ? { watching: true as const, leave: stopWatching } : { hands: openHands, spectators: spectatorsRow(spectatorCount, spectatorsOn), leave: flow.leave }),
+    ...(spectating ? { watching: true as const, leave: stopWatching } : { hands: openHands, spectators: spectatorsRow(spectatorCount, spectatorsOn, w), leave: flow.leave }),
   };
   const room = useStoreValue(store, roomOf);
   const asked = requestOf(room?.proposal ?? null, seat, other, (reply) => store.dispatch({ type: "reply", ok: reply }));
@@ -138,7 +139,7 @@ function DealtTable({ store, table, opened, code }: { store: OnlineStore; table:
   const lit = game.lost || game.stageCleared ? null : watching ? "other" : "you";
   const otherSeat = presence.find((one) => one.seat !== seat);
   const otherAway = otherSeat !== undefined && !otherSeat.connected;
-  const markWidth = spectating ? 0 : turnMarkWidth(TURN_YOU, other, otherAway);
+  const markWidth = spectating ? 0 : turnMarkWidth(w.onDeTurnYou, other, otherAway);
   const s = useUiScale();
   // The sat-down band (sat-down/band.tsx) stands over this table's bar too, so the quiet lines sit below the connection banner and the band, as the bar does (table/view.tsx). A notice that leads to this table is answered by the table being open.
   const seatNotice = useSeatNotice();
@@ -154,7 +155,7 @@ function DealtTable({ store, table, opened, code }: { store: OnlineStore; table:
   const barWidth = trailWidth(spectating, spectatorCount, chat?.visible === true, markWidth);
   const online: OnlineBits = {
     line,
-    resign: resignWords(other),
+    resign: resignWords(other, w),
     request: waiting,
     // A long press on a card of the table opens the card menu (View, Point, and a prepared answer); a pile, a hand card and a spectator keep the table's own.
     hold: (id) => {
@@ -182,7 +183,7 @@ function DealtTable({ store, table, opened, code }: { store: OnlineStore; table:
     dials: dialPoints(table, spectating),
     banner: connection === "down" ? (top) => <ConnectionBanner store={store} top={top} room={bannerRoom} /> : undefined,
     bannerRoom,
-    offline: connection === "down" && !spectating ? NOT_SENT : null,
+    offline: connection === "down" && !spectating ? w.onCoNotSent : null,
     since: (ask) => <SinceSheet since={since.since} ask={ask} mine={line === null} onClose={since.close} />,
     overlay: <OnlineOverlay store={store} handsOpen={openHands && !peeking} peeking={peeking} code={code} cue={cue} deciding={watching && !spectating && chatOpen ? line : null} back={connection === "back"} room={barRoom} />,
     hands: (row) => (row === "spectators" ? setListOpen(true) : store.dispatch({ type: "option", option: "openHands", value: !openHands })),

@@ -7,14 +7,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActionBar, Chip, FloatingBarShade, NavBar, PaperSheet, PrimaryButton, Screen, SecondaryButton, TextButton, TwoPane } from "../../kit/chrome";
 import { CardPoolBody, type PoolTypeRequest } from "../../pool/card-pool";
 import { BANNER_HEIGHT, DeckGlance } from "../../deck/glance";
-import { DeckCardCell, DeckSectionHeader, gridRows, JumpChips, moveRefusedCodes, refusedCodes, refusedKey, sideRows, TYPE_NOUN, type EditorCard, type EditorRow, type Jump } from "../../deck/grid";
+import { DeckCardCell, DeckSectionHeader, gridRows, JumpChips, moveRefusedCodes, refusedCodes, refusedKey, sideRows, typeNoun, type EditorCard, type EditorRow, type Jump } from "../../deck/grid";
 import { announceDraftChange, discardDraftChanges, draftHeroLimit, draftIsDirty, editSavedDeck, getDeckDraft, markDraftSaved, NEW_DECK_ID, removeDraftHero, setDeckName, setDraftTarget, startNewDeck, useDeckDraft, type DraftCard, type DraftPile, type TitleLookup } from "../../deck/draft";
 import { CasualLink } from "../../deck/casual-hint";
 import { casualWouldHelp, deckMinimum, useCasualDecks } from "../../deck/minimum";
 import { deckContentsPhrase, deckCountLine, deckLootRule, deckReadiness, deckSections, notAppliedLine, savedDeckName, sideDeckNote, startingThreat, type DeckFace } from "../../deck/status";
 import { deckFaces, isStarterDeck, listDecks, notAppliedIn, readDeck, writeDeck } from "../../deck/store";
 import { notAppliedWords } from "../../../play/cards/not-applied";
-import { STARTER_NOTE } from "../../deck/starter-decks";
 import { deckExportText, exportFaces } from "../../deck/export-text";
 import { copyDeckText, sayOutcome, shareDeckText } from "../../deck/send-text";
 import { useDatabases } from "../../data/databases";
@@ -30,13 +29,14 @@ import { MEDIUM_ACTION_GROUP, measuredWidth } from "../../../ui/size-class";
 import { useUiScale } from "../../../ui/ui-scale";
 import { useSizeClass } from "../../../ui/use-size-class";
 import { Text } from "../../../ui/text";
+import { useWords } from "../../../ui/words";
 import { useTopInset } from "../../nav/use-top-inset";
 import { unownedCodes, unownedFanMade } from "../../../catalog/collection";
-import { fanMadeShown, SET_OFF } from "../../data/fan-made";
+import { fanMadeShown } from "../../data/fan-made";
 import { collectionPacks } from "../../collection/sets";
 import { collectionStore, useCollections, useFanMadePacksOn, useNotOwned } from "../../collection/store";
 import { placeNewDeck, useDeckCollection } from "../../deck/deck-lists-store";
-import { notOwnedNote, NOT_OWNED } from "../../collection/view";
+import { notOwnedNote } from "../../collection/view";
 import { poolOf } from "../../pool/cache";
 
 const viewabilityConfig = { itemVisiblePercentThreshold: 10 };
@@ -75,6 +75,7 @@ function onViewableItemsChanged({ viewableItems }: { viewableItems: { item: Edit
 
 export default function DeckEditor() {
   const router = useRouter();
+  const w = useWords();
   const params = useLocalSearchParams<{ id: string }>();
   const id = routeCode(params.id);
   const { size, width: windowWidth } = useSizeClass();
@@ -125,8 +126,8 @@ export default function DeckEditor() {
     return fanMade.length === 0 ? official : new Set([...official, ...unownedFanMade(fanMade, new Set(fanOnList))]);
   }, [catalog, codeKey, notOwnedList, fanOnList]);
   const notOwnedWords = useMemo(
-    () => notOwnedNote(codeKey.length === 0 ? [] : codeKey.split("\0").flatMap((code) => (unowned.has(code) ? [faces.get(code)?.name ?? code] : [])), collectionName),
-    [codeKey, unowned, faces, collectionName],
+    () => notOwnedNote(codeKey.length === 0 ? [] : codeKey.split("\0").flatMap((code) => (unowned.has(code) ? [faces.get(code)?.name ?? code] : [])), collectionName, w),
+    [codeKey, unowned, faces, collectionName, w],
   );
 
   // The deck's and the side deck's cards with what the catalog says of each, rebuilt only when the cards or the faces change (not for
@@ -134,7 +135,7 @@ export default function DeckEditor() {
   const editorCards = useMemo(() => editorCardsOf(draft.cards, faces, "deck"), [draft.cards, faces]);
   const sideCards = useMemo(() => editorCardsOf(draft.side, faces, "side"), [draft.side, faces]);
   // A fan-made card stays in its type's section (the headings count it) and wears the Fan-made mark.
-  const sections = deckSections<EditorCard>(editorCards);
+  const sections = deckSections<EditorCard>(editorCards, w);
   // Which cards' + and move mark are refused, once per change of the heroes or the cards (the move mark when the other pile holds the
   // title's copy limit): the grid's cells are not asked one by one on each render.
   const { refused, moveRefused } = useMemo(() => {
@@ -149,18 +150,18 @@ export default function DeckEditor() {
   // A phone holds three cards a row (each wide enough for its stepper), a tablet in portrait six, the deck's pane in landscape five.
   const cols = size === "compact" ? 3 : size === "medium" ? 6 : 5;
   const rows: EditorRow[] = [
-    { kind: "type", key: "type-hero", type: "hero", title: "Heroes", count: draft.heroes.length },
+    { kind: "type", key: "type-hero", type: "hero", title: w.dkHeroesHead, count: draft.heroes.length },
     { kind: "heroes", key: "heroes" },
     ...gridRows(sections, cols),
-    ...sideRows(sideCards, cols, sideDeckNote(loot, draft.side, faces), loot != null),
+    ...sideRows(sideCards, cols, sideDeckNote(loot, draft.side, faces, w), loot != null, w),
   ];
   const casual = useCasualDecks();
   const minimum = deckMinimum(draft, casual);
-  const readiness = deckReadiness(draft, faces, true, minimum);
+  const readiness = deckReadiness(draft, faces, true, minimum, w);
   const casualHelps = casualWouldHelp(draft, faces, casual, minimum);
   // The cards whose printed text the app does not apply: a line under the readiness, and the loss on each row.
   const inactive = useMemo(() => notAppliedIn(faces), [faces]);
-  const notApplied = notAppliedLine(draft, inactive);
+  const notApplied = notAppliedLine(draft, inactive, w);
   const threat = startingThreat(draft.heroes, faces);
   const heroes: HeroFace[] = draft.heroes.map((code) => heroFace(faces, code));
   const emptySlots = Math.max(0, heroLimit - heroes.length);
@@ -183,18 +184,18 @@ export default function DeckEditor() {
   function save(): void {
     const current = getDeckDraft();
     const others = listDecks(user).filter((deck) => deck.id !== current.id).map((deck) => deck.name);
-    const name = savedDeckName(current.name, others);
+    const name = savedDeckName(current.name, others, w);
     const savedId = writeDeck(user, { id: current.id === NEW_DECK_ID ? null : current.id, name, heroes: current.heroes, cards: current.cards, side: current.side });
     // A new deck goes into the list the deck list has open, whose collection the editor already read.
     if (current.id === NEW_DECK_ID) placeNewDeck(savedId);
     markDraftSaved(savedId, name);
-    showToast(`Saved ${name}`, { carry: true });
+    showToast(w.dkSaved(name), { carry: true });
   }
 
   // The deck as it stands, saved or not, as RingsDB's text export: through the share sheet, or onto the clipboard.
   async function sendDeck(how: "share" | "copy"): Promise<void> {
     const current = getDeckDraft();
-    const name = current.name.trim() || "New deck";
+    const name = current.name.trim() || w.dkNewDeck;
     const codes = [...current.heroes, ...current.cards.map((card) => card.code), ...current.side.map((card) => card.code)];
     const text = deckExportText({ ...current, name }, exportFaces(catalog, codes));
     sayOutcome(name, how === "share" ? await shareDeckText(name, text) : await copyDeckText(text));
@@ -236,7 +237,7 @@ export default function DeckEditor() {
             onPress={() => router.push({ pathname: "/card/[code]", params: { code: hero.code } })}
             onLongPress={(source) => preview.open(hero.code, hero.name, source)}
             onRemove={() => announceDraftChange(removeDraftHero(hero.code, hero.name))}
-            loss={unowned.has(hero.code) ? (fanMadeHero(hero.code) ? SET_OFF : NOT_OWNED) : inactive.has(hero.code) ? notAppliedWords(hero.code, "hero") : null}
+            loss={unowned.has(hero.code) ? (fanMadeHero(hero.code) ? w.coSetOff : w.coNotOwned) : inactive.has(hero.code) ? notAppliedWords(hero.code, "hero", undefined, w) : null}
             fanMade={fanMadeHero(hero.code)}
           />
         </View>
@@ -272,10 +273,10 @@ export default function DeckEditor() {
       ready={readiness.ready}
       minimum={minimum}
       threat={threat}
-      countLine={deckCountLine(draft, faces, minimum)}
+      countLine={deckCountLine(draft, faces, minimum, w)}
       notApplied={notApplied}
       droppedNote={draft.droppedNote ?? null}
-      starterNote={isStarterDeck(draft.id) ? STARTER_NOTE : null}
+      starterNote={isStarterDeck(draft.id) ? w.dkStarterNote : null}
       notOwnedNote={notOwnedWords}
       // The Collection shows the collection this deck reads, made active, so a switch there changes what the editor marks.
       onEditCollection={() => {
@@ -310,7 +311,7 @@ export default function DeckEditor() {
     if (item.kind === "empty") {
       return (
         <Text testID={`deck-empty-${item.type}`} className="pb-3 text-label text-faint">
-          {`No ${TYPE_NOUN[item.type] ?? item.title.toLowerCase()} yet.`}
+          {w.dkNoneYet(typeNoun(item.type, w) ?? item.title.toLowerCase())}
         </Text>
       );
     }
@@ -325,7 +326,7 @@ export default function DeckEditor() {
             moveFull={moveRefused.has(refusedKey(card))}
             lookup={lookup}
             onPreview={preview.open}
-            loss={inactive.has(card.code) ? notAppliedWords(card.code, card.typeCode) : null}
+            loss={inactive.has(card.code) ? notAppliedWords(card.code, card.typeCode, undefined, w) : null}
             unowned={unowned.has(card.code)}
           />
         ))}
@@ -375,7 +376,7 @@ export default function DeckEditor() {
         <View className="flex-row items-center gap-2.5" style={{ paddingLeft: insets.left }}>
           <View className="flex-1">{status}</View>
           <View className="flex-1">
-            <PrimaryButton testID="deck-save" label="Save deck" onPress={onSave} disabled={!dirty} />
+            <PrimaryButton testID="deck-save" label={w.dkSaveDeck} onPress={onSave} disabled={!dirty} />
           </View>
         </View>
       ) : (
@@ -384,10 +385,10 @@ export default function DeckEditor() {
           {status}
           <View className="flex-row items-center gap-2.5">
             <View className="flex-1">
-              <SecondaryButton testID="deck-add" label="Add cards" onPress={() => addOfType(null)} />
+              <SecondaryButton testID="deck-add" label={w.dkAddCards} onPress={() => addOfType(null)} />
             </View>
             <View className="flex-1">
-              <PrimaryButton testID="deck-save" label="Save deck" onPress={onSave} disabled={!dirty} />
+              <PrimaryButton testID="deck-save" label={w.dkSaveDeck} onPress={onSave} disabled={!dirty} />
             </View>
           </View>
         </View>
@@ -399,7 +400,7 @@ export default function DeckEditor() {
     <>
       <FloatingBarShade shown={past} top={top} />
       <View pointerEvents="box-none" className="absolute left-0 right-0" style={{ top, ...sidePad }}>
-        <NavBar backLabel="Decks" backTestID="deck-back" onBack={() => goBack(router, "/decks")} right={dirty ? <Chip testID="deck-unsaved" label="Unsaved changes" onArt /> : null} />
+        <NavBar backLabel={w.tabDecks} backTestID="deck-back" onBack={() => goBack(router, "/decks")} right={dirty ? <Chip testID="deck-unsaved" label={w.dkUnsaved} onArt /> : null} />
       </View>
     </>
   );
@@ -432,7 +433,7 @@ export default function DeckEditor() {
                 <View className="min-w-0 flex-1 flex-row flex-wrap" style={{ columnGap: 6 * s }}>
                   {adding ? null : <JumpChips jumps={jumps} onJump={jumpTo} />}
                 </View>
-                <SecondaryButton testID="deck-add" label={adding ? "Done" : "+ Add cards"} onPress={() => (adding ? setAdding(false) : addOfType(null))} />
+                <SecondaryButton testID="deck-add" label={adding ? w.doneButton : w.dkPlusAddCards} onPress={() => (adding ? setAdding(false) : addOfType(null))} />
               </View>
               <View
                 className="mt-2 min-h-0 flex-1"
@@ -459,23 +460,23 @@ export default function DeckEditor() {
           {navBar({ paddingLeft: 16 * s + insets.left, paddingRight: 16 * s + insets.right })}
         </View>
       )}
-      <SheetModal visible={leaving !== null} onRequestClose={() => setLeaving(null)} scrimLabel="Keep editing">
-        <PaperSheet step={draft.saved ? "Unsaved changes" : "Not saved yet"} title={draft.name.trim() || "New deck"}>
+      <SheetModal visible={leaving !== null} onRequestClose={() => setLeaving(null)} scrimLabel={w.dkKeepEditing}>
+        <PaperSheet step={draft.saved ? w.dkUnsaved : w.dkNotSavedYet} title={draft.name.trim() || w.dkNewDeck}>
           <Text className="text-body text-ink">
             {[
               draft.saved
-                ? "Save your changes before you leave?"
-                : `This deck isn't saved yet. Discard throws away its ${deckContentsPhrase(draft)}.`,
-              readiness.ready ? null : `It isn't ready to play yet (${readiness.text.replace(/\.$/, "")}), but you can save it and finish it later.`,
+                ? w.dkLeaveSaved
+                : w.dkLeaveNew(deckContentsPhrase(draft, w)),
+              readiness.ready ? null : w.dkLeaveNotReady(readiness.text.replace(/\.$/, "")),
             ]
               .filter((line) => line)
               .join(" ")}
           </Text>
           <View className="mt-5">
-            <PrimaryButton testID="leave-save" label="Save" surface="paper" onPress={() => finishLeaving("save")} />
+            <PrimaryButton testID="leave-save" label={w.dkSave} surface="paper" onPress={() => finishLeaving("save")} />
             <View className="mt-2 flex-row justify-center">
-              <TextButton testID="leave-discard" label={draft.saved ? "Discard changes" : "Discard deck"} tone="ink" onPress={() => finishLeaving("discard")} />
-              <TextButton testID="leave-keep" label="Keep editing" tone="ink" onPress={() => setLeaving(null)} />
+              <TextButton testID="leave-discard" label={draft.saved ? w.dkDiscardChanges : w.dkDiscardDeck} tone="ink" onPress={() => finishLeaving("discard")} />
+              <TextButton testID="leave-keep" label={w.dkKeepEditing} tone="ink" onPress={() => setLeaving(null)} />
             </View>
           </View>
         </PaperSheet>

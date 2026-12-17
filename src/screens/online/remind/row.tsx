@@ -11,8 +11,10 @@ import { useRemind } from "./state";
 import { rowDetail, type TableListRow } from "../table-list";
 import { useMinute } from "./use-minute";
 import { openTableHint } from "../words";
+import { useWords } from "../../../ui/words";
 
 export function RemindRow({ row, name, io }: { row: TableListRow; name: string; io: AccountIo }) {
+  const w = useWords();
   const router = useRouter();
   const { state, send } = useRemind(row.code, io, row.at);
   const now = useMinute();
@@ -23,7 +25,7 @@ export function RemindRow({ row, name, io }: { row: TableListRow; name: string; 
       testID={`online-table-${row.code}`}
       label={scenarioName(row.scenarioId)}
       detail={rowDetail(row, extra)}
-      accessibilityHint={openTableHint(scenarioName(row.scenarioId))}
+      accessibilityHint={openTableHint(scenarioName(row.scenarioId), w)}
       trailing={
         <View testID={`online-remind-row-${row.code}`}>
           <TextButton testID={`online-remind-${row.code}`} label={view.label} tone="accent" small disabled={!view.live} accessibilityHint={view.note ?? undefined} onPress={send} />

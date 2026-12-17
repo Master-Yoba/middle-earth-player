@@ -8,6 +8,7 @@ import type { ShareDay, ShareFields, ShareGame, ShareName } from "../../../campa
 import type { PostGame, SharePost } from "../../../campaign/feats/share/post.ts";
 import type { RunRecord } from "../../../campaign/runs.ts";
 import { seatWord } from "../../data/seats.ts";
+import { en } from "../../../ui/words/en/index.ts";
 import { spokenText, type PrintedRow } from "../printed-words.ts";
 import { TIER_WORDS } from "../words.ts";
 
@@ -57,7 +58,7 @@ export function featFields(feat: Feat, earnedAt: number, run: RunRecord | null, 
 export function printedFields(row: PrintedRow, list: PrintedList, campaign: string | null, earnedAt: number): Sharing {
   const same = campaign !== null && campaign.toLowerCase() === list.name.toLowerCase();
   const earnedOn = dayOf(earnedAt);
-  return { kind: "printed", label: list.name, campaign: same ? null : campaign, badge: list.seal, name: row.name, condition: spokenText(row.text), earnedOn, game: null, post: { kind: "printed", id: row.id, earnedOn, game: null } };
+  return { kind: "printed", label: list.name, campaign: same ? null : campaign, badge: list.seal, name: row.name, condition: spokenText(row.text, en), earnedOn, game: null, post: { kind: "printed", id: row.id, earnedOn, game: null } };
 }
 
 /** What the share panel takes: a feat's or an achievement's fields (with the post's ids), a game card's or a family card's. */

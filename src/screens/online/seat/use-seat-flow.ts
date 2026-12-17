@@ -16,7 +16,7 @@ import { finishTable } from "../table";
 import { remindRequest, remindSecondary, REMIND_TEST_ID, type RemindState } from "../remind/view";
 import { GIVEN_CONTINUE, GIVEN_END, STOPPED_CONTINUE, STOPPED_LEAVE, STOPPED_REPORT, TAKE_CONFIRM, givenRequest, stoppedRequest, takeConfirmRequest, takeRequest } from "../table-request";
 import { canHandOverOf, canSendSeatOf, noticeOf, presenceOfSnapshot, reportableOf, roomOf, seatOfSnapshot, statusOfSnapshot, useStoreValue } from "../use-store-value";
-import { REPORT_SENT, REPORT_TOO_LARGE } from "../words";
+import { useWords } from "../../../ui/words";
 
 /** The statuses where the player can still give the seat: the game is in play and the player holds one. */
 const IN_PLAY = new Set(["live", "syncing", "repairing", "waiting", "mismatch", "disconnected"]);
@@ -61,6 +61,7 @@ export type SeatFlow = {
  * name; `remind` is the control's state and its send (a tap calls `send`, nothing else does), or null unless the player waits for the other player's decision (never for a spectator).
  */
 export function useSeatFlow(store: OnlineStore, line: string | null, other: string, remind: { state: RemindState; send: () => void } | null): SeatFlow {
+  const w = useWords();
   const router = useRouter();
   const { user } = useDatabases();
   const status = useStoreValue(store, statusOfSnapshot);
@@ -130,7 +131,7 @@ export function useSeatFlow(store: OnlineStore, line: string | null, other: stri
   if (status.kind === "given") request = givenRequest(status.by ?? other, canHandOver && canSend, pressGiven);
   else if (status.kind === "stopped") {
     const built = stoppedRequest({ world: status.reason === "world", canContinue: canHandOver && canSend, canReport: reportable && report === "idle", press: pressStopped });
-    request = report === "idle" ? built : { ...built, note: report === "sent" ? REPORT_SENT : REPORT_TOO_LARGE };
+    request = report === "idle" ? built : { ...built, note: report === "sent" ? w.onReportSent : w.onReportTooLarge };
   } else if (offer?.kind === "absent" && line !== null && canHandOver) {
     const name = away?.displayName ?? other;
     request = confirming ? takeConfirmRequest(line, name, pressConfirm) : takeRequest(line, name, offer.days, pressTake, extra ?? undefined);

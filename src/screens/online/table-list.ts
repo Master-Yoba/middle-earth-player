@@ -6,7 +6,8 @@ import { ThanksSchema } from "../../campaign/online/protocol";
 import { thankedYou } from "./after/words";
 import { parseRecap, recapLine } from "./recap";
 import type { RemindAt } from "./remind/at";
-import { NO_OTHER_PLAYER, TABLE_OVER, TABLE_STOPPED, WAITING_ROOM_STATE, YOUR_TURN, waitingFor } from "./words";
+import { waitingFor } from "./words";
+import { wordsNow } from "../../ui/words";
 
 export type TableListRow = {
   code: string;
@@ -33,11 +34,11 @@ export type TableListRow = {
 const detailOf = (line: string, other: string | null): string => (other === null || line.includes(other) ? line : `${line} · ${other}`);
 
 function lineOf(state: "lobby" | "playing" | "over" | "stopped", turn: OnlineGameRow["turn"], other: string | null): { line: string; mine: boolean; waiting: boolean } {
-  if (state === "lobby") return { line: other === null ? NO_OTHER_PLAYER : WAITING_ROOM_STATE, mine: false, waiting: false };
-  if (state === "over") return { line: TABLE_OVER, mine: false, waiting: false };
-  if (state === "stopped") return { line: TABLE_STOPPED, mine: false, waiting: false };
-  if (turn === "mine") return { line: YOUR_TURN, mine: true, waiting: false };
-  return { line: other === null ? NO_OTHER_PLAYER : waitingFor(other), mine: false, waiting: other !== null && turn === "theirs" };
+  if (state === "lobby") return { line: other === null ? wordsNow().onNoOther : wordsNow().onWaitingRoomState, mine: false, waiting: false };
+  if (state === "over") return { line: wordsNow().onTableOver, mine: false, waiting: false };
+  if (state === "stopped") return { line: wordsNow().onTableStopped, mine: false, waiting: false };
+  if (turn === "mine") return { line: wordsNow().onYourTurn, mine: true, waiting: false };
+  return { line: other === null ? wordsNow().onNoOther : waitingFor(other, wordsNow()), mine: false, waiting: other !== null && turn === "theirs" };
 }
 
 const thanksLine = (state: "lobby" | "playing" | "over" | "stopped", other: string | null, thanked: string | null): string | null => {

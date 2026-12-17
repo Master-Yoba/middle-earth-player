@@ -28,6 +28,30 @@ describe("clickWords", () => {
   });
 });
 
+describe("clickWords in Italian", () => {
+  it("words the instructions for a mouse: Tocca is Clicca, a hold is a right click, one tap is one click", () => {
+    expect(clickWords("Tocca di nuovo: la pianificazione finisce", "it")).toBe("Clicca di nuovo: la pianificazione finisce");
+    expect(clickWords("Tocca un eroe per prendere una risorsa dalla sua riserva.", "it")).toBe("Clicca un eroe per prendere una risorsa dalla sua riserva.");
+    expect(clickWords("Tocca una carta luminosa per giocarla, o trascinala.", "it")).toBe("Clicca o trascina una carta luminosa.");
+    expect(clickWords("Tocca una carta luminosa per giocarla, o trascinala.", "it").length).toBeLessThanOrEqual(38);
+    expect(clickWords("solo quando tocchi Scarica", "it")).toBe("solo quando clicchi Scarica");
+    expect(clickWords("Aspetta un tocco", "it")).toBe("Aspetta un clic");
+    expect(clickWords("Un tocco", "it")).toBe("Un clic");
+    expect(clickWords("chiedono un secondo tocco", "it")).toBe("chiedono un secondo clic");
+    expect(clickWords("Doppio tocco per mostrare la carta", "it")).toBe("Clic per mostrare la carta");
+    expect(clickWords("Tieni premuto per leggerla.", "it")).toBe("Clic destro per leggerla.");
+    expect(clickWords("Tieni premuto sull'indirizzo per copiarlo", "it")).toBe("Clic destro sull'indirizzo per copiarlo");
+  });
+
+  it("leaves the touch settings, a key to hold and the English words alone", () => {
+    expect(clickWords("Impostazioni per vista, tocco e movimento.", "it")).toBe("Impostazioni per vista, tocco e movimento.");
+    expect(clickWords("Tieni premuto Alt (Opzione su Mac)", "it")).toBe("Tieni premuto Alt (Opzione su Mac)");
+    expect(clickWords("Tap again: planning ends", "it")).toBe("Tap again: planning ends");
+    expect(clickWords("Tocca di nuovo")).toBe("Tocca di nuovo");
+    expect(clickChildren("Tocca di nuovo", "it")).toBe("Clicca di nuovo");
+  });
+});
+
 describe("clickChildren", () => {
   it("words each string of a list of children and returns the same list when nothing changed", () => {
     expect(clickChildren(["Tap ", "Aragorn"])).toEqual(["Click ", "Aragorn"]);

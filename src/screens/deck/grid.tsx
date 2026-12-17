@@ -10,8 +10,6 @@ import { CountStepper } from "../kit/count-stepper";
 import { MARK_HEIGHT, MoveMark } from "./move-mark";
 import { announceDraftChange, changeDraftCount, draftAddRefused, draftMoveRefused, targetPicks, type DraftAdd, type DraftPicks, type DraftPile, type TitleLookup } from "./draft";
 import type { DeckSectionRow } from "./status";
-import { NOT_OWNED } from "../collection/view";
-import { FAN_MADE, SET_OFF } from "../data/fan-made";
 import { CardThumb, useCardPreview } from "../images/picture";
 import { usePalette } from "../kit/palette-hook";
 import { SectionHeading } from "../../ui/section-heading";
@@ -23,6 +21,7 @@ import { withAlphaHex } from "../../ui/tokens";
 import { useUiScale } from "../../ui/ui-scale";
 import { useTableTokens } from "../../ui/use-table-tokens";
 import { Text } from "../../ui/text";
+import { useWords, wordsNow, type Words } from "../../ui/words";
 
 export type EditorCard = {
   code: string;
@@ -51,7 +50,23 @@ export type EditorRow =
 /** A heading the jump chips lead to, with how many cards it holds and the row it starts at. */
 export type Jump = { key: string; title: string; count: number; index: number };
 
-export const TYPE_NOUN: Readonly<Record<string, string>> = { hero: "heroes", ally: "allies", attachment: "attachments", event: "events", side: "side deck cards" };
+/** What a type's group holds, for "No allies yet.": the plural noun in the table's language. */
+export function typeNoun(type: string, w: Words): string | null {
+  switch (type) {
+    case "hero":
+      return w.dkNounHeroes;
+    case "ally":
+      return w.dkNounAllies;
+    case "attachment":
+      return w.dkNounAttachments;
+    case "event":
+      return w.dkNounEvents;
+    case "side":
+      return w.dkNounSide;
+    default:
+      return null;
+  }
+}
 
 /** The section rows with each run of cards cut into grid rows of `cols`. */
 export function gridRows(rows: readonly DeckSectionRow<EditorCard>[], cols: number): EditorRow[] {
@@ -79,13 +94,13 @@ export function gridRows(rows: readonly DeckSectionRow<EditorCard>[], cols: numb
  * The side deck's rows: its heading, the line that says what it is for (`note`), then its cards by name in rows of `cols`, or the
  * empty row. An empty side deck no contract asks for (`asked` false) is its heading alone, with its Add: most decks never use one.
  */
-export function sideRows(cards: readonly EditorCard[], cols: number, note: string, asked: boolean): EditorRow[] {
+export function sideRows(cards: readonly EditorCard[], cols: number, note: string, asked: boolean, w: Words = wordsNow()): EditorRow[] {
   const sorted = [...cards].sort((left, right) => left.name.localeCompare(right.name) || left.code.localeCompare(right.code));
   const count = sorted.reduce((sum, card) => sum + card.count, 0);
-  const heading: EditorRow = { kind: "type", key: "type-side", type: "side", title: "Side deck", count };
+  const heading: EditorRow = { kind: "type", key: "type-side", type: "side", title: w.dkSideDeck, count };
   if (sorted.length === 0 && !asked) return [heading];
   const head: EditorRow[] = [heading, { kind: "note", key: "note-side", text: note }];
-  if (sorted.length === 0) return [...head, { kind: "empty", key: "empty-side", type: "side", title: "Side deck" }];
+  if (sorted.length === 0) return [...head, { kind: "empty", key: "empty-side", type: "side", title: w.dkSideDeck }];
   return [...head, ...gridRows(sorted.map((card) => ({ kind: "card" as const, key: `side-${card.code}`, card })), cols)];
 }
 
@@ -180,6 +195,7 @@ export const DeckCardCell = memo(function DeckCardCell({ card, width, full, look
   const palette = usePalette();
   const t = useTableTokens();
   const s = useUiScale();
+  const w = useWords();
   const picture = useCardPreview(card.code, card.imagesrc);
   const height = Math.round(width * 1.4);
   const side = card.pile === "side";
@@ -191,9 +207,9 @@ export const DeckCardCell = memo(function DeckCardCell({ card, width, full, look
         testID={side ? `deck-side-card-${card.code}` : `deck-card-${card.code}`}
         collapsable={false}
         accessibilityRole="button"
-        accessibilityLabel={`${card.name}, ${card.count} in the ${side ? "side deck" : "deck"}${loss ? `, ${loss}` : ""}${unowned ? `, ${(card.fanMade ? SET_OFF : NOT_OWNED).toLowerCase()}` : ""}${card.fanMade ? `, ${FAN_MADE.toLowerCase()}` : ""}`}
-        {...longPressA11y("Show card", () => onPreview(card.code, card.name, picture))}
-        accessibilityHint="Opens the card. Hold to show it large"
+        accessibilityLabel={`${w.a11yCardLine(card.name, card.count, side)}${loss ? `, ${loss}` : ""}${unowned ? `, ${(card.fanMade ? w.coSetOff : w.coNotOwned).toLowerCase()}` : ""}${card.fanMade ? `, ${w.groupFanMade.toLowerCase()}` : ""}`}
+        {...longPressA11y(w.a11yShowCard, () => onPreview(card.code, card.name, picture), w)}
+        accessibilityHint={w.a11yOpensCardHold}
         onPress={() => router.push({ pathname: "/card/[code]", params: { code: card.code } })}
         onLongPress={() => onPreview(card.code, card.name, picture)}
         delayLongPress={350}
@@ -207,7 +223,7 @@ export const DeckCardCell = memo(function DeckCardCell({ card, width, full, look
                 {loss || unowned ? (
                   <View className="self-stretch rounded-control px-1 py-0.5" style={{ backgroundColor: withAlphaHex(palette.night, 0.82) }}>
                     <Text className={`text-center text-micro ${unowned ? "text-moon" : "text-muted"}`} numberOfLines={1}>
-                      {unowned ? (card.fanMade ? SET_OFF : NOT_OWNED) : loss}
+                      {unowned ? (card.fanMade ? w.coSetOff : w.coNotOwned) : loss}
                     </Text>
                   </View>
                 ) : null}
@@ -238,6 +254,7 @@ export const DeckCardCell = memo(function DeckCardCell({ card, width, full, look
  */
 export function DeckSectionHeader({ type, title, count, heroLimit, onAdd }: { type: string; title: string; count: number; heroLimit?: number; onAdd: (type: string) => void }) {
   const heroSection = type === "hero";
+  const w = useWords();
   return (
     <SectionHeading
       title={title}
@@ -245,11 +262,11 @@ export function DeckSectionHeader({ type, title, count, heroLimit, onAdd }: { ty
       right={
         <>
           <Text testID={`deck-section-count-${type}`} className="text-label text-faint">
-            {heroSection ? `${count} of ${heroLimit ?? 3}` : String(count)}
+            {heroSection ? w.dkOfLimit(count, heroLimit ?? 3) : String(count)}
           </Text>
-          {!heroSection && TYPE_NOUN[type] ? (
+          {!heroSection && typeNoun(type, w) ? (
             <View className="-mr-3">
-              <TextButton testID={`deck-add-${type}`} label="Add" tone="accent" accessibilityLabel={`Add ${TYPE_NOUN[type]}`} onPress={() => onAdd(type)} />
+              <TextButton testID={`deck-add-${type}`} label={w.dkAdd} tone="accent" accessibilityLabel={w.a11yAddNoun(typeNoun(type, w) ?? "")} onPress={() => onAdd(type)} />
             </View>
           ) : null}
         </>
@@ -260,10 +277,11 @@ export function DeckSectionHeader({ type, title, count, heroLimit, onAdd }: { ty
 
 /** The chips that jump the deck's list to a heading. Each chip carries its number of cards (Heroes 3, Allies 21). */
 export function JumpChips({ jumps, onJump }: { jumps: readonly Jump[]; onJump: (jump: Jump) => void }) {
+  const w = useWords();
   return (
     <>
       {jumps.map((jump) => (
-        <ToggleChip key={jump.key} testID={`deck-jump-${jump.key}`} label={`${jump.title} ${jump.count}`} accessibilityLabel={`Go to ${jump.title}, ${jump.count}`} onPress={() => onJump(jump)} />
+        <ToggleChip key={jump.key} testID={`deck-jump-${jump.key}`} label={`${jump.title} ${jump.count}`} accessibilityLabel={w.a11yGoTo(jump.title, jump.count)} onPress={() => onJump(jump)} />
       ))}
     </>
   );

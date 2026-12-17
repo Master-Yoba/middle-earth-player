@@ -85,9 +85,10 @@ describe("release.yml desktop jobs", () => {
   // The desktop legs install and fetch Electron while the web job exports, and wait for web-dist only before they pack.
   it("starts the desktop legs beside the web export and waits for it before the download", () => {
     const desktop = all.get("desktop") ?? "";
-    const wait = desktop.indexOf(".github/scripts/wait-for-artifact.sh web-dist web");
+    const wait = desktop.indexOf('.github/scripts/wait-for-artifact.sh "$WEB_ARTIFACT" "$WEB_JOB"');
     expect(wait).toBeGreaterThan(desktop.indexOf("uses: ./.github/actions/install"));
-    expect(wait).toBeLessThan(desktop.indexOf("name: web-dist"));
+    expect(wait).toBeLessThan(desktop.indexOf("name: ${{ env.WEB_ARTIFACT }}"));
+    expect(desktop).toContain("WEB_ARTIFACT: ${{ matrix.variant == 'full' && 'full-web-dist' || 'web-dist' }}");
     expect(desktop).toContain("actions: read");
   });
 
@@ -223,7 +224,7 @@ describe("release.yml desktop jobs", () => {
     expect(desktop).toContain("pnpm desktop pack --skip-build");
     expect(desktop).toContain("pnpm --silent desktop stage");
     expect(desktop).not.toContain("desktop smoke");
-    expect(desktop).toContain("name: desktop-${{ matrix.os }}");
+    expect(desktop).toContain("name: ${{ matrix.variant == 'full' && 'full-' || '' }}desktop-${{ matrix.os }}");
     const publish = all.get("publish") ?? "";
     for (const glob of ["*-win-x64.*", "*-mac-universal.*", "*-linux-x64.*"]) expect(publish).toContain(glob);
   });

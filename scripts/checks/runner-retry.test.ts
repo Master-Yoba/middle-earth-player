@@ -27,7 +27,8 @@ describe("runner-retry.yml", () => {
 
   it("keeps the artifacts a re-run build waits for a week", () => {
     const release = readFileSync(path.join(GITHUB, "release.yml"), "utf8");
-    for (const name of ["assets", "web-dist", "webapp-dist"]) {
+    // The web job names its upload for its leg: web-dist, or full-web-dist with full_pictures (docs/releasing.md, Full builds).
+    for (const name of ["assets", "${{ matrix.variant == 'full' && 'full-web-dist' || 'web-dist' }}", "webapp-dist"]) {
       const at = release.indexOf(`name: ${name}\n`);
       expect(at, name).toBeGreaterThan(0);
       expect(/retention-days: (\d+)/.exec(release.slice(at))?.[1], name).toBe("7");

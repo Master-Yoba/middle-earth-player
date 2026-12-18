@@ -1,12 +1,23 @@
-// The tabs of the owner's statistics page: the filter bar over every view but Devices, and the view each tab draws (owner-client.ts draws the open one again on every change). The views are
+// The tabs of the owner's statistics page: the filter bar over every view but Devices and Online, and the view each tab draws (owner-client.ts draws the open one again on every change). The views are
 // owner-charts.ts's and owner-tables.ts's. Bundled into the page's script (owner-client.generated.ts).
 import { devices, gamesTab, overview } from "./owner-charts.ts";
 import { choicesOf, playersLabel, RANGES, type OwnerFilter } from "./owner-model.ts";
 import { capital, NO_FILTER, type View } from "./owner-state.ts";
+import { online } from "./owner-online.ts";
 import { enemies, feats, heroes, lineups, recent, scenarios } from "./owner-tables.ts";
 import { h, num, picker, segmented } from "./owner-view.ts";
 
-/** The filter bar: a range and a select for each field, over every view but Devices. */
+/** The range of the filter, which the Online tab shares with the rest. */
+function rangeControl(view: View): HTMLElement {
+  const pick = (value: string) => {
+    view.state.filter = { ...view.state.filter, range: value };
+    view.state.shown = {};
+    view.redraw();
+  };
+  return segmented("Range", RANGES.map((range): [string, string] => [range, range === "all" ? "All" : `${range} days`]), view.state.filter.range, pick);
+}
+
+/** The filter bar: a range and a select for each field, over every view but Devices and Online. */
 export function filterBar(view: View): HTMLElement {
   const { state } = view;
   const all = view.data.stats.games;
@@ -20,7 +31,7 @@ export function filterBar(view: View): HTMLElement {
   return h(
     "div",
     { class: "filters" },
-    segmented("Range", RANGES.map((range): [string, string] => [range, range === "all" ? "All" : `${range} days`]), state.filter.range, set("range")),
+    rangeControl(view),
     picker("Scenario", options(choicesOf(all, (game) => game.scenario), view.scenario).sort((a, b) => a[1].localeCompare(b[1])), state.filter.scenario, set("scenario")),
     picker("Kind", options(choicesOf(all, (game) => game.kind)), state.filter.kind, set("kind")),
     picker("Difficulty", options(choicesOf(all, (game) => game.difficulty), (value) => value), state.filter.difficulty, set("difficulty")),
@@ -55,4 +66,16 @@ export function filterBar(view: View): HTMLElement {
   );
 }
 
-export const RENDER: Record<string, (view: View) => HTMLElement[]> = { overview, devices, games: gamesTab, scenarios, heroes, lineups, enemies, feats, recent };
+/** The bar over the open tab: a note on Devices, the range alone on Online (the room tells no game row's other fields), and the whole filter on the rest. */
+export function barOf(view: View): HTMLElement {
+  if (view.state.tab === "devices") return h("p", { class: "note", text: "The filter does not apply to devices: the count signal names no game." });
+  if (view.state.tab !== "online") return filterBar(view);
+  return h(
+    "div",
+    { class: "filters" },
+    rangeControl(view),
+    h("span", { class: "match", text: "Only the range applies to online games." }),
+  );
+}
+
+export const RENDER: Record<string, (view: View) => HTMLElement[]> = { overview, devices, games: gamesTab, scenarios, heroes, lineups, enemies, feats, recent, online };

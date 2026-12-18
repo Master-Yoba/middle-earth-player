@@ -12,6 +12,7 @@ import { hasTrait } from "../../interpret/conditions.ts";
 import type { EngineStep } from "../../core/intents.ts";
 import type { ReduceContext } from "../../interpret/interpret.ts";
 import { releaseAttachments } from "../../core/keywords.ts";
+import { noteLeavingBlank } from "../attachments/hold.ts";
 import { pickedList, seatOf } from "../../interpret/player-verbs.ts";
 import { isLocationId, printedOf, type CardType } from "../../core/printed.ts";
 import { playerDiscardSeat } from "../../core/destroy.ts";
@@ -72,7 +73,10 @@ export function encounterCard(state: ScenarioState, card: MoveInstruction["card"
 export function leavePlay(state: ScenarioState, id: string, ctx: ReduceContext, steps: EngineStep[]): ScenarioState {
   const card = state.cards[id];
   if (!card || !inPlay(card.zone)) return state;
-  const left = updateCard(releaseAttachments(state, id, ctx.cards, steps), id, { damage: 0, progress: 0, resources: 0, exhausted: false });
+  // Its text box is read as it is now, before an attachment that blanks it is released (noteLeavingBlank, ruling 3.060).
+  const noted = noteLeavingBlank(state, id, ctx.cards);
+  const released = releaseAttachments(noted, id, ctx.cards, steps);
+  const left = updateCard(released, id, { damage: 0, progress: 0, resources: 0, exhausted: false });
   // The card is announced to the abilities that hear it leave play ("After this location leaves play", 141049:A:2), unless moveCard announces it (leaving.ts); an explored
   // location is announced where it is explored (quest/stage-reveal.ts).
   const announcedElsewhere = moveAnnouncesLeaving(state, id);
@@ -81,7 +85,8 @@ export function leavePlay(state: ScenarioState, id: string, ctx: ReduceContext, 
 
 /** A card in play goes facedown underneath a host, out of play (rr.in-play-and-out-of-play): what it had in play is lost, `placedUnder` is queued about it and the table is told it is destroyed. */
 export function placeUnderHost(state: ScenarioState, id: string, host: string, ctx: ReduceContext, steps: EngineStep[]): ScenarioState {
-  const left = leavePlay(releaseAttachments(state, id, ctx.cards, steps), id, ctx, steps);
+  // Its text box is read before its attachments are released (noteLeavingBlank, ruling 3.060).
+  const left = leavePlay(releaseAttachments(noteLeavingBlank(state, id, ctx.cards), id, ctx.cards, steps), id, ctx, steps);
   steps.push({ kind: "destroy", targetId: id, under: true });
   return queueEvent(moveCard(left, id, { zone: "under", locationId: host }), { trigger: "placedUnder", seat: null, subject: id });
 }

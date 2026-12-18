@@ -3,12 +3,12 @@ import type { Effect, PickSpec } from "../../catalog/boundary.ts";
 import { effectWithId, recordsOf } from "../../catalog/effect-index.ts";
 
 import { effectCause, type Cause } from "../core/cause.ts";
-import { textBlank } from "../families/attachments/hold.ts";
+import { LEAVING_EVENTS, textBlank } from "../families/attachments/hold.ts";
 import { triggerHears } from "../families/play/hooks.ts";
 import type { ReduceContext } from "../interpret/interpret.ts";
 import { matchesPick } from "../interpret/pick.ts";
 import type { CardInstance, GameEvent, ScenarioState } from "../core/state.ts";
-import { flagged } from "../core/state.ts";
+import { flagged, inPlay } from "../core/state.ts";
 import { engagedAs } from "../core/engaged.ts";
 import { isPlayerType, printedOf } from "../core/printed.ts";
 import { areaHeadOf, firstOfArea, isolatedAreas } from "../families/breaking/areas.ts";
@@ -93,12 +93,20 @@ export function subjectLeftPlayOf(state: ScenarioState, event: GameEvent, effect
   return card != null && leftAsCharacter(event) && readsSubject(effect) && printedOf(ctx.cards, card.code).type === "objective" ? { subjectLeftPlay: true } : {};
 }
 
+// Whether the listener's text box is blank for this event. A card's own ability that hears it leave play reads the text box as it left, though what blanked it left with it (`leftBlank`, noted by
+// noteLeavingBlank): Thrór's Key's blank "doesn't end until after the attached location is discarded" (ruling 3.060), however long the explored location's Forced effects wait (a stage that completes in the same resolution).
+// Only the events of its leaving read the note (LEAVING_EVENTS): a later event about the card out of play reads it as it is then.
+function blankAsHeard(state: ScenarioState, effect: Effect, listener: CardInstance, event: GameEvent, ctx: ReduceContext): boolean {
+  if (listener.leftBlank === true && !inPlay(listener.zone) && LEAVING_EVENTS.has(event.trigger) && hearsFromAnywhere(effect, listener, event)) return true;
+  return textBlank(state, listener.id, ctx.cards);
+}
+
 // Whether an effect on this card hears the event. Without a subject an event about one card is heard by that card only
 // (an event about no card, by every card). `eventSeat` asks that it happened to the card's controller, or to another player.
 export function hears(state: ScenarioState, effect: Effect, listener: CardInstance, event: GameEvent, ctx: ReduceContext): boolean {
   if (!triggerHears(effect.trigger, event.trigger)) return false;
   // A card whose printed text box is blank has none of its abilities (rr.blank).
-  if (!effect.unblankable && textBlank(state, listener.id, ctx.cards)) return false;
+  if (!effect.unblankable && blankAsHeard(state, effect, listener, event, ctx)) return false;
   // A character that cannot trigger its effect cannot use its own Responses (Sacked!, 02048:A:1).
   if (effect.timing === "response" && (flagged(state, listener.id, "cannotTriggerEffects") || (listener.controller != null && flagged(state, `seat:${listener.controller}`, "cannotTriggerEffects")))) return false;
   // Unconscious characters cannot trigger abilities, Forced ones included (hob.unconscious-characters).

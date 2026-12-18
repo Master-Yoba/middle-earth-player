@@ -3,9 +3,10 @@ import { useRouter } from "expo-router";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { View } from "react-native";
 
-import { ActionBar, BodyText, PrimaryButton, ProgressBar, Screen, SearchField, Segmented, TextButton, ToggleChip } from "../kit/chrome";
+import { ActionBar, BodyText, PrimaryButton, ProgressBar, Screen, SearchField, SecondaryButton, Segmented, TextButton, ToggleChip } from "../kit/chrome";
 import { draftAddRefused, draftCopyCount, setDraftTarget, targetPicks, useDeckDraft, type DraftPile, type TitleLookup } from "../deck/draft";
 import { deckMinimum, useCasualDecks } from "../deck/minimum";
+import { DeckCardList } from "../deck/card-list";
 import { cardCopies, deckCardCount, deckCountLine, deckLootRule } from "../deck/status";
 import { sideRefusedType } from "../../catalog/deck-save";
 import { lootCodes } from "../../catalog/loot";
@@ -32,6 +33,7 @@ import { FilterButton } from "./sheet-parts";
 import { nameSort, sortCards, sortedStat, type PoolSort } from "./stats";
 import { FilterFold, useFilterFold } from "./filter-fold";
 import { ToastView } from "../kit/toast-view";
+import { usePalette } from "../kit/palette-hook";
 import { gutter, measuredWidth } from "../../ui/size-class";
 import type { PictureSource } from "../../play/canvas/table-canvas-types";
 import { useUiScale } from "../../ui/ui-scale";
@@ -362,6 +364,11 @@ function sideDeckLine(count: number, loot: { found: number; size: number } | nul
   return w.cardsCount({ count });
 }
 
+// The share of the window's height the deck list takes under the pool while it is open.
+const DECK_LIST_SHARE = 0.35;
+// The least window height, in points, that splits the pool and the deck list (a 390 × 844 phone does; 375 × 667 does not).
+const SPLIT_MIN_HEIGHT = 760;
+
 // The two piles the pool adds to while adding, by name.
 const PILE_WORDS = ["Deck", "Side deck"] as const;
 
@@ -377,8 +384,9 @@ function pileWord(pile: DraftPile): (typeof PILE_WORDS)[number] {
 }
 
 // The pool on its own route: the Cards tab, or the pool the deck editor pushes on a phone. `header` is the screen's top: the tab's
-// title, or the editor's NavBar naming the deck. Adding, a bar shows the deck's count against 50 (or the side deck's count) beside Done,
-// and every change is said in a toast with Undo.
+// title, or the editor's NavBar naming the deck. Adding, a bar shows the deck's count against 50 (or the side deck's count) beside Show
+// deck and Done, and every change is said in a toast with Undo. Show deck opens the deck's cards under the pool, or in its place on a
+// short window, so the deck stays in view while the player adds.
 export function CardPool({
   adding,
   header,
@@ -403,11 +411,26 @@ export function CardPool({
   const { everyByCode: byCode } = poolOf(catalog);
   const lootFound = loot ? lootCodes(loot, sideCards, byCode).length : 0;
   const sideCount = cardCopies(sideCards);
+  const [listOpen, setListOpen] = useState(false);
+  const palette = usePalette();
+  const { height: windowHeight } = useSizeClass();
+  const scale = useUiScale();
+  // Tall enough for the pool's search and filter rows and a few cards over the list; a shorter window shows one or the other.
+  const split = windowHeight >= SPLIT_MIN_HEIGHT;
   return (
     <Screen scene="calm">
       <View className="min-h-0 flex-1">
         {header}
-        <CardPoolBody adding={adding} startType={startType} onPreview={preview.open} />
+        {/* On a short window the open list takes the pool's place (the pool stays mounted, its search and filters kept); else it
+            shares the height with the pool. */}
+        <View className="min-h-0 flex-1" style={adding && listOpen && !split ? { display: "none" } : undefined}>
+          <CardPoolBody adding={adding} startType={startType} onPreview={preview.open} />
+        </View>
+        {adding && listOpen ? (
+          <View testID="pool-deck-list" className={split ? undefined : "min-h-0 flex-1"} style={{ height: split ? Math.round(windowHeight * DECK_LIST_SHARE) : undefined, borderTopWidth: 1, borderTopColor: palette.hairline }}>
+            <DeckCardList onPreview={preview.open} padding={16 * scale} top={8 * scale} />
+          </View>
+        ) : null}
         <ToastView />
         {adding ? (
           <ActionBar testID="pool-deck-bar">
@@ -425,6 +448,7 @@ export function CardPool({
                   </View>
                 )}
               </View>
+              <SecondaryButton testID="pool-deck-list-toggle" label={listOpen ? w.dkHideDeck : w.dkShowDeck} onPress={() => setListOpen((open) => !open)} />
               <PrimaryButton testID="pool-done" label={w.doneButton} onPress={() => onDone?.()} />
             </View>
           </ActionBar>

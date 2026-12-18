@@ -519,3 +519,29 @@ msgstr "Tutti i mazzi"
 #. js-lingui-explicit-id
 msgid "dlsDeckCount"
 msgstr "{count, plural, one {1 mazzo} other {# mazzi}}"
+
+#. js-lingui-explicit-id
+msgid "dkShowDeck"
+msgstr "Mostra mazzo"
+
+#. js-lingui-explicit-id
+msgid "dkHideDeck"
+msgstr "Nascondi mazzo"
+
+#. js-lingui-explicit-id
+msgid "dkNoCardsYet"
+msgstr "Ancora nessuna carta."
+
+#. values: cost: string
+#. js-lingui-explicit-id
+msgid "dkListCost"
+msgstr "costo {cost}"
+
+#. js-lingui-explicit-id
+msgid "dkListHero"
+msgstr "eroe"
+
+#. values: threat: number
+#. js-lingui-explicit-id
+msgid "dkListThreat"
+msgstr "minaccia {threat}"

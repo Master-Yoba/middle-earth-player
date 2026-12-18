@@ -570,3 +570,29 @@ msgstr "All decks"
 #. js-lingui-explicit-id
 msgid "dlsDeckCount"
 msgstr "{count, plural, one {1 deck} other {# decks}}"
+
+#. js-lingui-explicit-id
+msgid "dkShowDeck"
+msgstr "Show deck"
+
+#. js-lingui-explicit-id
+msgid "dkHideDeck"
+msgstr "Hide deck"
+
+#. js-lingui-explicit-id
+msgid "dkNoCardsYet"
+msgstr "No cards yet."
+
+#. values: cost: string
+#. js-lingui-explicit-id
+msgid "dkListCost"
+msgstr "cost {cost}"
+
+#. js-lingui-explicit-id
+msgid "dkListHero"
+msgstr "hero"
+
+#. values: threat: number
+#. js-lingui-explicit-id
+msgid "dkListThreat"
+msgstr "threat {threat}"

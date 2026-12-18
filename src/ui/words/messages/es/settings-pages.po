@@ -337,12 +337,20 @@ msgid "officialCredits"
 msgstr "Los datos de las cartas proceden de RingsDB, Hall of Beorn y DragnCards. La tipografía es Marcellus SC y Barlow Semi Condensed, con licencia SIL Open Font License."
 
 #. js-lingui-explicit-id
-msgid "italianCredits"
-msgstr "Imágenes de cartas en italiano: escaneos de la comunidad italiana de LOTR LCG, servidos desde su propio servidor."
+msgid "englishPictureCredits"
+msgstr "Imágenes de cartas en inglés: los escaneos a 600 ppp de u/LepcisMagna, limpiados por JvZijp y publicados también por lotr.cardgame.tools; las cartas de campaña para imprimir de Fantasy Flight Games; los proxies de Pesadilla de la comunidad; y, para el resto, RingsDB, Hall of Beorn y DragnCards."
 
 #. js-lingui-explicit-id
-msgid "featsCredits"
-msgstr "Las imágenes de las hazañas y los logros las ha hecho una máquina con Higgsfield (GPT Image 2.6)."
+msgid "italianCredits"
+msgstr "Imágenes de cartas en italiano: de Nickfilth (Discord), servidas desde el servidor de la comunidad italiana de LOTR LCG."
+
+#. js-lingui-explicit-id
+msgid "spanishCredits"
+msgstr "Imágenes de cartas en español: escaneos de Susurros del Bosque Viejo (susurrosdelbosqueviejo.com), servidos desde ringsplayer.app."
+
+#. js-lingui-explicit-id
+msgid "germanCredits"
+msgstr "Imágenes de cartas en alemán: fotos del HdR-LCG Wiki (hdr-lcg.fandom.com/de), servidas desde ringsplayer.app."
 
 #. js-lingui-explicit-id
 msgid "thisAppTitle"

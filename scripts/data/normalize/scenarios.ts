@@ -27,23 +27,10 @@ import { dragnResolver } from "./dragn-resolve.ts";
 import { applyCountRule } from "./count-rules.ts";
 import { campaignsOf, indexCards, mentions } from "./scenario-indexes.ts";
 import { isNightmareCard } from "../nightmare-defs.ts";
+import { unlistedScenarios } from "./fan-made/alep-cards.ts";
+import { EXTRA_DECKS, GROUP_PILE, isHero } from "./scenario/groups.ts";
+import { addSetAsideExtras, isModuleSet } from "./scenario/set-aside.ts";
 import type { RawData } from "./load-raw.ts";
-
-// Dragncards load groups -> our piles.
-const GROUP_PILE: Readonly<Record<string, Pile>> = {
-  sharedQuestDeck: "quest",
-  sharedEncounterDeck: "encounter",
-  sharedStagingArea: "staging",
-  sharedActiveLocation: "activeLocation",
-  sharedSetAside: "setAside",
-  // The second shared deck is the burden deck of Flight to the Ford.
-  sharedEncounterDeck2: "burden",
-};
-// Dream-chaser's decks beside the encounter deck (PILES, src/catalog/scenario-data.ts): their cards are dealt by the scenario's Setup
-// ("Prepare the Corsair deck", "Prepare the Uncharted deck"), never by a line naming each card, and they count toward their encounter sets.
-// Ered Mithrin's decks (evilCreaturesDeck, cavesDeck, sideQuestDeck, spidersDeck, orcsDeck) are built by the Setup's deck steps the same way, and
-// The Two Towers' second encounter decks (haradDeck, greatSpiderDeck) by the Setup's encounter set that is shuffled under a card or set aside.
-const EXTRA_DECKS: ReadonlySet<string> = new Set(["corsairDeck", "encounterDeck2", "unchartedDeck", "islandMap", "grottoDeck", "stormcallerQuests", "evilCreaturesDeck", "cavesDeck", "sideQuestDeck", "spidersDeck", "orcsDeck", "haradDeck", "greatSpiderDeck", "angmarOrcDeck", "powerOfMordorDeck", "smaugDeck"]);
 
 // A scenario is written only when every check passes. The rest are listed in problems and stay unbuilt
 // until an override or a template resolves them.
@@ -53,11 +40,6 @@ export type ScenarioResult = {
   campaigns: { data: CampaignData; def: CampaignDef }[];
   problems: string[];
 };
-
-function isHero(cards: ReadonlyMap<string, Card>, code: string): boolean {
-  return cards.get(code)?.type === "hero";
-}
-
 
 export function buildScenarios(raw: RawData, cards: readonly Card[], overrides: Overrides, rules: readonly RuleEntry[], campaignDefs: readonly CampaignDef[] = CAMPAIGNS): ScenarioResult {
   const problems: string[] = [];
@@ -80,13 +62,13 @@ export function buildScenarios(raw: RawData, cards: readonly Card[], overrides: 
   const campaignCards: Record<string, string> = {};
   // The cards a campaign's scenarios start with in player 1's play area (the Fellowship's Ring-bearer attachments), by scenario.
   const preludes = new Map<string, { code: string }[]>();
-  const hobById = new Map(raw.scenarios.map((hob) => [scenarioSlug(hob.Title), hob]));
+  const hobById = new Map([...raw.scenarios, ...unlistedScenarios(raw)].map((hob) => [scenarioSlug(hob.Title), hob]));
 
   // A scenario of a cycle (Shadows of Mirkwood) has no campaign card: its piles are checked against the quest card's printed Setup (and the Adventure Pack's rules insert where one is pinned).
   const cycleIds = new Set(campaignDefs.flatMap((campaign) => (campaign.kind === "cycle" ? campaign.scenarios.map((scenario) => scenario.id) : [])));
   for (const def of scenarioDefs(campaignDefs)) {
     const cycle = cycleIds.has(def.id);
-    const hob = hobById.get(def.id);
+    const hob = hobById.get(def.hobTitle === undefined ? def.id : scenarioSlug(def.hobTitle));
     const id = def.id;
     if (!hob) {
       problems.push(`${id}: Hall of Beorn has no scenario file for it (data/raw/hallofbeorn/Scenarios)`);
@@ -246,16 +228,7 @@ export function buildScenarios(raw: RawData, cards: readonly Card[], overrides: 
       for (const key of easy.placements.keys()) {
         if (!normal.placements.has(key) && !stagedPerPlayer(quest, key)) local.push(`${id}: Easy deck has ${key.replace("\u0000", " in ")} that Normal does not`);
       }
-      // "Players prepare their fleet" deals all six ship-objectives of The Dream-chaser's Fleet (dcce.prepare-your-fleet), set aside until
-      // the players choose; the load list holds the four of the original box, so each ship it lacks (by name) is added, in both decks.
-      // (The Hunt for the Dreadnaught's fleet is its own six ship-objectives, which the load list holds.)
-      if (product.home === "dream-chaser" && clausesOf(quest, "step").some((clause) => clause.step === "prepareFleet")) {
-        const dealt = new Set([...normal.placements.keys()].map((key) => byCode.get(key.split("\u0000")[0] ?? "")?.name));
-        for (const ship of cards.filter((card) => card.type === "ship-objective" && canon(card.encounterSet ?? "") === canon("The Dream-chaser's Fleet") && !dealt.has(card.name))) {
-          normal.placements.set(keyOf(ship.code, "setAside"), 1);
-          easy.placements.set(keyOf(ship.code, "setAside"), 1);
-        }
-      }
+      addSetAsideExtras({ def, product, quest, cards, byCode, canon, keyOf }, normal, easy);
       // A quest card dealt to a stormcaller deck or set aside is no stage of the players' deck.
       const setAsideQuest = (key: string): boolean => key.split("\u0000")[1] === "setAside" && byCode.get(key.split("\u0000")[0] ?? "")?.type === "quest";
       const notPlayersStages = new Set([...normal.placements.keys()].filter((key) => key.endsWith("\u0000stormcallerQuests") || setAsideQuest(key)).map((key) => key.split("\u0000")[0] ?? ""));
@@ -374,7 +347,7 @@ export function buildScenarios(raw: RawData, cards: readonly Card[], overrides: 
       const dealtSets = new Set<string>();
       for (const item of placed) {
         const card = byCode.get(item.code);
-        if (card && item.pile !== "quest" && !isCampaign(item.code) && card.encounterSet) dealtSets.add(canon(card.encounterSet));
+        if (card && item.pile !== "quest" && !isCampaign(item.code) && card.encounterSet && !isModuleSet(def, card.encounterSet, canon)) dealtSets.add(canon(card.encounterSet));
       }
       if (JSON.stringify([...dealtSets].sort()) !== JSON.stringify(hobSets.map(canon).sort())) local.push(`${id}: encounter sets: load list deals ${[...dealtSets].sort().join(", ")} / Hall of Beorn ${hobSets.join(", ")}`);
     } else if (booklet.length === 0) local.push(`${id}: the booklet's Setup paragraph ${def.setupSpan} lists no encounter sets`);

@@ -520,6 +520,38 @@ msgid "a11yBurglarHero"
 msgstr "Attach Master Burglar to {name}"
 
 #. js-lingui-explicit-id
+msgid "startingResourcesTitle"
+msgstr "Starting resources"
+
+#. values: count: number
+#. js-lingui-explicit-id
+msgid "startingResourcesOption"
+msgstr "{count} {count, plural, one {resource} other {resources}} each"
+
+#. values: count: number
+#. js-lingui-explicit-id
+msgid "difficultyNoteEasyHouse"
+msgstr "Each hero starts with {count} {count, plural, one {resource} other {resources}}, and encounter cards with the gold difficulty border are left out. House rule."
+
+#. values: count: number
+#. js-lingui-explicit-id
+msgid "difficultyNoteNormalHouse"
+msgstr "Full encounter deck. Each hero starts with {count} {count, plural, one {resource} other {resources}}. House rule."
+
+#. js-lingui-explicit-id
+msgid "houseRuleMark"
+msgstr "House rule"
+
+#. js-lingui-explicit-id
+msgid "startingResourcesPrinted"
+msgstr "Printed"
+
+#. values: count: number
+#. js-lingui-explicit-id
+msgid "startingResourcesOptionPrinted"
+msgstr "{count} {count, plural, one {resource} other {resources}} each, as printed"
+
+#. js-lingui-explicit-id
 msgid "mirrorLogTitle"
 msgstr "Mirror log"
 

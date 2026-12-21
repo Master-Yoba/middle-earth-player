@@ -38,6 +38,8 @@ export default {
     if (url.searchParams.get("burglar") === "1") headers.set("x-room-burglar", "1");
     // A client that reads a deck's `mirrorLog` asks with `mirror=1`; an older one gets a picture without `RoomView.mirror`, and a deal that holds the field is refused to it (rooms/audience.ts).
     if (url.searchParams.get("mirror") === "1") headers.set("x-room-mirror", "1");
+    // A client that reads `RoomView.startingResources` asks with `resources=1`; a room at a house rule table refuses one that did not (rooms/join.ts).
+    if (url.searchParams.get("resources") === "1") headers.set("x-room-resources", "1");
     return env.ROOM.get(env.ROOM.idFromName(code)).fetch(new Request(`https://room.invalid/?ticket=${encodeURIComponent(ticket)}`, { headers }));
   },
 };

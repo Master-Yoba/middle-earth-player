@@ -9,7 +9,7 @@ import { writeFileSync } from "node:fs";
 import { sha256 } from "../data/sources/fetch.ts";
 
 import type { Log } from "../log.ts";
-import type { FanMadePicture } from "../webapp/fan-made-pictures.ts";
+import type { FanMadePicture, KnownFile } from "../webapp/fan-made-pictures.ts";
 
 export type Row = Pick<FanMadePicture, "key" | "publisher" | "sha256" | "size" | "width" | "height">;
 
@@ -42,7 +42,8 @@ export function writeFanMadeList(listPath: string, pictures: readonly Row[]): vo
 /**
  * Where a release's pack finds the fan-made files and asks which are held: the production bucket when the job has the Cloudflare secrets (scripts/webapp/fan-made-data.ts, `releaseStore`), so a
  * release lists the pushed pictures before its own web deploy makes the site serve them; else the site. `get` gives a file's bytes or null when the store lacks it, `holds` says whether it has it;
- * both throw on any other answer.
+ * both throw on any other answer. `known` gives the files the store's manifest names, by SHA-256 (the bucket's `files.json`, which `pnpm webapp fan-made push` writes last): the pack reads none
+ * of them and counts each as held. The site has no manifest.
  */
 export type FanMadeStore = {
   name: string;
@@ -50,6 +51,7 @@ export type FanMadeStore = {
   holds: (hash: string) => Promise<boolean>;
   /** True for the production bucket itself: a file it lacks was never pushed, so a release must not go on without it. The site is not complete (it may lag a deploy). */
   complete?: boolean;
+  known?: () => Promise<ReadonlyMap<string, KnownFile>>;
 };
 
 const unanswered = (hash: string, error: unknown) =>

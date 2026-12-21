@@ -7,8 +7,8 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { standIn } from "./stand-in-audio.ts";
-import { deployConfig, fanMadeAbsent, fanMadeHashes, fanMadeMissing, fanMadeShort, FAN_MADE_BUCKETS, languageHashes, languageMissing, languageSpotKeys, LANGUAGE_BUCKETS } from "./deploy-config.ts";
-import { bucketOf, deployArgs, deployedUrl, existsArgs, putArgs, wranglerCommand } from "./wrangler.ts";
+import { deployConfig, fanMadeAbsent, fanMadeHashes, fanMadeShort, FAN_MADE_BUCKETS, languageHashes, languageMissing, languageSpotKeys, LANGUAGE_BUCKETS } from "./deploy-config.ts";
+import { bucketOf, deployArgs, deployedUrl, putArgs, wranglerCommand } from "./wrangler.ts";
 
 const TOML = readFileSync(path.join(import.meta.dirname, "..", "..", "webapp", "wrangler.toml"), "utf8");
 
@@ -59,8 +59,7 @@ describe("the Wrangler commands", () => {
     expect(wranglerCommand(["deploy"])).toEqual(["exec", "wrangler", "deploy"]);
   });
 
-  it("stores and finds an object under bucket/key, in the remote bucket", () => {
-    expect(existsArgs("b", "k")).toEqual(["r2", "object", "get", "b/k", "--remote", "--pipe"]);
+  it("stores an object under bucket/key, in the remote bucket", () => {
     expect(putArgs("b", "k", "/f.pdf", "application/pdf")).toEqual(["r2", "object", "put", "b/k", "--file", "/f.pdf", "--content-type", "application/pdf", "--remote"]);
   });
 
@@ -98,10 +97,6 @@ describe("the fan-made bucket's binding", () => {
   it("passes the configuration file to a deploy that needs it, before the environment", () => {
     expect(deployArgs("production", false, "wrangler.deploy.toml")).toEqual(["deploy", "--config", "wrangler.deploy.toml", "--env", "production"]);
     expect(deployArgs("test", true, "c.toml")).toEqual(["deploy", "--config", "c.toml", "--dry-run"]);
-  });
-
-  it("says what to do when the bucket lacks a picture the build lists", () => {
-    expect(fanMadeMissing("test", "h1")).toMatch(/ringsplayer-fan-made-test has no object h1.*create the bucket.*pnpm webapp fan-made push --target test/);
   });
 
   it("finds every listed picture the bucket lacks, not the first alone, each once", () => {
